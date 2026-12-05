@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     <div class="nk-content ">
         <div class="container-fluid">
             <div class="nk-content-inner">
@@ -10,7 +10,7 @@
                             badge="IAM ROLE GOVERNANCE"
                             icon="ni-shield-star"
                             tooltip="Kelola daftar peran jabatan pengguna beserta skala tingkat wewenang (Role Hierarchy Level 1–100)."
-                            description="Kelola daftar peran sistem, tingkat hirarki wewenang, dan pemetaan anggota (terdapat {{ $data->total() }} role terdaftar).">
+                            description="Kelola daftar peran sistem, tingkat hirarki wewenang, dan pemetaan anggota (terdapat {{ $data ? $data->total() : '...' }} role terdaftar).">
                             <x-slot:actions>
                                 <x-custom.table.header-action-button
                                     href="{{ route('admin.iam.access.index') }}"
@@ -27,6 +27,9 @@
 
                     <x-custom.table.filter-panel-styles />
 
+                    @if (! $readyToLoad)
+                        <x-custom.shimmer.table :rows="6" :cols="6" />
+                    @else
                     <div class="nk-block" x-data="{ showFilters: @entangle('showFilters') }">
                         <x-custom.table.card>
                             <x-custom.table.toolbar
@@ -243,6 +246,7 @@
                             <x-custom.table.pagination :paginator="$data" />
                         </x-custom.table.card>
                     </div>
+                    @endif
 
                     @if (method_exists($this, 'alertEvent'))
                         <x-custom.job-progress-overlay />

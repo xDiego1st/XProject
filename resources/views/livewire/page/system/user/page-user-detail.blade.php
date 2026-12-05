@@ -5,7 +5,7 @@
     $allPermissions = $targetUser->getAllPermissions();
 @endphp
 
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
 
 
     <div class="nk-content-inner">

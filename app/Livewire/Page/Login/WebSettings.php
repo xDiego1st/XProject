@@ -8,6 +8,7 @@ use App\Models\WebSettings as WebSettingsModel;
 use App\Platform\Auth\Support\HtmlNoticeSanitizer;
 use App\Platform\Security\UrlSafetyValidator;
 use App\Platform\Settings\RasterImageUploadService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,7 @@ class WebSettings extends Component
 {
     use AuthorizesRequests;
     use WithFileUploads;
+    use WithProgressiveDeferredLoad;
 
     public $dashboard_title;
 
@@ -197,6 +199,21 @@ class WebSettings extends Component
             return redirect()->route('admin.dashboard');
         }
 
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateWebSettings();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateWebSettings();
+    }
+
+    private function hydrateWebSettings(): void
+    {
         $this->dashboard_title = WebSettingsModel::get('dashboard_title', '-');
         $this->dashboard_subtitle = WebSettingsModel::get('dashboard_subtitle', '-');
         $this->app_name_short = WebSettingsModel::get('app_name_short', '-');

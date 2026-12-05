@@ -1,4 +1,4 @@
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
 
 
     <div class="nk-content-inner">
@@ -78,6 +78,10 @@
             </x-custom.table.executive-header>
 
             <!-- Colorful Modern Stat Cards Deck -->
+            @if (! $readyToLoad)
+                <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+                <x-custom.shimmer.table :rows="7" :cols="6" />
+            @else
             <div class="row g-3 mb-4">
                 <!-- Card 1: Total Pengguna -->
                 <div class="col-6 col-md-3">
@@ -1119,6 +1123,7 @@
                 </div><!-- .card-bordered -->
             </div><!-- .card -->
         </div><!-- .nk-block -->
+        @endif
     </div>
 
     @if ($showUserModal)

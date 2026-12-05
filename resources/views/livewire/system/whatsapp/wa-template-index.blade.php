@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!-- HEADER: PUSAT MANAJEMEN FORMAT PESAN WHATSAPP                       -->
@@ -82,6 +82,10 @@
         </x-slot:actions>
     </x-custom.table.executive-header>
 
+    @if (! $readyToLoad)
+        <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+        <x-custom.shimmer.table :rows="6" :cols="5" />
+    @else
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!-- 4 RINGKASAN METRIK BERWARNA                                         -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -632,6 +636,7 @@
                 </div>
             @endif
         @endif
+    @endif
     @endif
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->

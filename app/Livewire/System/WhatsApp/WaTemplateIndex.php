@@ -4,6 +4,7 @@ namespace App\Livewire\System\WhatsApp;
 
 use App\Models\NotificationTemplate;
 use App\Models\WebSettings;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\WaNotificationService;
 use App\Traits\WithCustomTraits;
 use Illuminate\Validation\Rule;
@@ -13,6 +14,7 @@ use Livewire\Component;
 class WaTemplateIndex extends Component
 {
     use WithCustomTraits;
+    use WithProgressiveDeferredLoad;
 
     // Filter & Tab & View Mode ('list' or 'grid')
     public string $viewMode = 'list';
@@ -100,6 +102,7 @@ class WaTemplateIndex extends Component
 
         $this->loadGlobalSettings();
         $this->testTargetPhone = (string) ($user->phone_e164 ?: $user->phone ?: '6281234567890');
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     protected function authorizeManage(): void
@@ -488,6 +491,19 @@ class WaTemplateIndex extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            return view('livewire.system.whatsapp.wa-template-index', [
+                'templates' => collect(),
+                'totalCount' => 0,
+                'customerCount' => 0,
+                'internalCount' => 0,
+                'activeCount' => 0,
+                'inactiveCount' => 0,
+            ])->layout('layouts.base')->layoutData([
+                'title' => 'Manajemen Format & Template Pesan WhatsApp',
+            ]);
+        }
+
         $query = NotificationTemplate::query()->with('updater');
 
         if ($this->activeTab === 'customer') {

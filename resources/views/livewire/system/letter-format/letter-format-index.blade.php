@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
     <x-custom.table.executive-header
         theme="teal"
         title="Format Penomoran Surat"
@@ -19,6 +19,9 @@
         @endif
     </x-custom.table.executive-header>
 
+    @if (! $readyToLoad)
+        <x-custom.shimmer.table :rows="6" :cols="7" />
+    @else
     <!-- LIVE SIMULATOR & TOKEN CHEATSHEET -->
     <div class="card card-bordered border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="card-inner p-3 p-md-4">
@@ -223,6 +226,7 @@
             </table>
         </div>
     </x-custom.table.card>
+    @endif
 
     <!-- MODAL FORM CREATE / EDIT -->
     @if ($showEditModal)

@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     <div class="nk-content ">
         <div class="container-fluid">
             <div class="nk-content-inner">
@@ -23,6 +23,9 @@
 
                     <x-custom.table.filter-panel-styles />
 
+                    @if (! $readyToLoad)
+                        <x-custom.shimmer.table :rows="6" :cols="7" />
+                    @else
                     <div class="nk-block" x-data="{ showFilters: @entangle('showFilters') }">
                         <x-custom.table.card>
                             <x-custom.table.toolbar
@@ -173,6 +176,7 @@
                             <x-custom.table.pagination :paginator="$data" />
                         </x-custom.table.card>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

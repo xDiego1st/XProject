@@ -3,13 +3,14 @@
 namespace App\Livewire\System\Iam;
 
 use App\Models\Iam\IamAccessRequest;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Livewire\Component;
 
 class IamAccessRequestList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     public string $search = '';
 
@@ -25,6 +26,7 @@ class IamAccessRequestList extends Component
         }
 
         $this->bulkModel = IamAccessRequest::class;
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function authorizeBulkAction(string $action, mixed $target): bool
@@ -125,7 +127,7 @@ class IamAccessRequestList extends Component
     public function render()
     {
         return view('livewire.system.iam.iam-access-request-list', [
-            'data' => $this->search()->paginate($this->perPage),
+            'data' => $this->readyToLoad ? $this->search()->paginate($this->perPage) : null,
         ])->layout('layouts.base')->layoutData(['title' => 'IAM Center — Access Requests']);
     }
 }

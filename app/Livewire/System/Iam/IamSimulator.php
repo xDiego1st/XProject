@@ -8,10 +8,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Platform\Iam\IamSimulatorService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Livewire\Component;
 
 class IamSimulator extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     public ?int $selectedUserId = null;
 
     public string $selectedPermission = '';
@@ -27,14 +30,33 @@ class IamSimulator extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $defaultUser = User::with('roles')->first();
-        if ($defaultUser) {
-            $this->selectedUserId = $defaultUser->id;
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateSimulatorDefaults();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateSimulatorDefaults();
+    }
+
+    private function hydrateSimulatorDefaults(): void
+    {
+        if ($this->selectedUserId === null) {
+            $defaultUser = User::query()->select(['id'])->first();
+            if ($defaultUser) {
+                $this->selectedUserId = $defaultUser->id;
+            }
         }
 
-        $defaultPerm = Permission::first();
-        if ($defaultPerm) {
-            $this->selectedPermission = $defaultPerm->name;
+        if ($this->selectedPermission === '') {
+            $defaultPerm = Permission::query()->select(['name'])->first();
+            if ($defaultPerm) {
+                $this->selectedPermission = $defaultPerm->name;
+            }
         }
     }
 
@@ -94,6 +116,19 @@ class IamSimulator extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            return view('livewire.system.iam.iam-simulator', [
+                'users' => collect(),
+                'permissions' => collect(),
+                'totalUsers' => 0,
+                'totalPermissions' => 0,
+                'totalRoles' => 0,
+                'totalOverrides' => 0,
+            ])
+                ->layout('layouts.base')
+                ->layoutData(['title' => 'IAM Center — Access Simulator']);
+        }
+
         $users = User::with('roles')->orderBy('name')->get();
         $permissions = Permission::orderBy('name')->get();
 

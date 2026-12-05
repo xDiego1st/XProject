@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
     @include('livewire.system.iam.partials.iam-styles')
 
     <div class="sec-main-content-wrap">
@@ -53,6 +53,10 @@
         <!-- ========================================================================= -->
         @include('livewire.system.iam.partials.iam-navigation', ['active' => 'feature-flags'])
 
+        @if (! $readyToLoad)
+            <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+            <x-custom.shimmer.table :rows="6" :cols="6" />
+        @else
         <!-- ========================================================================= -->
         <!-- 3. TOP METRIC STATS                                                       -->
         <!-- ========================================================================= -->
@@ -415,6 +419,7 @@
             <!-- Card Footer Pagination -->
             <x-custom.table.pagination :paginator="$data" />
         </div>
+        @endif
     </div>
 
     <!-- ========================================================================= -->

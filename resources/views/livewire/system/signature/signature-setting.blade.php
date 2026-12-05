@@ -1,4 +1,4 @@
-<div class="container-fluid smc-shell sig-studio-shell">
+<div class="container-fluid smc-shell sig-studio-shell" wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
             <!-- 1. EXECUTIVE HEADER -->
@@ -24,6 +24,9 @@
                 </x-slot:actions>
             </x-custom.table.executive-header>
 
+            @if (! $readyToLoad)
+                <x-custom.shimmer.cards-grid :count="2" class="mt-1" />
+            @else
             <div class="row g-4 mt-1">
                 <!-- KOLOM UTAMA (KIRI): STUDIO INPUT TTD (CANVAS & UPLOAD) -->
                 <div class="col-12 col-xl-8 order-2 order-xl-1">
@@ -488,6 +491,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     </div>
 

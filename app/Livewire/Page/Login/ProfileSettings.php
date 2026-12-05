@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Page\Login;
 
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -9,6 +10,8 @@ use Livewire\Component;
 
 class ProfileSettings extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     #[Url(as: 'tab')]
     public string $activeTab = 'profile';
 
@@ -27,6 +30,8 @@ class ProfileSettings extends Component
         } elseif (! in_array($this->activeTab, $validTabs)) {
             $this->activeTab = 'profile';
         }
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function setTab(string $tab): void
@@ -62,23 +67,29 @@ class ProfileSettings extends Component
 
         // Jumlah sesi aktif
         $activeSessionsCount = 1;
-        try {
-            if (config('session.driver') === 'database') {
-                $count = DB::table('sessions')->where('user_id', $user->id)->count();
-                if ($count > 0) {
-                    $activeSessionsCount = $count;
+        $tokensCount = 0;
+        $roles = collect();
+        $permissions = collect();
+
+        if ($this->readyToLoad) {
+            try {
+                if (config('session.driver') === 'database') {
+                    $count = DB::table('sessions')->where('user_id', $user->id)->count();
+                    if ($count > 0) {
+                        $activeSessionsCount = $count;
+                    }
                 }
+            } catch (\Throwable $e) {
+                $activeSessionsCount = 1;
             }
-        } catch (\Throwable $e) {
-            $activeSessionsCount = 1;
+
+            // Token API
+            $tokensCount = $user->tokens()->count();
+
+            // Spatie Roles & Permissions
+            $roles = $user->roles()->get();
+            $permissions = $user->getAllPermissions();
         }
-
-        // Token API
-        $tokensCount = $user->tokens()->count();
-
-        // Spatie Roles & Permissions
-        $roles = $user->roles()->get();
-        $permissions = $user->getAllPermissions();
 
         // Role styling metadata
         $primaryRole = $roles->first();

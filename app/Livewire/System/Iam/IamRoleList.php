@@ -7,13 +7,14 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Livewire\Component;
 
 class IamRoleList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     public string $search = '';
 
@@ -33,6 +34,7 @@ class IamRoleList extends Component
         }
 
         $this->bulkModel = Role::class;
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     protected function filterDefinitions(): array
@@ -246,7 +248,7 @@ class IamRoleList extends Component
     public function render()
     {
         $view = view('livewire.system.iam.iam-role-list', [
-            'data' => $this->search()->paginate($this->perPage),
+            'data' => $this->readyToLoad ? $this->search()->paginate($this->perPage) : null,
         ]);
 
         if (! $this->isEmbedded) {

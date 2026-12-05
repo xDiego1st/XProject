@@ -9,11 +9,14 @@ use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormStatus;
 use App\Models\ServiceCatalog;
 use App\Platform\Iam\FeatureFlagService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\StatusRegistry;
 use Livewire\Component;
 
 class ServiceStatusManager extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     public $layout = 'layouts.base';
 
     public $title = 'Pengaturan Status & Alur SOP Layanan';
@@ -129,6 +132,17 @@ class ServiceStatusManager extends Component
 
         $this->serviceId = $id ?: request()->query('service_id');
         $this->formId = request()->query('form_id');
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->loadDropdownData();
+            $this->initManager();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
         $this->loadDropdownData();
         $this->initManager();
     }

@@ -6,6 +6,7 @@ namespace App\Livewire\System;
 
 use App\Jobs\System\SendBroadcastNotificationJob;
 use App\Jobs\Tracked\BulkDeleteNotificationDeliveriesJob;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\NotificationCenterPolicy;
 use App\Services\System\NotificationCenterService;
 use App\Traits\WithCustomPagination;
@@ -19,7 +20,7 @@ use Spatie\Permission\Models\Role;
 
 class NotificationCenter extends Component
 {
-    use WithCustomPagination, WithJobProgress, WithTableFilter;
+    use WithCustomPagination, WithJobProgress, WithProgressiveDeferredLoad, WithTableFilter;
 
     public string $activeTab = 'broadcast';
 
@@ -89,6 +90,8 @@ class NotificationCenter extends Component
             ->pluck('name')
             ->values()
             ->all();
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function filterDefinitions(): array
@@ -306,7 +309,7 @@ class NotificationCenter extends Component
             'canBroadcast' => auth()->user()->can('broadcast', NotificationCenterPolicy::class),
         ];
 
-        if ($this->activeTab === 'logs') {
+        if ($this->readyToLoad && $this->activeTab === 'logs') {
             $allowedSorts = [
                 'notification_deliveries.id',
                 'notification_deliveries.created_at',

@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +17,7 @@ use Livewire\Component;
 
 class IamPermissionList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     public string $search = '';
 
@@ -30,6 +31,7 @@ class IamPermissionList extends Component
         }
 
         $this->bulkModel = Permission::class;
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function authorizeBulkAction(string $action, mixed $target): bool
@@ -194,6 +196,22 @@ class IamPermissionList extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            $view = view('livewire.system.iam.iam-permission-list', [
+                'data' => null,
+                'totalPermissions' => 0,
+                'totalGroups' => 0,
+                'highRiskCount' => 0,
+                'uncategorizedCount' => 0,
+            ]);
+
+            if (! $this->isEmbedded) {
+                $view->layout('layouts.base')->layoutData(['title' => 'IAM Center — Permissions']);
+            }
+
+            return $view;
+        }
+
         $allPerms = Permission::all();
 
         $view = view('livewire.system.iam.iam-permission-list', [

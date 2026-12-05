@@ -9,13 +9,14 @@ use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamUserOverrideManager extends Component
 {
-    use WithCustomPagination;
+    use WithCustomPagination, WithProgressiveDeferredLoad;
 
     public string $search = '';
 
@@ -41,6 +42,7 @@ class IamUserOverrideManager extends Component
         }
 
         $this->perPage = 10;
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function openManageModal(int $userId): void
@@ -185,6 +187,19 @@ class IamUserOverrideManager extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            return view('livewire.system.iam.iam-user-override-manager', [
+                'users' => null,
+                'rolesList' => [],
+                'totalUsers' => 0,
+                'usersWithOverride' => 0,
+                'totalDenyOverrides' => 0,
+                'totalSuperAdmins' => 0,
+            ])
+                ->layout('layouts.base')
+                ->layoutData(['title' => 'IAM Center — User Permission Overrides']);
+        }
+
         $query = User::with(['roles', 'permissionOverrides']);
 
         if (! empty($this->search)) {

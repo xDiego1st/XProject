@@ -1,4 +1,4 @@
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
 
@@ -50,7 +50,9 @@
                         wireTarget="changeTab('templates')" />
                 </x-custom.tabs.scrollable-nav>
 
-                @if ($activeTab === 'broadcast' && $canBroadcast)
+                @if (! $readyToLoad)
+                    <x-custom.shimmer.table :rows="6" :cols="5" />
+                @elseif ($activeTab === 'broadcast' && $canBroadcast)
                     <div wire:key="tab-broadcast" class="card card-bordered user-mgmt-card shadow-sm border-0 mt-3">
                         <div class="card-inner">
                             <div class="row g-4">

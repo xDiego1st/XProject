@@ -4,11 +4,14 @@ namespace App\Livewire\System\Iam;
 
 use App\Models\Iam\IamPermissionGroup;
 use App\Models\Permission;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamPermissionGroupManager extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     public $groups = [];
 
     public $name = '';
@@ -33,6 +36,21 @@ class IamPermissionGroupManager extends Component
 
     public function mount()
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->loadGroups();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
         $this->loadGroups();
     }
 

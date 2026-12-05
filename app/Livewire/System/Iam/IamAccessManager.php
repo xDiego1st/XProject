@@ -9,12 +9,18 @@ use App\Models\Role;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamAccessManager extends Component
 {
+    use WithProgressiveDeferredLoad;
+
+    #[Locked]
+    public ?int $requestedRoleId = null;
+
     #[Locked]
     public ?int $selectedRoleId = null;
 
@@ -33,13 +39,33 @@ class IamAccessManager extends Component
             abort(403, 'Unauthorized.');
         }
 
+        $this->requestedRoleId = $roleId;
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateInitialRole();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateInitialRole();
+    }
+
+    private function hydrateInitialRole(): void
+    {
+        if ($this->selectedRoleId !== null) {
+            return;
+        }
+
         $roles = Role::query()
             ->orderBy('level', 'desc')
             ->orderBy('name')
             ->get();
 
-        if ($roleId && $roles->contains('id', $roleId)) {
-            $this->selectedRoleId = $roleId;
+        if ($this->requestedRoleId && $roles->contains('id', $this->requestedRoleId)) {
+            $this->selectedRoleId = $this->requestedRoleId;
         } else {
             // Default ke ADMIN jika ada, jika tidak role kedua atau pertama
             $adminRole = $roles->firstWhere('name', 'ADMIN') ?? $roles->firstWhere('name', 'ADMINISTRATOR') ?? $roles->firstWhere('name', '!=', 'SUPER-ADMIN') ?? $roles->first();
@@ -285,6 +311,22 @@ class IamAccessManager extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            return view('livewire.system.iam.iam-access-manager', [
+                'roles' => collect(),
+                'roleCards' => collect(),
+                'groups' => collect(),
+                'selectedRole' => null,
+                'hasUnsavedChanges' => false,
+                'search' => '',
+                'totalRoles' => 0,
+                'totalPermissions' => 0,
+                'totalOverrides' => 0,
+            ])
+                ->layout('layouts.base')
+                ->layoutData(['title' => 'IAM Center — Pengaturan Akses & Role Permissions']);
+        }
+
         $roles = Role::with(['permissions'])
             ->withCount(['users', 'permissions'])
             ->orderBy('level', 'desc')

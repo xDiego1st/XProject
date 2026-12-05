@@ -1,4 +1,4 @@
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
             <x-custom.table.executive-header
@@ -25,6 +25,9 @@
                 <div class="alert alert-danger">{{ session('error') }}</div>
             @endif
 
+            @if (! $readyToLoad)
+                <x-custom.shimmer.table :rows="6" :cols="5" />
+            @else
             <div class="nk-block">
                 <div class="card card-bordered card-stretch">
                     <div class="card-inner-group">
@@ -137,6 +140,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </div>

@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     @push('styles')
         <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
         <link rel="stylesheet" href="{{ asset('assets/css/editors/quill.css?ver=3.2.3') }}">
@@ -351,6 +351,9 @@
                 </x-slot:actions>
             </x-custom.table.executive-header>
 
+            @if (! $readyToLoad)
+                <x-custom.shimmer.cards-grid :count="4" />
+            @else
             <div class="nk-block">
                 <x-custom.tabs.scrollable-nav id="webManageTabs" card-class="mb-3">
                     <x-custom.tabs.tab-pill
@@ -1254,6 +1257,7 @@
                     @endrole
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- Banner Preview Modal --}}

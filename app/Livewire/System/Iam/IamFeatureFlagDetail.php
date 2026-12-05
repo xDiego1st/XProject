@@ -9,11 +9,14 @@ use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamFeatureFlagDetail extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     #[Locked]
     public int $flagId;
 
@@ -44,8 +47,27 @@ class IamFeatureFlagDetail extends Component
 
         $this->flagId = $id;
         $this->loadFlag();
-        $this->roles = Role::orderBy('name')->get()->toArray();
-        $this->users = User::orderBy('name')->limit(100)->get(['id', 'name', 'email'])->toArray();
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->loadTargetOptions();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->loadTargetOptions();
+    }
+
+    private function loadTargetOptions(): void
+    {
+        if ($this->roles === []) {
+            $this->roles = Role::orderBy('name')->get()->toArray();
+        }
+        if ($this->users === []) {
+            $this->users = User::orderBy('name')->limit(100)->get(['id', 'name', 'email'])->toArray();
+        }
     }
 
     public function loadFlag()

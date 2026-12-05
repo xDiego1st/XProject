@@ -6,6 +6,7 @@ use App\Exports\UserExport;
 use App\Models\User;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -23,7 +24,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 class TableUserList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     // View Mode ('table' or 'grid')
     public string $viewMode = 'table';
@@ -209,6 +210,8 @@ class TableUserList extends Component
 
             $this->redirectRoute('admin.dashboard');
         }
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     private function resolveRole(string $slug): string
@@ -286,40 +289,52 @@ class TableUserList extends Component
 
     public function render()
     {
-        $activeRole = ! empty($this->filter_role) ? $this->filter_role : $this->f_role;
+        $userStats = [
+            'total' => 0,
+            'two_fa' => 0,
+            'verified' => 0,
+            'trashed' => 0,
+        ];
+        $data = null;
 
-        $baseQuery = User::query();
-        $this->applyUserRoleFilter($baseQuery);
-        if ($activeRole && $activeRole !== 'ALL') {
-            $baseQuery->whereHas('roles', fn ($q) => $q->whereRaw('LOWER(name) = ?', [strtolower($activeRole)]));
-            if (strtoupper($activeRole) === 'USER') {
-                $baseQuery->whereDoesntHave('roles', fn ($q) => $q->where('level', '>', 10)->orWhereIn('name', ['SUPER-ADMIN', 'ADMIN', 'MANAGER']));
-            }
-        }
+        if ($this->readyToLoad) {
+            $activeRole = ! empty($this->filter_role) ? $this->filter_role : $this->f_role;
 
-        $statsRow = (clone $baseQuery)
-            ->selectRaw('COUNT(*) as total, COUNT(two_factor_secret) as two_fa, COUNT(email_verified_at) as verified')
-            ->first();
-
-        $trashedCount = tap(User::onlyTrashed(), function ($tq) use ($activeRole) {
-            $this->applyUserRoleFilter($tq);
+            $baseQuery = User::query();
+            $this->applyUserRoleFilter($baseQuery);
             if ($activeRole && $activeRole !== 'ALL') {
-                $tq->whereHas('roles', fn ($sq) => $sq->whereRaw('LOWER(name) = ?', [strtolower($activeRole)]));
+                $baseQuery->whereHas('roles', fn ($q) => $q->whereRaw('LOWER(name) = ?', [strtolower($activeRole)]));
                 if (strtoupper($activeRole) === 'USER') {
-                    $tq->whereDoesntHave('roles', fn ($sq) => $sq->where('level', '>', 10)->orWhereIn('name', ['SUPER-ADMIN', 'ADMIN', 'MANAGER']));
+                    $baseQuery->whereDoesntHave('roles', fn ($q) => $q->where('level', '>', 10)->orWhereIn('name', ['SUPER-ADMIN', 'ADMIN', 'MANAGER']));
                 }
             }
-        })->count();
 
-        $userStats = [
-            'total' => (int) ($statsRow->total ?? 0),
-            'two_fa' => (int) ($statsRow->two_fa ?? 0),
-            'verified' => (int) ($statsRow->verified ?? 0),
-            'trashed' => $trashedCount,
-        ];
+            $statsRow = (clone $baseQuery)
+                ->selectRaw('COUNT(*) as total, COUNT(two_factor_secret) as two_fa, COUNT(email_verified_at) as verified')
+                ->first();
+
+            $trashedCount = tap(User::onlyTrashed(), function ($tq) use ($activeRole) {
+                $this->applyUserRoleFilter($tq);
+                if ($activeRole && $activeRole !== 'ALL') {
+                    $tq->whereHas('roles', fn ($sq) => $sq->whereRaw('LOWER(name) = ?', [strtolower($activeRole)]));
+                    if (strtoupper($activeRole) === 'USER') {
+                        $tq->whereDoesntHave('roles', fn ($sq) => $sq->where('level', '>', 10)->orWhereIn('name', ['SUPER-ADMIN', 'ADMIN', 'MANAGER']));
+                    }
+                }
+            })->count();
+
+            $userStats = [
+                'total' => (int) ($statsRow->total ?? 0),
+                'two_fa' => (int) ($statsRow->two_fa ?? 0),
+                'verified' => (int) ($statsRow->verified ?? 0),
+                'trashed' => $trashedCount,
+            ];
+
+            $data = $this->search()->paginate($this->perPage, ['*'], 'page');
+        }
 
         return view('livewire.data.table-user-list', [
-            'data' => $this->search()->paginate($this->perPage, ['*'], 'page'),
+            'data' => $data,
             'userStats' => $userStats,
         ])->layout('layouts.base')->layoutData(['title' => 'Daftar Pengguna']);
     }

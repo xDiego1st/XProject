@@ -10,6 +10,7 @@ use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormField;
 use App\Models\ServiceCatalog;
 use App\Platform\Iam\FeatureFlagService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\DinamisForm\DynamicFormRuleParser;
 use App\Traits\DinamisForm\WithFormDinamisAutoFill;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Livewire\Component;
 class ServiceSchemaBuilder extends Component
 {
     use WithFormDinamisAutoFill;
+    use WithProgressiveDeferredLoad;
 
     public $layout = 'layouts.base';
 
@@ -85,6 +87,25 @@ class ServiceSchemaBuilder extends Component
         $this->authorizeView();
 
         $this->service = ServiceCatalog::with('parent')->findOrFail($id);
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateServiceSchema();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateServiceSchema();
+    }
+
+    private function hydrateServiceSchema(): void
+    {
+        if (! empty($this->allForms) && count($this->allForms) > 0) {
+            return;
+        }
+
         $this->allForms = Form::where('is_active', true)->orderBy('name')->get();
 
         if (empty($this->service->form_id) && $this->service->parent && ! empty($this->service->parent->form_id)) {

@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
     @include('livewire.system.iam.partials.iam-styles')
 
     <div class="sec-main-content-wrap">
@@ -54,6 +54,10 @@
         <!-- ========================================================================= -->
         @include('livewire.system.iam.partials.iam-navigation', ['active' => 'feature-flags'])
 
+        @if (! $readyToLoad)
+            <x-custom.shimmer.cards-grid :count="2" class="mb-4" />
+            <x-custom.shimmer.table :rows="5" :cols="4" />
+        @else
         <!-- ========================================================================= -->
         <!-- 3. DETAIL CONTENT GRID                                                    -->
         <!-- ========================================================================= -->
@@ -269,6 +273,7 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 
     <!-- ========================================================================= -->

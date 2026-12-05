@@ -6,6 +6,7 @@ namespace App\Livewire\Page\System\User;
 
 use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithSweetAlert;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +19,7 @@ use Livewire\WithPagination;
 class PageUserDetail extends Component
 {
     use WithPagination;
+    use WithProgressiveDeferredLoad;
     use WithSweetAlert;
 
     #[Locked]
@@ -60,6 +62,8 @@ class PageUserDetail extends Component
         if (auth()->id() !== (int) $this->userId && Gate::denies('view', $this->targetUser)) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function viewAuditDetail(int $auditId): void
@@ -125,7 +129,7 @@ class PageUserDetail extends Component
 
     public function render()
     {
-        $hasAuditTable = Schema::hasTable('system_audit_logs');
+        $hasAuditTable = $this->readyToLoad && Schema::hasTable('system_audit_logs');
 
         if ($hasAuditTable) {
             $loginHistory = SystemAuditLog::query()

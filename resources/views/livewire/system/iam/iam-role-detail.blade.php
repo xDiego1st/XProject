@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     <div class="nk-content ">
         <div class="container-fluid">
             <div class="nk-content-inner">
@@ -42,6 +42,9 @@
                         </x-slot:actions>
                     </x-custom.table.executive-header>
 
+                    @if (! $readyToLoad)
+                        <x-custom.shimmer.table :rows="7" :cols="4" />
+                    @else
                     <div class="nk-block">
                         <x-custom.tabs.scrollable-nav id="iamRoleDetailTabs" card-class="mb-3">
                             <x-custom.tabs.tab-pill
@@ -292,6 +295,7 @@
                             </div>
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

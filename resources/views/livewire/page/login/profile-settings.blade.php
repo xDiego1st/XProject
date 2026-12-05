@@ -1,4 +1,4 @@
-<div class="admin-profile-wrapper">
+<div class="admin-profile-wrapper" wire:init="loadDataInit">
     @once
         <style>
             /* Profile Hero Card — Adaptive Dual-Theme Amber (Light Default + 5 Quad Dark Mode) */
@@ -565,6 +565,9 @@
 
     {{-- Tab Contents --}}
     <div class="tab-content-container">
+        @if (! $readyToLoad)
+            <x-custom.shimmer.cards-grid :count="2" />
+        @else
         {{-- Tab 1: Profile Information --}}
         @if ($activeTab === 'profile')
             <div class="tab-pane-profile">
@@ -800,6 +803,7 @@
                     </div>
                 </div>
             </div>
+        @endif
         @endif
     </div>
 </div>

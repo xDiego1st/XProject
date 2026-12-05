@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Security\SecurityPolicyEnforcer;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +20,8 @@ use Spatie\Permission\Models\Role;
 
 class IamSecuritySetting extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     // ==========================================
     // 1. AUTENTIKASI & MULTI-FAKTOR (2FA)
     // ==========================================
@@ -123,6 +126,17 @@ class IamSecuritySetting extends Component
         }
 
         $this->currentClientIp = request()->ip() ?? '127.0.0.1';
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->loadAvailableRoles();
+            $this->loadSettings();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
         $this->loadAvailableRoles();
         $this->loadSettings();
     }

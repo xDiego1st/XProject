@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     <div class="nk-content ">
         <div class="container-fluid">
             <div class="nk-content-inner">
@@ -22,6 +22,9 @@
                         </x-custom.table.executive-header>
                     @endif
 
+                    @if (! $readyToLoad)
+                        <x-custom.shimmer.table :rows="6" :cols="4" />
+                    @else
                     <div class="nk-block row g-gs">
                         <div class="col-lg-4">
                             <div class="card card-bordered rounded-4 shadow-sm">
@@ -177,6 +180,7 @@
                             </x-custom.table.card>
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

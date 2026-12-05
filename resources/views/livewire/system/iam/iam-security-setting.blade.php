@@ -1,4 +1,4 @@
-<div class="nk-content-body" x-data="{ activeTab: 'all' }">
+<div class="nk-content-body" x-data="{ activeTab: 'all' }" wire:init="loadDataInit">
     @include('livewire.system.iam.partials.iam-styles')
 
     <div class="sec-main-content-wrap">
@@ -96,6 +96,10 @@
         <!-- ========================================================================= -->
         @include('livewire.system.iam.partials.iam-navigation', ['active' => 'settings'])
 
+        @if (! $readyToLoad)
+            <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+            <x-custom.shimmer.cards-grid :count="4" />
+        @else
         <!-- ========================================================================= -->
         <!-- 2. COLORFUL TOP METRIC STATS                                              -->
         <!-- ========================================================================= -->
@@ -758,6 +762,7 @@
                 </button>
             </div>
         </form>
+        @endif
     </div>
 
     <!-- ========================================================================= -->

@@ -13,11 +13,14 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamAccessRequestDetail extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     #[Locked]
     public int $requestId;
 
@@ -39,6 +42,8 @@ class IamAccessRequestDetail extends Component
         if (! $actor || (! $isOwner && ! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
             abort(403, 'Unauthorized.');
         }
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function loadRequest(): void

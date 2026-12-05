@@ -1,4 +1,4 @@
-<div class="nk-content-body" x-data="{ showFilters: @entangle('showFilters') }">
+<div class="nk-content-body" x-data="{ showFilters: @entangle('showFilters') }" wire:init="loadDataInit">
     <x-custom.table.executive-header
         theme="cyan"
         title="Access Key Management"
@@ -35,6 +35,9 @@
         </div>
     @endif
 
+    @if (! $readyToLoad)
+        <x-custom.shimmer.table :rows="6" :cols="6" />
+    @else
     <x-custom.table.card>
         <x-custom.table.toolbar
             :show-search="true"
@@ -230,6 +233,7 @@
 
         <x-custom.table.pagination :paginator="$data" />
     </x-custom.table.card>
+    @endif
 
     <!-- CREATE MODAL -->
     @if ($showCreateModal)

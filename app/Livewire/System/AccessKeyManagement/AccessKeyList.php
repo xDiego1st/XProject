@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\System\AccessKeyManagement;
 
 use App\Models\User;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\PersonalAccessTokenPolicy;
 use App\Services\System\AccessKeyService;
 use App\Traits\WithCustomPagination;
@@ -21,6 +22,7 @@ use Livewire\Component;
 class AccessKeyList extends Component
 {
     use WithCustomPagination;
+    use WithProgressiveDeferredLoad;
     use WithSweetAlert;
     use WithTableFilter;
 
@@ -75,6 +77,7 @@ class AccessKeyList extends Component
 
         $this->bulkModel = PersonalAccessToken::class;
         $this->mountTableFilter();
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     protected function filterDefinitions(): array
@@ -315,10 +318,13 @@ class AccessKeyList extends Component
 
     public function render()
     {
-        $data = $this->search()->paginate((int) $this->perPage, ['*'], 'page');
-        $this->totalData = $data->total();
-
         $user = auth()->user();
+        $data = null;
+
+        if ($this->readyToLoad) {
+            $data = $this->search()->paginate((int) $this->perPage, ['*'], 'page');
+            $this->totalData = $data->total();
+        }
 
         return view('livewire.system.access-key-management.access-key-list', [
             'data' => $data,

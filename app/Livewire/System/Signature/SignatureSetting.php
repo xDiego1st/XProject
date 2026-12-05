@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\System\Signature;
 
 use App\Models\User;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\Signature\SignatureService;
 use App\Traits\WithCustomTraits;
 use Carbon\Carbon;
@@ -17,6 +18,7 @@ class SignatureSetting extends Component
 {
     use WithCustomTraits;
     use WithFileUploads;
+    use WithProgressiveDeferredLoad;
 
     public $signatureFile;
 
@@ -42,7 +44,22 @@ class SignatureSetting extends Component
         $this->refreshSignatureState($user);
 
         $this->isSuperAdmin = $this->isCurrentUserSuperAdmin($user);
-        if ($this->isSuperAdmin) {
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateSignatureRoles($service);
+        }
+    }
+
+    public function loadDataInit(SignatureService $service): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateSignatureRoles($service);
+    }
+
+    private function hydrateSignatureRoles(SignatureService $service): void
+    {
+        if ($this->isSuperAdmin && $this->availableRoles === []) {
             $this->allowedRoles = $service->getAllowedRoles();
             $this->availableRoles = Role::where('name', '!=', 'USER')
                 ->orderBy('name')

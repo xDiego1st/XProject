@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
     @include('livewire.system.iam.partials.iam-styles')
 
     <style>
@@ -288,6 +288,10 @@
         <!-- ========================================================================= -->
         @include('livewire.system.iam.partials.iam-navigation', ['active' => 'access'])
 
+        @if (! $readyToLoad)
+            <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+            <x-custom.shimmer.cards-grid :count="6" />
+        @else
         <!-- ========================================================================= -->
         <!-- 3. TOP METRIC STATS                                                       -->
         <!-- ========================================================================= -->
@@ -769,6 +773,7 @@
                     </div>
                 @endif
             </div>
+        @endif
         @endif
     </div>
     </div>

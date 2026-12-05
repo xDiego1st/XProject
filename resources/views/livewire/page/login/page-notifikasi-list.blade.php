@@ -1,4 +1,4 @@
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
 
@@ -67,6 +67,10 @@
             <!-- ═══════════════════════════════════════════════════════════════ -->
             <!-- 2. METRIC STAT CARDS DECK                                       -->
             <!-- ═══════════════════════════════════════════════════════════════ -->
+            @if (! $readyToLoad)
+                <x-custom.shimmer.metric-cards :count="4" class="mb-3" />
+                <x-custom.shimmer.table :rows="6" :cols="6" />
+            @else
             <div class="row g-3 mb-3">
                 <div class="col-6 col-md-3">
                     <div class="user-stat-card stat-primary cursor-pointer transition-all {{ $quickFilter === 'all' ? 'is-active' : '' }}"
@@ -639,6 +643,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
         </div>
     </div>

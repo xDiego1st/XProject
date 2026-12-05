@@ -7,6 +7,7 @@ namespace App\Livewire\System\CloudStorage\Browser;
 use App\Models\CloudStorageConnection;
 use App\Platform\Storage\CloudStorageManager;
 use App\Platform\Storage\Support\PathJail;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\StoragePolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -16,6 +17,8 @@ use Throwable;
 
 class CloudFileBrowser extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     public int|string|null $connectionId = null;
 
     public ?string $currentFolderId = null;
@@ -30,7 +33,22 @@ class CloudFileBrowser extends Component
     {
         Gate::authorize('viewAny', StoragePolicy::class);
 
-        if (! Schema::hasTable('cloud_storage_connections')) {
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->hydrateDefaultConnection();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
+        $this->hydrateDefaultConnection();
+    }
+
+    private function hydrateDefaultConnection(): void
+    {
+        if ($this->connectionId !== null || ! Schema::hasTable('cloud_storage_connections')) {
             return;
         }
 
@@ -122,7 +140,7 @@ class CloudFileBrowser extends Component
     {
         Gate::authorize('viewAny', StoragePolicy::class);
 
-        $connections = Schema::hasTable('cloud_storage_connections')
+        $connections = ($this->readyToLoad && Schema::hasTable('cloud_storage_connections'))
             ? CloudStorageConnection::where('is_active', true)->orderByDesc('is_default')->get()
             : collect();
 

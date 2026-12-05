@@ -1,4 +1,4 @@
-<div class="container-fluid">
+<div class="container-fluid" wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
             <x-custom.table.executive-header
@@ -22,6 +22,9 @@
                 </x-slot:actions>
             </x-custom.table.executive-header>
 
+            @if (! $readyToLoad)
+                <x-custom.shimmer.cards-grid :count="2" />
+            @else
             <div class="nk-block">
                 <div class="alert {{ $isSudoActive ? 'alert-success' : 'alert-warning' }} alert-icon mb-4">
                     <em class="icon ni {{ $isSudoActive ? 'ni-shield-check' : 'ni-lock-alt' }}"></em>
@@ -180,6 +183,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 

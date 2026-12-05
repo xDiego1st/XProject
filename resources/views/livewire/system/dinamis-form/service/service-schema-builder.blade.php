@@ -1,4 +1,4 @@
-<div>
+<div wire:init="loadDataInit">
     @php
         $tipeFieldOptions = [
             ['value' => 'text', 'label' => 'Teks Pendek (Text)'],
@@ -74,6 +74,9 @@
         @endif
     </x-custom.table.executive-header>
 
+    @if (! $readyToLoad)
+        <x-custom.shimmer.cards-grid :count="2" />
+    @else
     <div class="nk-block">
         @if ($isInherited)
             <div class="alert alert-info alert-icon">
@@ -348,6 +351,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <style>
         .schema-card-surface,

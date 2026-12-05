@@ -6,6 +6,7 @@ namespace App\Livewire\System\LetterFormat;
 
 use App\Models\LetterFormat;
 use App\Models\User;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\LetterFormatPolicy;
 use App\Services\LetterFormat\LetterNumberService;
 use App\Traits\WithCustomTraits;
@@ -16,6 +17,7 @@ use Livewire\Component;
 class LetterFormatIndex extends Component
 {
     use WithCustomTraits;
+    use WithProgressiveDeferredLoad;
 
     // Form Modal State
     public bool $showEditModal = false;
@@ -58,6 +60,7 @@ class LetterFormatIndex extends Component
     public function mount(): void
     {
         $this->authorizeViewAccess();
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function openCreateModal(): void
@@ -232,7 +235,7 @@ class LetterFormatIndex extends Component
 
     public function render()
     {
-        $formats = LetterFormat::orderBy('name')->get();
+        $formats = $this->readyToLoad ? LetterFormat::orderBy('name')->get() : collect();
         $canManage = auth()->user() instanceof User
             && Gate::forUser(auth()->user())->allows('create', LetterFormat::class);
 

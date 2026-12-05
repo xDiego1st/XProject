@@ -9,12 +9,15 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Spatie\Permission\PermissionRegistrar;
 
 class IamRoleDetail extends Component
 {
+    use WithProgressiveDeferredLoad;
+
     #[Locked]
     public int $roleId;
 
@@ -45,6 +48,16 @@ class IamRoleDetail extends Component
 
         $this->roleId = $id;
         $this->loadRole();
+        $this->mountWithProgressiveDeferredLoad();
+
+        if ($this->readyToLoad) {
+            $this->loadPermissions();
+        }
+    }
+
+    public function loadDataInit(): void
+    {
+        $this->readyToLoad = true;
         $this->loadPermissions();
     }
 

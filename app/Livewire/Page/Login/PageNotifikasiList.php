@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\NotificationUserRead;
 use App\Models\User;
 use App\Platform\UI\Traits\WithCustomPagination;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Platform\UI\Traits\WithTableFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use Spatie\Permission\Models\Role;
 
 class PageNotifikasiList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     #[Locked]
     public ?int $notificationId = null;
@@ -67,6 +68,8 @@ class PageNotifikasiList extends Component
             ['value' => 'role', 'label' => 'Role'],
             ['value' => 'user', 'label' => 'User (Private)'],
         ];
+
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function bulkActionLabels(): array
@@ -725,30 +728,39 @@ class PageNotifikasiList extends Component
 
     public function render()
     {
-        $notifications = $this->search()->paginate($this->perPage);
-        $this->totalData = $notifications->total();
-
         $user = auth()->user();
         $isSuperAdmin = $user->hasRole('SUPER-ADMIN');
-        $driver = DB::connection()->getDriverName();
-        $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+        $notifications = null;
+        $totalCount = 0;
+        $unreadCount = 0;
+        $readCount = 0;
+        $pengajuanCount = 0;
+        $personalCount = 0;
 
-        $baseCountQuery = Notification::forInbox($user, $this->effectiveScope());
+        if ($this->readyToLoad) {
+            $notifications = $this->search()->paginate($this->perPage);
+            $this->totalData = $notifications->total();
 
-        $totalCount = (clone $baseCountQuery)->count();
-        $unreadCount = (clone $baseCountQuery)->whereDoesntHave('reads', static fn ($q) => $q->where('user_id', $user->id))->count();
-        $readCount = (clone $baseCountQuery)->whereHas('reads', static fn ($q) => $q->where('user_id', $user->id))->count();
-        $pengajuanCount = (clone $baseCountQuery)->where(function ($q) use ($likeOp): void {
-            $q
-                ->where('title', $likeOp, '%Pengajuan%')
-                ->orWhere('title', $likeOp, '%Layanan%')
-                ->orWhere('title', $likeOp, '%Tiket%')
-                ->orWhere('body', $likeOp, '%Pengajuan%');
-        })->count();
+            $driver = DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
 
-        $personalCount = $isSuperAdmin
-            ? Notification::visibleFor($user)->count()
-            : $totalCount;
+            $baseCountQuery = Notification::forInbox($user, $this->effectiveScope());
+
+            $totalCount = (clone $baseCountQuery)->count();
+            $unreadCount = (clone $baseCountQuery)->whereDoesntHave('reads', static fn ($q) => $q->where('user_id', $user->id))->count();
+            $readCount = (clone $baseCountQuery)->whereHas('reads', static fn ($q) => $q->where('user_id', $user->id))->count();
+            $pengajuanCount = (clone $baseCountQuery)->where(function ($q) use ($likeOp): void {
+                $q
+                    ->where('title', $likeOp, '%Pengajuan%')
+                    ->orWhere('title', $likeOp, '%Layanan%')
+                    ->orWhere('title', $likeOp, '%Tiket%')
+                    ->orWhere('body', $likeOp, '%Pengajuan%');
+            })->count();
+
+            $personalCount = $isSuperAdmin
+                ? Notification::visibleFor($user)->count()
+                : $totalCount;
+        }
 
         return view('livewire.page.login.page-notifikasi-list', [
             'notifications' => $notifications,

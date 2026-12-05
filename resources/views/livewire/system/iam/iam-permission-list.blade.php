@@ -1,4 +1,4 @@
-<div class="nk-content-body">
+<div class="nk-content-body" wire:init="loadDataInit">
     @include('livewire.system.iam.partials.iam-styles')
 
     <div class="sec-main-content-wrap">
@@ -51,7 +51,15 @@
             <!-- 2. QUICK NAVIGATION TABS                                                  -->
             <!-- ========================================================================= -->
             @include('livewire.system.iam.partials.iam-navigation', ['active' => 'permissions'])
+        @endif
 
+        @if (! $readyToLoad)
+            @if (!($isEmbedded ?? false))
+                <x-custom.shimmer.metric-cards :count="4" class="mb-4" />
+            @endif
+            <x-custom.shimmer.table :rows="8" :cols="5" />
+        @else
+            @if (!($isEmbedded ?? false))
             <!-- ========================================================================= -->
             <!-- 3. TOP METRIC STATS                                                       -->
             <!-- ========================================================================= -->
@@ -305,6 +313,7 @@
                 <x-custom.table.pagination :paginator="$data" />
             </div>
         </div>
+        @endif
 
         <!-- ========================================================================= -->
         <!-- 5. CATEGORY MAPPING MODAL                                                 -->

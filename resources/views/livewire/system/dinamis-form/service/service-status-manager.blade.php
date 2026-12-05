@@ -1,4 +1,4 @@
-<div class="nk-content">
+<div class="nk-content" wire:init="loadDataInit">
     {{-- Page Header --}}
     <x-custom.table.executive-header
         theme="blue"
@@ -45,6 +45,9 @@
         @endif
     </x-custom.table.executive-header>
 
+    @if (! $readyToLoad)
+        <x-custom.shimmer.table :rows="6" :cols="6" />
+    @else
     {{-- Target Layanan Selector Bar --}}
     <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden"
         style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0369a1 100%);">
@@ -574,6 +577,7 @@
             </table>
         </div>
     </div>
+    @endif
 
     {{-- Modal for Adding/Editing Status --}}
     @if ($showFormModal)

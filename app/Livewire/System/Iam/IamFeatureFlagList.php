@@ -7,13 +7,14 @@ use App\Models\Iam\IamFeatureFlagTarget;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Livewire\Component;
 
 class IamFeatureFlagList extends Component
 {
-    use WithCustomPagination, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
 
     public string $search = '';
 
@@ -49,6 +50,7 @@ class IamFeatureFlagList extends Component
         }
 
         $this->bulkModel = IamFeatureFlag::class;
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function authorizeBulkAction(string $action, mixed $target): bool
@@ -215,6 +217,16 @@ class IamFeatureFlagList extends Component
 
     public function render()
     {
+        if (! $this->readyToLoad) {
+            return view('livewire.system.iam.iam-feature-flag-list', [
+                'data' => null,
+                'totalFlags' => 0,
+                'activeFlags' => 0,
+                'inactiveFlags' => 0,
+                'totalTargets' => 0,
+            ])->layout('layouts.base')->layoutData(['title' => 'IAM Center — Feature Flags']);
+        }
+
         return view('livewire.system.iam.iam-feature-flag-list', [
             'data' => $this->search()->paginate($this->perPage),
             'totalFlags' => IamFeatureFlag::count(),

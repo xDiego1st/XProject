@@ -7,6 +7,7 @@ namespace App\Livewire\System\CloudStorage\Providers;
 use App\Models\CloudStorageConnection;
 use App\Models\User;
 use App\Platform\Iam\SudoModeService;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\StoragePolicy;
 use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,7 @@ use Livewire\Component;
 
 class ProviderSettings extends Component
 {
+    use WithProgressiveDeferredLoad;
     use WithSweetAlert;
 
     #[Locked]
@@ -98,6 +100,7 @@ class ProviderSettings extends Component
         $this->hasStoredSecret = $connection->hasStoredSecret('client_secret') || $connection->hasStoredSecret('secret');
 
         $this->loadSettings($connection);
+        $this->mountWithProgressiveDeferredLoad();
     }
 
     public function loadSettings(CloudStorageConnection $connection): void
