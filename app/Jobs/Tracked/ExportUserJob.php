@@ -3,12 +3,17 @@
 namespace App\Jobs\Tracked;
 
 use App\Exports\UserExport;
+use App\Platform\TaskQueue\JobProgress;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ExportUserJob extends TrackedJob
 {
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * Create a new job instance.
      */
@@ -55,6 +60,7 @@ class ExportUserJob extends TrackedJob
 
         // Kirim sinyal DOWNLOAD dengan absolute path pada private disk
         $absolutePath = Storage::disk($privateDisk)->path($filePath);
+        JobProgress::registerTempStoragePath($this->token, $absolutePath);
         $finalMsg = "DOWNLOAD:{$absolutePath}";
 
         Log::info('ExportUserJob: Berhasil membuat file '.$fileName);

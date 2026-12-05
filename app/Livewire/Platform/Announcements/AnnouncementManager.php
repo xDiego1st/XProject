@@ -11,6 +11,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Security\UrlSafetyValidator;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use App\Traits\WithTableFilter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,7 @@ class AnnouncementManager extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
     use WithTableFilter;
 
     public string $search = '';
@@ -75,7 +77,7 @@ class AnnouncementManager extends Component
             [
                 'key' => 'filter_severity',
                 'label' => 'Severity',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'severityOptions',
                 'placeholder' => 'Semua Severity',
                 'col' => 'col-md-4',
@@ -227,7 +229,7 @@ class AnnouncementManager extends Component
         }
 
         $this->closeFormModal();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: $msg);
+        $this->alertMessageSuccess('Berhasil', $msg);
     }
 
     public function toggleActive(int $id): void
@@ -240,7 +242,7 @@ class AnnouncementManager extends Component
         $record->is_active = ! $record->is_active;
         $record->save();
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Status Diubah', text: $record->is_active ? 'Pengumuman diaktifkan.' : 'Pengumuman dinonaktifkan.');
+        $this->alertMessageSuccess('Status Diubah', $record->is_active ? 'Pengumuman diaktifkan.' : 'Pengumuman dinonaktifkan.');
     }
 
     public function deleteAnnouncement(int $id): void
@@ -261,7 +263,7 @@ class AnnouncementManager extends Component
             severity: 'warning',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Terhapus', text: "Pengumuman '{$title}' telah dihapus.");
+        $this->alertMessageSuccess('Terhapus', "Pengumuman '{$title}' telah dihapus.");
     }
 
     public function search()

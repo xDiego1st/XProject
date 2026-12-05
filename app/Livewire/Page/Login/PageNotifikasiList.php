@@ -95,7 +95,7 @@ class PageNotifikasiList extends Component
             [
                 'key' => 'filter_type',
                 'label' => 'Tipe Notifikasi',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'typeOptions',
                 'col' => 'col-md-6',
             ],
@@ -514,7 +514,7 @@ class PageNotifikasiList extends Component
             'class' => 'mb-3 col-xxl-12 col-md-12',
         ];
 
-        $this->dispatch('reinitselect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function submit(): void

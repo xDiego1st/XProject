@@ -168,7 +168,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------
@@ -204,8 +204,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | This option controls the serialization format used for session data.
-    | The "json" format is more secure and is the default for new applications.
-    | If your application stores PHP objects in the session, use "php".
+    | Retained as "php" by default for full Laravel ViewErrorBag/Fortify/Livewire
+    | object compatibility (protected by mandatory encrypted+MAC session payloads
+    | when SESSION_ENCRYPT=true). Set SESSION_SERIALIZATION=json if all session
+    | payloads are strictly primitive/array JSON-serializable.
     |
     | Supported: "php", "json"
     |

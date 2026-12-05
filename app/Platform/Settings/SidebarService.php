@@ -74,7 +74,34 @@ class SidebarService
 
         SmartNavigationService::enrichMenuItems($result);
 
-        return $result;
+        return $this->translateMenuTree($result);
+    }
+
+    /**
+     * Translate menu headings, labels, and descriptions at runtime while keeping config/sidebar.php cacheable.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    protected function translateMenuTree(array $items): array
+    {
+        foreach ($items as &$item) {
+            if (isset($item['heading']) && is_string($item['heading'])) {
+                $item['heading'] = ui_trans($item['heading']);
+            }
+            if (isset($item['label']) && is_string($item['label'])) {
+                $item['label'] = ui_trans($item['label']);
+            }
+            if (isset($item['desc']) && is_string($item['desc'])) {
+                $item['desc'] = ui_trans($item['desc']);
+            }
+            if (! empty($item['children']) && is_array($item['children'])) {
+                $item['children'] = $this->translateMenuTree($item['children']);
+            }
+        }
+        unset($item);
+
+        return $items;
     }
 
     /**
@@ -161,7 +188,7 @@ class SidebarService
             return [];
         }
 
-        $forms = Cache::remember('sidebar_dynamic_forms', 60, static function (): array {
+        $forms = Cache::remember('sidebar_dynamic_forms_'.app()->getLocale(), 60, static function (): array {
             try {
                 if (! Schema::hasTable('forms')) {
                     return [];

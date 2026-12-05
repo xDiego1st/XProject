@@ -12,7 +12,6 @@ use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Iam\FeatureFlagService;
 use App\Policies\WorkflowPolicy;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 
 class WorkflowExtension implements PlatformExtensionContract
 {
@@ -67,24 +66,7 @@ class WorkflowExtension implements PlatformExtensionContract
      */
     public function sidebarItems(): array
     {
-        if (! Route::has('admin.system.workflows.index')) {
-            return [];
-        }
-
-        return [
-            [
-                'menu_key' => 'workflows',
-                'label' => 'Workflow Studio',
-                'icon' => 'ni ni-network',
-                'route' => 'admin.system.workflows.index',
-                'routes' => ['admin.system.workflows.index'],
-                'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER'],
-                'permissions' => ['workflow.view', 'workflow.manage', 'workflow.transition'],
-                'feature' => 'module.workflow',
-                'feature_flag' => 'module.workflow',
-                'extension' => $this->key(),
-            ],
-        ];
+        return [];
     }
 
     public function registerFileManifests(RegisteredFileManifestRegistry $registry): void

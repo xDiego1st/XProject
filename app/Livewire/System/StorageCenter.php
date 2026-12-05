@@ -549,8 +549,7 @@ class StorageCenter extends Component
             $this->alertMessage('error', 'Gagal', 'Berkas gagal dipindahkan atau tidak ditemukan.', 2500);
         }
 
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function restoreSingle(int $quarantineId): void
@@ -563,8 +562,7 @@ class StorageCenter extends Component
             $this->alertMessage('error', 'Gagal', 'Gagal memulihkan berkas.', 2500);
         }
 
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function purgeSingle(int $quarantineId): void
@@ -592,8 +590,7 @@ class StorageCenter extends Component
             $this->alertMessage('error', 'Gagal', 'Gagal menghapus berkas.', 2500);
         }
 
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function purgeAllExpired(): void
@@ -603,8 +600,7 @@ class StorageCenter extends Component
         $count = app(StorageService::class)->purgeExpiredQuarantine();
 
         $this->alertMessage('success', 'Auto-Purge Selesai', "{$count} berkas karantina yang kedaluwarsa berhasil dihapus permanen.", 3000);
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function openPreview(string $category, string|int $identifier): void
@@ -634,7 +630,7 @@ class StorageCenter extends Component
                     'is_pdf' => $ext === 'pdf',
                     'is_text' => $isText,
                     'url' => $isImage ? asset('storage/'.$relPath) : null,
-                    'text_content' => ($isText && File::exists($fullPath)) ? mb_substr(File::get($fullPath), 0, 5000) : '',
+                    'text_content' => $this->readTextPreviewSnippet($fullPath, $isText),
                 ];
                 $this->previewModalOpen = true;
             }
@@ -655,7 +651,7 @@ class StorageCenter extends Component
                     'is_pdf' => $ext === 'pdf',
                     'is_text' => $isText,
                     'url' => null,
-                    'text_content' => ($isText && File::exists($fullPath)) ? mb_substr(File::get($fullPath), 0, 5000) : '',
+                    'text_content' => $this->readTextPreviewSnippet($fullPath, $isText),
                 ];
                 $this->previewModalOpen = true;
             }
@@ -714,8 +710,7 @@ class StorageCenter extends Component
             $this->alertMessage('warning', 'Informasi', 'File laravel.log kosong atau tidak memerlukan rotasi.', 2500);
         }
 
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function cleanTempFiles(): void
@@ -737,8 +732,7 @@ class StorageCenter extends Component
 
         $count = app(StorageService::class)->cleanTempFiles();
         $this->alertMessage('success', 'Berhasil', "{$count} file temporer Livewire berhasil dibersihkan.", 3000);
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function clearAllLogs(): void
@@ -760,8 +754,7 @@ class StorageCenter extends Component
 
         $count = app(StorageService::class)->clearAllLogs();
         $this->alertMessage('success', 'Berhasil', "{$count} file log berhasil dikosongkan.", 3000);
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     #[On('confirmQuarantineUnusedBulk')]
@@ -797,8 +790,7 @@ class StorageCenter extends Component
             );
 
             $this->resetSelection();
-            $this->dispatch('$refresh');
-            $this->dispatch('initCharts');
+            $this->refreshStorageView();
             $this->dispatch('refreshSelect2');
         } catch (Throwable $e) {
             $this->alertMessage('error', 'Gagal Memindai', 'Terjadi kesalahan: '.$e->getMessage(), 5000);
@@ -815,8 +807,7 @@ class StorageCenter extends Component
         } else {
             $this->alertMessage('error', 'Gagal', 'Gagal memindahkan aset ke karantina.', 2500);
         }
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function restoreUnused(int $id): void
@@ -828,8 +819,7 @@ class StorageCenter extends Component
         } else {
             $this->alertMessage('error', 'Gagal', 'Tidak dapat memulihkan berkas.', 2500);
         }
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function whitelistUnused(int $id): void
@@ -841,8 +831,7 @@ class StorageCenter extends Component
         } else {
             $this->alertMessage('error', 'Gagal', 'Gagal menambahkan ke whitelist.', 2500);
         }
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function deleteUnused(int $id): void
@@ -866,8 +855,7 @@ class StorageCenter extends Component
         $id = (int) ($data['id'] ?? 0);
         app(StorageService::class)->deleteUnusedAssetsPermanently([$id]);
         $this->alertMessage('success', 'Dihapus', 'File template berhasil dihapus permanen dari server.', 2500);
-        $this->dispatch('$refresh');
-        $this->dispatch('initCharts');
+        $this->refreshStorageView();
     }
 
     public function downloadUnusedBackup(): mixed
@@ -957,8 +945,22 @@ class StorageCenter extends Component
             "{$title} ({$totalCount} berkas) dijadwalkan melalui Scheduler Task V.1.0.",
             3500
         );
+        $this->refreshStorageView();
+    }
+
+    private function refreshStorageView(): void
+    {
         $this->dispatch('$refresh');
         $this->dispatch('initCharts');
+    }
+
+    private function readTextPreviewSnippet(string $fullPath, bool $isText): string
+    {
+        if (! $isText || ! File::exists($fullPath)) {
+            return '';
+        }
+
+        return mb_substr(File::get($fullPath), 0, 5000);
     }
 
     private function resolveActiveTabTotalCount(): int
@@ -1013,9 +1015,9 @@ class StorageCenter extends Component
         return [];
     }
 
-    private function getFilteredOrphanedItems(): Collection
+    private function getFilteredOrphanedItems(?Collection $baseItems = null): Collection
     {
-        $items = app(StorageService::class)->getDetectedOrphanedItems();
+        $items = $baseItems ?? app(StorageService::class)->getDetectedOrphanedItems();
 
         return $items->filter(function (array $row): bool {
             if ($this->searchOrphaned !== '') {
@@ -1124,9 +1126,10 @@ class StorageCenter extends Component
         $hasQuarantine = Schema::hasTable('storage_quarantined_files');
 
         if ($this->activeTab === 'orphaned') {
-            $orphanedFiles = $this->getFilteredOrphanedPaginator();
+            $detectedOrphanedItems = $service->getDetectedOrphanedItems();
+            $orphanedFiles = $this->paginateCollection($this->getFilteredOrphanedItems($detectedOrphanedItems), $this->perPage);
             $this->totalData = $orphanedFiles->total();
-            $orphanedExtensions = $service->getDetectedOrphanedItems()
+            $orphanedExtensions = $detectedOrphanedItems
                 ->groupBy(fn (array $row): string => (string) ($row['file_extension'] ?: 'lainnya'))
                 ->map(fn (Collection $group, string $ext): object => (object) [
                     'file_extension' => $ext,

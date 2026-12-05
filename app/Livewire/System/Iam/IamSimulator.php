@@ -9,11 +9,13 @@ use App\Models\User;
 use App\Platform\Iam\IamSimulatorService;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Livewire\Component;
 
 class IamSimulator extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public ?int $selectedUserId = null;
 
@@ -74,7 +76,7 @@ class IamSimulator extends Component
 
         $user = User::with(['roles.permissions', 'permissionOverrides.permission'])->find($this->selectedUserId);
         if (! $user) {
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Pengguna tidak ditemukan.');
+            $this->alertMessageError('Gagal', 'Pengguna tidak ditemukan.');
 
             return;
         }

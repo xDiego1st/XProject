@@ -55,7 +55,20 @@ class FormSubmissionPolicy
             return false;
         }
 
-        return (bool) $state->is_rejected || ($state->currentStatus?->category === 'draft');
+        $currentStatus = $state->currentStatus;
+        if ($currentStatus !== null && (bool) ($currentStatus->allow_revision ?? false)) {
+            return true;
+        }
+
+        if (str_starts_with((string) ($state->definition?->key ?? ''), 'sop_form_')) {
+            return false;
+        }
+
+        if ($currentStatus?->category === 'draft') {
+            return true;
+        }
+
+        return (bool) $state->is_rejected && ! (bool) ($currentStatus?->is_terminal ?? false);
     }
 
     public function delete(User $user, FormSubmission $submission): bool

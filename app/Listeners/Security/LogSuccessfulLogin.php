@@ -13,11 +13,25 @@ use App\Services\System\DeviceService;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
+use WeakMap;
 
 class LogSuccessfulLogin
 {
+    /**
+     * Deduplicate duplicate listener registrations (explicit + auto-discovery) per event instance.
+     *
+     * @var WeakMap<object, bool>|null
+     */
+    private static ?WeakMap $handledEvents = null;
+
     public function handle(Login $event): void
     {
+        self::$handledEvents ??= new WeakMap;
+        if (isset(self::$handledEvents[$event])) {
+            return;
+        }
+        self::$handledEvents[$event] = true;
+
         $request = request();
         $user = $event->user;
         $sessionId = session()->getId();

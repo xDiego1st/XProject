@@ -8,6 +8,7 @@ use App\Extensions\SsoOidc\Models\SsoOidcProvider;
 use App\Extensions\SsoOidc\Services\OidcClientService;
 use App\Platform\Security\UrlSafetyValidator;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,7 @@ use Livewire\Component;
 class SsoProviderManager extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public bool $showModal = false;
 
@@ -111,7 +113,7 @@ class SsoProviderManager extends Component
         ]);
 
         $this->showModal = false;
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Provider Tersimpan', text: 'Konfigurasi Identity Provider OIDC berhasil disimpan terenkripsi.');
+        $this->alertMessageSuccess('Provider Tersimpan', 'Konfigurasi Identity Provider OIDC berhasil disimpan terenkripsi.');
     }
 
     public function deleteProvider(int $id): void
@@ -121,7 +123,7 @@ class SsoProviderManager extends Component
         }
 
         SsoOidcProvider::query()->findOrFail($id)->delete();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Dihapus', text: 'Provider OIDC telah dihapus.');
+        $this->alertMessageSuccess('Dihapus', 'Provider OIDC telah dihapus.');
     }
 
     public function render()

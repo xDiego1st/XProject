@@ -122,6 +122,11 @@ class CloudFileBrowser extends Component
         }
     }
 
+    public function updatedConnectionId(int|string|null $value): void
+    {
+        $this->switchConnection($value);
+    }
+
     public function switchConnection(int|string|null $connectionId): void
     {
         Gate::authorize('viewAny', StoragePolicy::class);

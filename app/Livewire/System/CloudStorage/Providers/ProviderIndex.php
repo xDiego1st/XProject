@@ -68,7 +68,7 @@ class ProviderIndex extends Component
             [
                 'key' => 'filter_driver',
                 'label' => 'Driver',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'driverOptions',
                 'placeholder' => 'Semua Driver',
                 'col' => 'col-md-4',
@@ -76,7 +76,7 @@ class ProviderIndex extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Health Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-4',

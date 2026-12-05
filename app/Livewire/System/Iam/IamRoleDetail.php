@@ -10,6 +10,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Spatie\Permission\PermissionRegistrar;
@@ -17,6 +18,7 @@ use Spatie\Permission\PermissionRegistrar;
 class IamRoleDetail extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Locked]
     public int $roleId;
@@ -218,7 +220,7 @@ class IamRoleDetail extends Component
             module: 'iam',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Data role dan permissions berhasil diperbarui.');
+        $this->alertMessageSuccess('Berhasil', 'Data role dan permissions berhasil diperbarui.');
     }
 
     public function render()

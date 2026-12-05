@@ -16,7 +16,10 @@ class PruneVisitorLogsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'visitors:prune {--days=90 : Jumlah hari retensi log yang dipertahankan}';
+    protected $signature = 'visitors:prune
+                            {--days=90 : Jumlah hari retensi log yang dipertahankan}
+                            {--dry-run : Pratinjau jumlah log pengunjung yang akan dihapus tanpa mengubah database}
+                            {--force : Lewati konfirmasi interaktif}';
 
     /**
      * The console command description.
@@ -41,7 +44,29 @@ class PruneVisitorLogsCommand extends Command
             $days = 90;
         }
 
+        $isDryRun = (bool) $this->option('dry-run');
+        $isForce = (bool) $this->option('force');
         $cutoffDate = now()->subDays($days);
+
+        if ($isDryRun) {
+            $count = WebAnalyticsVisit::query()->where('visited_at', '<', $cutoffDate)->count();
+            $this->warn("[DRY-RUN] Akan menghapus {$count} baris log visitor sebelum {$cutoffDate->toDateTimeString()} (>{$days} hari).");
+
+            return self::SUCCESS;
+        }
+
+        if (! $isForce && ! app()->runningUnitTests() && $this->input->isInteractive()) {
+            $confirmed = $this->confirm(
+                "Hapus log visitor yang lebih tua dari {$days} hari (sebelum {$cutoffDate->toDateTimeString()})?",
+                false
+            );
+            if (! $confirmed) {
+                $this->warn('Pembersihan log visitor dibatalkan oleh operator.');
+
+                return self::INVALID;
+            }
+        }
+
         $this->info("Menghapus log visitor yang lebih tua dari {$days} hari (sebelum {$cutoffDate->toDateTimeString()})...");
 
         $deletedCount = WebAnalyticsVisit::query()

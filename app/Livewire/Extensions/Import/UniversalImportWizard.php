@@ -693,12 +693,8 @@ class UniversalImportWizard extends Component
 
     public function proceedFromLookupToPreview(): void
     {
-        $job = $this->currentJob();
-        $this->maxStepReached = max($this->maxStepReached, 5);
-        $this->currentStep = 5;
-        $this->previewFilter = 'all';
-        $this->resetSelect();
-        $this->resetPage($this->selectionPageName());
+        $this->currentJob();
+        $this->enterPreviewStep();
     }
 
     public function updatedPreviewFilter(): void
@@ -1268,6 +1264,11 @@ class UniversalImportWizard extends Component
             return;
         }
 
+        $this->enterPreviewStep();
+    }
+
+    private function enterPreviewStep(): void
+    {
         $this->maxStepReached = max($this->maxStepReached, 5);
         $this->currentStep = 5;
         $this->previewFilter = 'all';

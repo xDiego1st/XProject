@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Platform\Settings\UserPreferenceService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
 
 class BaseController extends Controller
@@ -79,13 +81,16 @@ class BaseController extends Controller
      */
     public function apiNotFound(Request $request): JsonResponse
     {
+        $resolvedLocale = app(UserPreferenceService::class)->resolveRequestLocale($request);
+        App::setLocale($resolvedLocale);
+
         return response()->json([
             'success' => false,
-            'message' => 'Endpoint API tidak ditemukan.',
+            'message' => __('errors.api.not_found'),
             'errors' => [
                 [
                     'field' => 'url',
-                    'message' => 'Alamat '.$request->path().' tidak terdaftar di sistem.',
+                    'message' => __('errors.api.not_found_url', ['path' => $request->path()]),
                 ],
             ],
             'meta' => [

@@ -14,11 +14,25 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use WeakMap;
 
 class LogFailedLogin
 {
+    /**
+     * Deduplicate duplicate listener registrations (explicit + auto-discovery) per event instance.
+     *
+     * @var WeakMap<object, bool>|null
+     */
+    private static ?WeakMap $handledEvents = null;
+
     public function handle(Failed $event): void
     {
+        self::$handledEvents ??= new WeakMap;
+        if (isset(self::$handledEvents[$event])) {
+            return;
+        }
+        self::$handledEvents[$event] = true;
+
         $request = request();
         $ip = $request?->ip();
         $userAgent = $request?->userAgent();

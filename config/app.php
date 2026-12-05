@@ -79,6 +79,7 @@ return [
      * |
      */
     'locale' => 'id',
+    'available_locales' => ['id', 'en'],
 
     /*
      * |--------------------------------------------------------------------------
@@ -90,7 +91,7 @@ return [
      * | the language folders that are provided through your application.
      * |
      */
-    'fallback_locale' => 'id',
+    'fallback_locale' => 'en',
 
     /*
      * |--------------------------------------------------------------------------

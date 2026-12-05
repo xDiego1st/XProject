@@ -152,7 +152,7 @@ class TableUserList extends Component
             [
                 'key' => 'filter_2fa',
                 'label' => '2FA Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'twoFaOptions',
                 'placeholder' => 'Semua 2FA',
                 'col' => 'col-md-3 col-sm-6',
@@ -160,7 +160,7 @@ class TableUserList extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status Akun',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'accountStatusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-3 col-sm-6',

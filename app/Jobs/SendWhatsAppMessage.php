@@ -61,36 +61,25 @@ class SendWhatsAppMessage implements ShouldQueue
             $payload['document_url'] = $this->filePath;
         }
 
-        try {
-            $result = $channel->send(new User, $payload);
-            $status = (string) ($result['status'] ?? 'failed');
+        $result = $channel->send(new User, $payload);
+        $status = (string) ($result['status'] ?? 'failed');
 
-            if ($status === 'sent') {
-                Log::info('WA terkirim via canonical WhatsAppChannel', ['phone_masked' => $maskedPhone]);
+        if ($status === 'sent') {
+            Log::info('WA terkirim via canonical WhatsAppChannel', ['phone_masked' => $maskedPhone]);
 
-                return;
-            }
-
-            if ($status === 'skipped') {
-                Log::info('[WA Message] Pengiriman WA dilewati', [
-                    'phone_masked' => $maskedPhone,
-                    'reason' => $result['metadata']['reason'] ?? ($result['error'] ?? 'skipped'),
-                ]);
-
-                return;
-            }
-
-            throw new RuntimeException('WA Gateway error: '.((string) ($result['error'] ?? 'Unknown WA error')));
-        } catch (Throwable $e) {
-            if ($this->attempts() >= $this->tries) {
-                Log::warning('Gagal kirim WA setelah retry maksimal: '.$e->getMessage(), [
-                    'phone_masked' => $maskedPhone,
-                ]);
-
-                return;
-            }
-            throw $e;
+            return;
         }
+
+        if ($status === 'skipped') {
+            Log::info('[WA Message] Pengiriman WA dilewati', [
+                'phone_masked' => $maskedPhone,
+                'reason' => $result['metadata']['reason'] ?? ($result['error'] ?? 'skipped'),
+            ]);
+
+            return;
+        }
+
+        throw new RuntimeException('WA Gateway error: '.((string) ($result['error'] ?? 'Unknown WA error')));
     }
 
     public function failed(Throwable $e): void

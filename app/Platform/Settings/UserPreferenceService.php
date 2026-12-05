@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App\Platform\Settings;
 
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Schema;
 
 class UserPreferenceService
 {
+    public const LOCALE_COOKIE = 'app_locale';
+
+    private static ?bool $hasPreferencesColumn = null;
+
     /** @var array<string, string> */
     public const ALLOWED_LOCALES = [
         'id' => 'Bahasa Indonesia (ID)',
@@ -104,11 +110,15 @@ class UserPreferenceService
                 : $current['table_density'],
         ];
 
-        if (Schema::hasTable('users') && Schema::hasColumn('users', 'preferences')) {
+        if ($this->hasPreferencesColumn()) {
             $user->forceFill(['preferences' => $merged])->save();
         }
 
-        session()->put('app_locale', $merged['locale']);
+        if (app()->bound('session')) {
+            session()->put('app_locale', $merged['locale']);
+        }
+
+        $this->queueLocaleCookie($merged['locale']);
 
         return $merged;
     }
@@ -116,7 +126,12 @@ class UserPreferenceService
     public function setLocale(?User $user, string $locale): string
     {
         $normalized = $this->normalizeLocale($locale);
-        session()->put('app_locale', $normalized);
+
+        if (app()->bound('session')) {
+            session()->put('app_locale', $normalized);
+        }
+
+        $this->queueLocaleCookie($normalized);
 
         if ($user instanceof User) {
             $this->update($user, ['locale' => $normalized]);
@@ -125,10 +140,99 @@ class UserPreferenceService
         return $normalized;
     }
 
+    public function resolveRequestLocale(Request $request): string
+    {
+        $user = $request->user();
+        if ($user instanceof User) {
+            $stored = is_array($user->preferences ?? null) ? $user->preferences : [];
+            $userLocale = trim((string) ($stored['locale'] ?? ''));
+            if ($userLocale !== '') {
+                return $this->normalizeLocale($userLocale);
+            }
+        }
+
+        if ($request->hasSession()) {
+            $sessionLocale = trim((string) $request->session()->get('app_locale', ''));
+            if ($sessionLocale !== '') {
+                return $this->normalizeLocale($sessionLocale);
+            }
+        }
+
+        $cookieLocale = trim((string) $request->cookie(self::LOCALE_COOKIE, ''));
+        if ($cookieLocale !== '') {
+            return $this->normalizeLocale($cookieLocale);
+        }
+
+        if ($request->is('api/*')) {
+            $headerLocale = trim((string) $request->header('X-Locale', ''));
+            if ($headerLocale !== '') {
+                return $this->normalizeLocale($headerLocale);
+            }
+
+            $acceptHeader = trim((string) $request->header('Accept-Language', ''));
+            if ($acceptHeader !== '' && strtolower($acceptHeader) !== 'en-us,en;q=0.5') {
+                $preferred = $request->getPreferredLanguage(array_keys(self::ALLOWED_LOCALES));
+                if (is_string($preferred) && $preferred !== '') {
+                    return $this->normalizeLocale($preferred);
+                }
+            }
+        }
+
+        return $this->defaults()['locale'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function localizedLocales(): array
+    {
+        return self::ALLOWED_LOCALES;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function localizedTableDensities(): array
+    {
+        return [
+            'comfortable' => __('profile.preferences.density_comfortable'),
+            'compact' => __('profile.preferences.density_compact'),
+        ];
+    }
+
     public function normalizeLocale(string $locale): string
     {
         $clean = strtolower(trim($locale));
+        if (str_contains($clean, '-')) {
+            $clean = explode('-', $clean)[0];
+        } elseif (str_contains($clean, '_')) {
+            $clean = explode('_', $clean)[0];
+        }
 
         return array_key_exists($clean, self::ALLOWED_LOCALES) ? $clean : 'id';
+    }
+
+    protected function hasPreferencesColumn(): bool
+    {
+        if (self::$hasPreferencesColumn === null) {
+            self::$hasPreferencesColumn = Schema::hasTable('users') && Schema::hasColumn('users', 'preferences');
+        }
+
+        return self::$hasPreferencesColumn;
+    }
+
+    protected function queueLocaleCookie(string $locale): void
+    {
+        Cookie::queue(cookie(
+            self::LOCALE_COOKIE,
+            $locale,
+            60 * 24 * 365,
+            '/',
+            null,
+            null,
+            true,
+            false,
+            'lax'
+        ));
     }
 }

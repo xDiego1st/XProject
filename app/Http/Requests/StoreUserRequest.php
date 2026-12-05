@@ -35,7 +35,7 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone_e164.regex' => 'Format nomor telepon E.164 tidak valid.',
+            'phone_e164.regex' => __('common.alerts.invalid_phone_e164'),
         ];
     }
 

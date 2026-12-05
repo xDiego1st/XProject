@@ -108,14 +108,14 @@ class NotificationCenter extends Component
             [
                 'key' => 'filter_channel',
                 'label' => 'Channel',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'channelOptions',
                 'col' => 'col-md-6',
             ],
             [
                 'key' => 'filter_status',
                 'label' => 'Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'col' => 'col-md-6',
             ],

@@ -9,15 +9,15 @@ use App\Models\User;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Policies\LetterFormatPolicy;
 use App\Services\LetterFormat\LetterNumberService;
-use App\Traits\WithCustomTraits;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class LetterFormatIndex extends Component
 {
-    use WithCustomTraits;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     // Form Modal State
     public bool $showEditModal = false;
@@ -69,7 +69,7 @@ class LetterFormatIndex extends Component
         $this->resetEditForm();
         $this->editingId = null;
         $this->showEditModal = true;
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function closeEditModal(): void
@@ -101,7 +101,7 @@ class LetterFormatIndex extends Component
         $this->is_active = (bool) $format->is_active;
 
         $this->showEditModal = true;
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function saveFormat(): void

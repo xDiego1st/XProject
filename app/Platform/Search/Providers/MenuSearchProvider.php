@@ -20,7 +20,7 @@ class MenuSearchProvider implements GlobalSearchProviderContract
 
     public function label(): string
     {
-        return 'Navigasi & Menu';
+        return __('navigation.command_palette.groups.menus');
     }
 
     public function order(): int
@@ -84,7 +84,6 @@ class MenuSearchProvider implements GlobalSearchProviderContract
         // Always offer self-service quick links when matching
         $personalShortcuts = [
             ['title' => 'Pengaturan Profil & Preferensi', 'subtitle' => 'Bahasa, zona waktu, 2FA, dan akun', 'route' => 'admin.profile.show', 'icon' => 'ni ni-user-circle'],
-            ['title' => 'Pengajuan Hak Akses Saya', 'subtitle' => 'Self-service permohonan izin & peran', 'route' => 'admin.account.access-requests', 'icon' => 'ni ni-shield-check'],
             ['title' => 'Aktivitas Saya', 'subtitle' => 'Riwayat aktivitas pribadi', 'route' => 'admin.account.my-activity', 'icon' => 'ni ni-history'],
         ];
 

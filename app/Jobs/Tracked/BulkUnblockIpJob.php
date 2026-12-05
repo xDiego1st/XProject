@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Log;
 
 class BulkUnblockIpJob extends TrackedJob
 {
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * @param  array<int, string>  $ipAddresses
      */
@@ -40,6 +44,8 @@ class BulkUnblockIpJob extends TrackedJob
         $actorName = (string) ($this->meta['actor_name'] ?? 'Admin Security Center');
 
         foreach ($ips as $ip) {
+            $this->checkCancelled();
+
             try {
                 if ($firewall->unblock($ip, $actorName)) {
                     $unblocked++;

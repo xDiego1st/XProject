@@ -9,6 +9,7 @@ use App\Extensions\ImportExport\Models\ImportJob;
 use App\Extensions\ImportExport\Services\ImportAdapterRegistry;
 use App\Extensions\ImportExport\Services\ValidationAndDeduplicationEngine;
 use App\Models\User;
+use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use App\Platform\TaskQueue\TrackedJob;
 use Throwable;
 
@@ -89,6 +90,10 @@ class PrepareImportStagingJob extends TrackedJob
                 actor: $actor,
                 mappingsByCol: $this->mappingsByCol,
                 onProgress: function (int $processedSoFar) use (&$lastProcessed): void {
+                    if ($this->token !== '') {
+                        $this->checkCancelled();
+                    }
+
                     $delta = max(0, $processedSoFar - $lastProcessed);
                     $lastProcessed = $processedSoFar;
                     if ($delta > 0 && $this->token !== '') {
@@ -109,6 +114,12 @@ class PrepareImportStagingJob extends TrackedJob
                     )
                 );
             }
+        } catch (AbortIfTaskCancelled $e) {
+            $job->update([
+                'status' => ImportJobStatus::Cancelled->value,
+            ]);
+
+            throw $e;
         } catch (Throwable $e) {
             $job->update([
                 'status' => ImportJobStatus::Failed->value,

@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace App\Livewire\System\DinamisForm\Service;
 
+use App\Extensions\Workflow\Services\WorkflowEngineService;
 use App\Helpers\StatusHelper;
 use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormStatus;
+use App\Models\Role;
 use App\Models\ServiceCatalog;
-use App\Platform\Iam\FeatureFlagService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\StatusRegistry;
+use App\Traits\WithSweetAlert;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ServiceStatusManager extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public $layout = 'layouts.base';
 
@@ -23,6 +30,7 @@ class ServiceStatusManager extends Component
 
     public $serviceId = null;
 
+    #[Locked]
     public $formId = null;
 
     public $serviceName = '';
@@ -38,10 +46,13 @@ class ServiceStatusManager extends Component
     // Edit / Create modal state
     public $showFormModal = false;
 
+    #[Locked]
     public $isEdit = false;
 
+    #[Locked]
     public $statusIndex = null;
 
+    #[Locked]
     public $editingStatusId = null;
 
     // Status Form attributes
@@ -58,6 +69,45 @@ class ServiceStatusManager extends Component
     public $statusIcon = 'fas fa-info-circle';
 
     public $statusOrder = 1;
+
+    public $statusSlaHours = null;
+
+    /**
+     * @var array<int, string>
+     */
+    public array $statusAllowedRoles = [];
+
+    public bool $statusRequiresNote = false;
+
+    /**
+     * @var array<int, string>
+     */
+    public array $statusAllowedFromKeys = [];
+
+    public bool $statusAllowRequester = false;
+
+    public bool $statusAllowRevision = false;
+
+    public bool $statusNotifyApplicant = true;
+
+    /**
+     * @var array<int, array{value: string, label: string}>
+     */
+    public array $roleOptions = [];
+
+    /**
+     * @var array<int, array{value: string, label: string}>
+     */
+    public array $fromStatusOptions = [];
+
+    public bool $showCloneModal = false;
+
+    public string $cloneSourceServiceId = '';
+
+    /**
+     * @var array<int, array{value: string, label: string}>
+     */
+    public array $cloneSourceOptions = [];
 
     public $categoryOptions = [
         'diajukan' => 'Diajukan (Pengajuan Baru Masuk)',
@@ -96,34 +146,12 @@ class ServiceStatusManager extends Component
 
     protected function authorizeView(): void
     {
-        $user = auth()->user();
-        if (! $user) {
-            abort(403, 'Unauthorized.');
-        }
-
-        if (! app(FeatureFlagService::class)->isEnabled('module.service_catalog', $user)) {
-            abort(403, 'Modul Katalog Layanan sedang dinonaktifkan.');
-        }
-
-        if (! $user->hasRole('SUPER-ADMIN') && ! $user->can('services.view') && ! $user->can('services.manage')) {
-            abort(403, 'Anda tidak memiliki izin untuk melihat pengaturan status SOP layanan.');
-        }
+        Gate::authorize('viewAny', ServiceCatalog::class);
     }
 
     protected function authorizeManage(): void
     {
-        $user = auth()->user();
-        if (! $user) {
-            abort(403, 'Unauthorized.');
-        }
-
-        if (! app(FeatureFlagService::class)->isEnabled('module.service_catalog', $user)) {
-            abort(403, 'Modul Katalog Layanan sedang dinonaktifkan.');
-        }
-
-        if (! $user->hasRole('SUPER-ADMIN') && ! $user->can('services.manage')) {
-            abort(403, 'Anda tidak memiliki izin untuk mengelola status SOP layanan.');
-        }
+        Gate::authorize('create', ServiceCatalog::class);
     }
 
     public function mount($id = null): void
@@ -142,6 +170,7 @@ class ServiceStatusManager extends Component
 
     public function loadDataInit(): void
     {
+        $this->authorizeView();
         $this->readyToLoad = true;
         $this->loadDropdownData();
         $this->initManager();
@@ -149,25 +178,51 @@ class ServiceStatusManager extends Component
 
     public function loadDropdownData(): void
     {
-        $options = [
-            ['value' => '', 'label' => '-- Seluruh Layanan (Alur Standar Terpadu) --'],
-        ];
+        $this->authorizeView();
 
-        $services = ServiceCatalog::orderBy('name')->get(['id', 'name', 'type', 'parent_id'])->map(static function (ServiceCatalog $s): array {
-            $prefix = $s->parent_id ? '— ' : '';
+        $this->availableServices = ServiceCatalog::orderBy('name')
+            ->get(['id', 'name', 'type', 'parent_id'])
+            ->map(static function (ServiceCatalog $s): array {
+                $prefix = $s->parent_id ? '— ' : '';
 
-            return [
-                'value' => (string) $s->id,
-                'label' => $prefix.$s->name.' ('.($s->type ?: 'Layanan').')',
-            ];
-        })->toArray();
+                return [
+                    'value' => (string) $s->id,
+                    'label' => $prefix.$s->name.' ('.($s->type ?: 'Layanan').')',
+                ];
+            })
+            ->values()
+            ->all();
 
-        $this->availableServices = array_merge($options, $services);
+        $this->roleOptions = Role::query()
+            ->where('name', '!=', 'SUPER-ADMIN')
+            ->orderByDesc('level')
+            ->orderBy('name')
+            ->get(['name'])
+            ->map(static fn (Role $r): array => [
+                'value' => (string) $r->name,
+                'label' => (string) $r->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function updatedStatusCategory($value): void
+    {
+        $category = strtolower((string) $value);
+        if (! $this->isEdit && $category === 'cancel') {
+            $this->statusRequiresNote = true;
+        }
+
+        if (in_array($category, ['selesai', 'cancel'], true) && ! $this->statusAllowRevision) {
+            $this->statusSlaHours = null;
+        }
     }
 
     public function updatedServiceId($value): void
     {
-        $this->serviceId = $value ?: null;
+        $this->authorizeView();
+        $this->serviceId = (is_numeric($value) && (int) $value > 0) ? (int) $value : null;
+        $this->formId = null;
         $this->initManager();
     }
 
@@ -216,9 +271,7 @@ class ServiceStatusManager extends Component
 
     private function canManageCurrentUser(): bool
     {
-        $user = auth()->user();
-
-        return $user !== null && ($user->hasRole('SUPER-ADMIN') || $user->can('services.manage'));
+        return Gate::allows('create', ServiceCatalog::class);
     }
 
     private function fallbackDefault(): void
@@ -233,6 +286,8 @@ class ServiceStatusManager extends Component
 
     public function loadStatuses(): void
     {
+        $this->authorizeView();
+
         if ($this->formId) {
             $this->statuses = FormStatus::where('form_id', $this->formId)
                 ->orderBy('order')
@@ -241,6 +296,28 @@ class ServiceStatusManager extends Component
         } else {
             $this->statuses = [];
         }
+    }
+
+    protected function refreshFromStatusOptions(?int $excludeStatusId = null): void
+    {
+        $this->fromStatusOptions = collect($this->statuses)
+            ->filter(static function (array $st) use ($excludeStatusId): bool {
+                if ($excludeStatusId !== null && (int) ($st['id'] ?? 0) === $excludeStatusId) {
+                    return false;
+                }
+
+                $category = strtolower((string) ($st['category'] ?? 'diproses'));
+                $allowRevision = (bool) ($st['allow_revision'] ?? false);
+
+                return $allowRevision || ! in_array($category, ['selesai', 'cancel'], true);
+            })
+            ->map(static fn (array $st): array => [
+                'value' => strtoupper(trim((string) ($st['key'] ?? ''))),
+                'label' => (string) ($st['label'] ?? $st['key']).' ('.strtoupper(trim((string) ($st['key'] ?? ''))).')',
+            ])
+            ->filter(static fn (array $item): bool => $item['value'] !== '')
+            ->values()
+            ->all();
     }
 
     public function createStatus(): void
@@ -256,16 +333,31 @@ class ServiceStatusManager extends Component
         $this->statusColor = 'primary';
         $this->statusIcon = 'fas fa-info-circle';
         $this->statusOrder = count($this->statuses) + 1;
+        $this->statusSlaHours = null;
+        $this->statusAllowedRoles = [];
+        $this->statusRequiresNote = false;
+        $this->statusAllowedFromKeys = [];
+        $this->statusAllowRequester = false;
+        $this->statusAllowRevision = false;
+        $this->statusNotifyApplicant = true;
+        $this->refreshFromStatusOptions(null);
+        $this->resetValidation();
 
         $this->showFormModal = true;
-        $this->dispatch('reinitselect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function editStatus($id): void
     {
         $this->authorizeManage();
 
-        $status = FormStatus::findOrFail($id);
+        if (! $this->formId) {
+            abort(404);
+        }
+
+        $status = FormStatus::query()
+            ->where('form_id', $this->formId)
+            ->findOrFail((int) $id);
         $this->isEdit = true;
         $this->editingStatusId = $status->id;
         $this->statusKey = $status->key;
@@ -275,56 +367,132 @@ class ServiceStatusManager extends Component
         $this->statusColor = $status->color ?: 'primary';
         $this->statusIcon = $status->icon ?: 'fas fa-info-circle';
         $this->statusOrder = $status->order;
+        $this->statusSlaHours = $status->sla_hours !== null ? (int) $status->sla_hours : null;
+        $this->statusAllowedRoles = is_array($status->allowed_roles)
+            ? array_values(array_filter(
+                array_map(static fn ($r): string => trim((string) $r), $status->allowed_roles),
+                static fn (string $r): bool => $r !== '' && strtoupper($r) !== 'SUPER-ADMIN'
+            ))
+            : [];
+        $this->statusRequiresNote = (bool) ($status->requires_note ?? false);
+        $this->statusAllowedFromKeys = is_array($status->allowed_from_keys)
+            ? array_values(array_unique(array_filter(
+                array_map(static fn ($k): string => strtoupper(trim((string) $k)), $status->allowed_from_keys),
+                static fn (string $k): bool => $k !== '' && $k !== strtoupper((string) $status->key)
+            )))
+            : [];
+        $this->statusAllowRequester = (bool) ($status->allow_requester ?? false);
+        $this->statusAllowRevision = (bool) ($status->allow_revision ?? false);
+        $this->statusNotifyApplicant = $status->notify_applicant === null ? true : (bool) $status->notify_applicant;
+        $this->refreshFromStatusOptions((int) $status->id);
+        $this->resetValidation();
 
         $this->showFormModal = true;
-        $this->dispatch('reinitselect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function selectIcon(string $icon): void
     {
-        $this->statusIcon = $icon;
+        $this->authorizeManage();
+        $this->statusIcon = trim(strip_tags($icon));
     }
 
     public function selectColor(string $color): void
     {
-        $this->statusColor = $color;
+        $this->authorizeManage();
+        if (in_array($color, ['primary', 'secondary', 'info', 'success', 'warning', 'danger', 'dark'], true)) {
+            $this->statusColor = $color;
+        }
     }
 
     public function saveStatus(): void
     {
         $this->authorizeManage();
 
+        if ($this->statusSlaHours === '' || $this->statusSlaHours === 0 || $this->statusSlaHours === '0') {
+            $this->statusSlaHours = null;
+        }
+
         $this->validate([
             'statusKey' => 'required|string|max:50',
             'statusCategory' => 'required|in:diajukan,diproses,selesai,cancel',
             'statusLabel' => 'required|string|max:100',
             'statusDesc' => 'nullable|string|max:255',
-            'statusColor' => 'required|string|max:30',
+            'statusColor' => 'required|in:primary,secondary,info,success,warning,danger,dark',
             'statusIcon' => 'required|string|max:100',
             'statusOrder' => 'required|integer|min:0',
+            'statusSlaHours' => 'nullable|integer|min:1|max:8760',
+            'statusAllowedRoles' => 'array',
+            'statusAllowedRoles.*' => 'string|max:100',
+            'statusRequiresNote' => 'boolean',
+            'statusAllowedFromKeys' => 'array',
+            'statusAllowedFromKeys.*' => 'string|max:50',
+            'statusAllowRequester' => 'boolean',
+            'statusAllowRevision' => 'boolean',
+            'statusNotifyApplicant' => 'boolean',
         ]);
 
         if (! $this->formId) {
-            $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: 'Formulir belum terhubung dengan layanan ini.');
+            $this->alertMessageError('Gagal', 'Formulir belum terhubung dengan layanan ini.');
 
             return;
         }
 
         // Clean status key to uppercase format
         $formattedKey = strtoupper(trim((string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $this->statusKey)));
+        $cleanRoles = array_values(array_unique(array_filter(
+            array_map(static fn ($r): string => trim((string) $r), $this->statusAllowedRoles),
+            static fn (string $r): bool => $r !== '' && strtoupper($r) !== 'SUPER-ADMIN'
+        )));
+        $cleanFromKeys = array_values(array_unique(array_filter(
+            array_map(static fn ($k): string => strtoupper(trim((string) $k)), $this->statusAllowedFromKeys),
+            static fn (string $k): bool => $k !== '' && $k !== $formattedKey
+        )));
+        $isTerminalCategory = in_array(strtolower((string) $this->statusCategory), ['selesai', 'cancel'], true)
+            && ! $this->statusAllowRevision;
+        $slaHours = (! $isTerminalCategory && $this->statusSlaHours !== null) ? (int) $this->statusSlaHours : null;
+
+        $attributes = [
+            'key' => $formattedKey,
+            'category' => $this->statusCategory,
+            'label' => $this->statusLabel,
+            'desc' => $this->statusDesc,
+            'color' => $this->statusColor,
+            'icon' => $this->statusIcon,
+            'order' => $this->statusOrder,
+        ];
+
+        if (Schema::hasColumn('form_statuses', 'sla_hours')) {
+            $attributes['sla_hours'] = $slaHours;
+            $attributes['allowed_roles'] = $cleanRoles !== [] ? $cleanRoles : null;
+            $attributes['requires_note'] = $this->statusRequiresNote;
+        }
+
+        if (Schema::hasColumn('form_statuses', 'allowed_from_keys')) {
+            $attributes['allowed_from_keys'] = $cleanFromKeys !== [] ? $cleanFromKeys : null;
+            $attributes['allow_requester'] = $this->statusAllowRequester;
+            $attributes['allow_revision'] = $this->statusAllowRevision;
+            $attributes['notify_applicant'] = $this->statusNotifyApplicant;
+        }
 
         if ($this->isEdit && $this->editingStatusId) {
-            $status = FormStatus::findOrFail($this->editingStatusId);
-            $status->update([
-                'key' => $formattedKey,
-                'category' => $this->statusCategory,
-                'label' => $this->statusLabel,
-                'desc' => $this->statusDesc,
-                'color' => $this->statusColor,
-                'icon' => $this->statusIcon,
-                'order' => $this->statusOrder,
-            ]);
-            $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: 'Status layanan berhasil diperbarui.');
+            $status = FormStatus::query()
+                ->where('form_id', $this->formId)
+                ->findOrFail((int) $this->editingStatusId);
+
+            $duplicate = FormStatus::query()
+                ->where('form_id', $this->formId)
+                ->where('key', $formattedKey)
+                ->where('id', '!=', $status->id)
+                ->exists();
+            if ($duplicate) {
+                $this->addError('statusKey', 'Key status ini sudah ada untuk form ini. Gunakan key yang berbeda.');
+
+                return;
+            }
+
+            $status->update($attributes);
+            $this->alertMessageSuccess('Berhasil', 'Status SOP layanan berhasil diperbarui.');
         } else {
             // Check if key already exists in this form
             $exists = FormStatus::where('form_id', $this->formId)->where('key', $formattedKey)->exists();
@@ -334,50 +502,188 @@ class ServiceStatusManager extends Component
                 return;
             }
 
-            FormStatus::create([
-                'form_id' => $this->formId,
-                'key' => $formattedKey,
-                'category' => $this->statusCategory,
-                'label' => $this->statusLabel,
-                'desc' => $this->statusDesc,
-                'color' => $this->statusColor,
-                'icon' => $this->statusIcon,
-                'order' => $this->statusOrder,
-            ]);
-            $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: 'Status baru berhasil ditambahkan.');
+            FormStatus::create(array_merge(['form_id' => $this->formId], $attributes));
+            $this->alertMessageSuccess('Berhasil', 'Tahapan status SOP baru berhasil ditambahkan.');
         }
 
         app(StatusRegistry::class)->flush();
+        $this->syncSopWorkflowEngine();
         $this->showFormModal = false;
         $this->loadStatuses();
+    }
+
+    public function openCloneModal(): void
+    {
+        $this->authorizeManage();
+
+        $statusCountsByForm = FormStatus::query()
+            ->selectRaw('form_id, COUNT(*) as total')
+            ->groupBy('form_id')
+            ->pluck('total', 'form_id');
+
+        $this->cloneSourceOptions = ServiceCatalog::query()
+            ->with('form:id,name')
+            ->orderBy('name')
+            ->get(['id', 'name', 'type', 'parent_id', 'form_id'])
+            ->filter(function (ServiceCatalog $svc) use ($statusCountsByForm): bool {
+                $sourceFormId = $svc->form_id;
+                if (! $sourceFormId || (int) $sourceFormId === (int) $this->formId) {
+                    return false;
+                }
+
+                return (int) ($statusCountsByForm[$sourceFormId] ?? 0) > 0;
+            })
+            ->map(static function (ServiceCatalog $svc) use ($statusCountsByForm): array {
+                $count = (int) ($statusCountsByForm[$svc->form_id] ?? 0);
+                $prefix = $svc->parent_id ? '— ' : '';
+
+                return [
+                    'value' => (string) $svc->id,
+                    'label' => "{$prefix}{$svc->name} ({$count} status)",
+                ];
+            })
+            ->values()
+            ->all();
+
+        $this->cloneSourceServiceId = '';
+        $this->resetValidation('cloneSourceServiceId');
+        $this->showCloneModal = true;
+        $this->dispatch('select2:sync-values');
+    }
+
+    public function cloneFromService(): void
+    {
+        $this->authorizeManage();
+
+        $this->validate([
+            'cloneSourceServiceId' => 'required|integer|min:1',
+        ], [
+            'cloneSourceServiceId.required' => 'Pilih layanan sumber alur SOP terlebih dahulu.',
+        ]);
+
+        if (! $this->formId) {
+            $this->alertMessageError('Gagal', 'Formulir target belum terhubung dengan layanan ini.');
+
+            return;
+        }
+
+        $sourceService = ServiceCatalog::with('form')->find((int) $this->cloneSourceServiceId);
+        $sourceForm = $sourceService?->effective_form;
+
+        if (! $sourceService || ! $sourceForm) {
+            $this->addError('cloneSourceServiceId', 'Layanan sumber tidak ditemukan atau belum memiliki formulir.');
+
+            return;
+        }
+
+        if ((int) $sourceForm->id === (int) $this->formId) {
+            $this->addError('cloneSourceServiceId', 'Layanan sumber menggunakan formulir yang sama dengan layanan saat ini.');
+
+            return;
+        }
+
+        $sourceStatuses = FormStatus::query()
+            ->where('form_id', $sourceForm->id)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
+
+        if ($sourceStatuses->isEmpty()) {
+            $this->addError('cloneSourceServiceId', 'Layanan sumber belum memiliki konfigurasi status SOP.');
+
+            return;
+        }
+
+        $hasSlaCols = Schema::hasColumn('form_statuses', 'sla_hours');
+        $hasRuleCols = Schema::hasColumn('form_statuses', 'allowed_from_keys');
+        $targetFormId = (int) $this->formId;
+
+        DB::transaction(static function () use ($targetFormId, $sourceStatuses, $hasSlaCols, $hasRuleCols): void {
+            FormStatus::query()->where('form_id', $targetFormId)->delete();
+
+            foreach ($sourceStatuses as $st) {
+                $cleanRoles = is_array($st->allowed_roles)
+                    ? array_values(array_filter(
+                        array_map(static fn ($r): string => trim((string) $r), $st->allowed_roles),
+                        static fn (string $r): bool => $r !== '' && strtoupper($r) !== 'SUPER-ADMIN'
+                    ))
+                    : [];
+
+                $payload = [
+                    'form_id' => $targetFormId,
+                    'key' => $st->key,
+                    'category' => $st->category,
+                    'label' => $st->label,
+                    'desc' => $st->desc,
+                    'color' => $st->color,
+                    'icon' => $st->icon,
+                    'order' => $st->order,
+                ];
+
+                if ($hasSlaCols) {
+                    $payload['sla_hours'] = $st->sla_hours;
+                    $payload['allowed_roles'] = $cleanRoles !== [] ? $cleanRoles : null;
+                    $payload['requires_note'] = (bool) ($st->requires_note ?? false);
+                }
+
+                if ($hasRuleCols) {
+                    $payload['allowed_from_keys'] = is_array($st->allowed_from_keys) && $st->allowed_from_keys !== []
+                        ? array_values($st->allowed_from_keys)
+                        : null;
+                    $payload['allow_requester'] = (bool) ($st->allow_requester ?? false);
+                    $payload['allow_revision'] = (bool) ($st->allow_revision ?? false);
+                    $payload['notify_applicant'] = $st->notify_applicant === null ? true : (bool) $st->notify_applicant;
+                }
+
+                FormStatus::query()->create($payload);
+            }
+        });
+
+        app(StatusRegistry::class)->flush();
+        $this->syncSopWorkflowEngine();
+        $this->showCloneModal = false;
+        $this->cloneSourceServiceId = '';
+        $this->loadStatuses();
+
+        $this->alertMessageSuccess(
+            'Alur SOP Disalin',
+            "Sebanyak {$sourceStatuses->count()} status beserta aturan SOP berhasil disalin dari {$sourceService->name}."
+        );
     }
 
     public function deleteStatus($id): void
     {
         $this->authorizeManage();
 
-        $status = FormStatus::find($id);
-        if ($status) {
-            $status->delete();
-            app(StatusRegistry::class)->flush();
-            $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: 'Status berhasil dihapus.');
-            $this->loadStatuses();
+        if (! $this->formId) {
+            abort(404);
         }
+
+        $status = FormStatus::query()
+            ->where('form_id', $this->formId)
+            ->findOrFail((int) $id);
+
+        $status->delete();
+        app(StatusRegistry::class)->flush();
+        $this->syncSopWorkflowEngine();
+        $this->alertMessageSuccess('Berhasil', 'Tahapan status SOP berhasil dihapus.');
+        $this->loadStatuses();
     }
 
     public function moveUp($index): void
     {
         $this->authorizeManage();
 
-        if ($index > 0 && isset($this->statuses[$index]) && isset($this->statuses[$index - 1])) {
-            $current = FormStatus::find($this->statuses[$index]['id']);
-            $prev = FormStatus::find($this->statuses[$index - 1]['id']);
+        if ($this->formId && $index > 0 && isset($this->statuses[$index]) && isset($this->statuses[$index - 1])) {
+            $current = FormStatus::query()->where('form_id', $this->formId)->find((int) $this->statuses[$index]['id']);
+            $prev = FormStatus::query()->where('form_id', $this->formId)->find((int) $this->statuses[$index - 1]['id']);
 
             if ($current && $prev) {
                 $tempOrder = $prev->order;
                 $prev->update(['order' => $current->order]);
                 $current->update(['order' => $tempOrder]);
                 app(StatusRegistry::class)->flush();
+                $this->syncSopWorkflowEngine();
                 $this->loadStatuses();
             }
         }
@@ -387,15 +693,16 @@ class ServiceStatusManager extends Component
     {
         $this->authorizeManage();
 
-        if ($index < count($this->statuses) - 1 && isset($this->statuses[$index]) && isset($this->statuses[$index + 1])) {
-            $current = FormStatus::find($this->statuses[$index]['id']);
-            $next = FormStatus::find($this->statuses[$index + 1]['id']);
+        if ($this->formId && $index < count($this->statuses) - 1 && isset($this->statuses[$index]) && isset($this->statuses[$index + 1])) {
+            $current = FormStatus::query()->where('form_id', $this->formId)->find((int) $this->statuses[$index]['id']);
+            $next = FormStatus::query()->where('form_id', $this->formId)->find((int) $this->statuses[$index + 1]['id']);
 
             if ($current && $next) {
                 $tempOrder = $next->order;
                 $next->update(['order' => $current->order]);
                 $current->update(['order' => $tempOrder]);
                 app(StatusRegistry::class)->flush();
+                $this->syncSopWorkflowEngine();
                 $this->loadStatuses();
             }
         }
@@ -416,12 +723,17 @@ class ServiceStatusManager extends Component
         $this->loadStatuses();
 
         $formLabel = $form?->name ? " untuk {$form->name}" : '';
-        $this->dispatch(
-            'toastMagic',
-            status: 'success',
-            title: 'Berhasil',
-            message: "Alur SOP status{$formLabel} berhasil di-reset ke standar sistem."
+        $this->alertMessageSuccess(
+            'Berhasil',
+            "Alur SOP status{$formLabel} berhasil di-reset ke standar sistem."
         );
+    }
+
+    protected function syncSopWorkflowEngine(): void
+    {
+        if ($this->formId && class_exists(WorkflowEngineService::class) && app()->bound(WorkflowEngineService::class)) {
+            app(WorkflowEngineService::class)->syncFormSopDefinition((int) $this->formId, auth()->user());
+        }
     }
 
     public function render()
@@ -447,6 +759,18 @@ class ServiceStatusManager extends Component
             'statusColor' => $this->statusColor,
             'statusIcon' => $this->statusIcon,
             'statusOrder' => $this->statusOrder,
+            'statusSlaHours' => $this->statusSlaHours,
+            'statusAllowedRoles' => $this->statusAllowedRoles,
+            'statusRequiresNote' => $this->statusRequiresNote,
+            'statusAllowedFromKeys' => $this->statusAllowedFromKeys,
+            'statusAllowRequester' => $this->statusAllowRequester,
+            'statusAllowRevision' => $this->statusAllowRevision,
+            'statusNotifyApplicant' => $this->statusNotifyApplicant,
+            'roleOptions' => $this->roleOptions,
+            'fromStatusOptions' => $this->fromStatusOptions,
+            'showCloneModal' => $this->showCloneModal,
+            'cloneSourceServiceId' => $this->cloneSourceServiceId,
+            'cloneSourceOptions' => $this->cloneSourceOptions,
             'canManage' => $canManage,
         ])
             ->layout($this->layout)

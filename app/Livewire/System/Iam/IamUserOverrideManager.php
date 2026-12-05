@@ -11,12 +11,13 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamUserOverrideManager extends Component
 {
-    use WithCustomPagination, WithProgressiveDeferredLoad;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithSweetAlert;
 
     public string $search = '';
 
@@ -104,7 +105,7 @@ class IamUserOverrideManager extends Component
 
         // SUPER-ADMIN immunity
         if ($this->selectedUser->hasRole('SUPER-ADMIN')) {
-            $this->dispatch('sweet-alert', icon: 'warning', title: 'Protected Role', text: 'Pengguna dengan role SUPER-ADMIN tidak dapat dibatasi oleh Deny Override.');
+            $this->alertMessageWarning('Protected Role', 'Pengguna dengan role SUPER-ADMIN tidak dapat dibatasi oleh Deny Override.');
 
             return;
         }
@@ -112,7 +113,7 @@ class IamUserOverrideManager extends Component
         $permission = Permission::find($permissionId);
 
         if (! $permission) {
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Permission tidak valid.');
+            $this->alertMessageError('Gagal', 'Permission tidak valid.');
 
             return;
         }
@@ -137,7 +138,7 @@ class IamUserOverrideManager extends Component
             );
 
             unset($this->denyReasons[$permissionId]);
-            $this->dispatch('sweet-alert', icon: 'success', title: 'Izin Dipulihkan', text: "Izin {$permission->name} kembali diizinkan sesuai konfigurasi role.");
+            $this->alertMessageSuccess('Izin Dipulihkan', "Izin {$permission->name} kembali diizinkan sesuai konfigurasi role.");
         } else {
             $reason = trim($this->denyReasons[$permissionId] ?? '');
             if (empty($reason)) {
@@ -175,7 +176,7 @@ class IamUserOverrideManager extends Component
                 module: 'iam',
             );
 
-            $this->dispatch('sweet-alert', icon: 'success', title: 'Izin Diblokir', text: "Izin {$permission->name} berhasil diblokir khusus untuk pengguna ini.");
+            $this->alertMessageSuccess('Izin Diblokir', "Izin {$permission->name} berhasil diblokir khusus untuk pengguna ini.");
         }
 
         // Invalidate IAM Cache for user

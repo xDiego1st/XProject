@@ -164,14 +164,14 @@ class SecurityCenter extends Component
             [
                 'key' => 'filter_event_type',
                 'label' => 'Event Type',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'eventTypeOptions',
                 'col' => 'col-md-4 col-sm-6',
             ],
             [
                 'key' => 'filter_severity',
                 'label' => 'Severity',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'severityOptions',
                 'col' => 'col-md-4 col-sm-6',
             ],

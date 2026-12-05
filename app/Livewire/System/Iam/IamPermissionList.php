@@ -9,6 +9,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use App\Traits\WithTableFilter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -17,7 +18,7 @@ use Livewire\Component;
 
 class IamPermissionList extends Component
 {
-    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithSweetAlert, WithTableFilter;
 
     public string $search = '';
 
@@ -63,7 +64,7 @@ class IamPermissionList extends Component
             [
                 'key' => 'filter_group',
                 'label' => 'Permission Group',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'groupOptions',
                 'placeholder' => 'Semua Group',
                 'col' => 'col-md-6',
@@ -123,7 +124,7 @@ class IamPermissionList extends Component
             module: 'iam',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Permission baru berhasil dibuat.');
+        $this->alertMessageSuccess('Berhasil', 'Permission baru berhasil dibuat.');
     }
 
     public bool $showCategoryModal = false;
@@ -191,7 +192,7 @@ class IamPermissionList extends Component
         Permission::where('id', $this->targetPermissionId)->update(['group_id' => $groupId]);
 
         $this->closeCategoryModal();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Kategori berhasil disimpan.');
+        $this->alertMessageSuccess('Berhasil', 'Kategori berhasil disimpan.');
     }
 
     public function render()

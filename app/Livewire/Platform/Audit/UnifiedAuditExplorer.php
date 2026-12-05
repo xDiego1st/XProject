@@ -14,6 +14,7 @@ use App\Policies\AuditTrailPolicy;
 use App\Traits\WithJobProgress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -72,6 +73,10 @@ class UnifiedAuditExplorer extends Component
      * @var array<string, mixed>|null
      */
     public ?array $integritySummary = null;
+
+    private ?bool $hasAuditTable = null;
+
+    private ?SystemAuditLog $resolvedSelectedLog = null;
 
     protected $listeners = [
         'reloadTable' => '$refresh',
@@ -294,7 +299,6 @@ class UnifiedAuditExplorer extends Component
     public function search(): Builder
     {
         $query = SystemAuditLog::query()
-            ->with('actor')
             ->stream($this->activeStream);
 
         $search = trim((string) $this->textSearch);
@@ -330,11 +334,12 @@ class UnifiedAuditExplorer extends Component
     {
         $this->authorize('viewAny', AuditTrailPolicy::class);
 
-        $log = SystemAuditLog::with('actor')->find($logId);
+        $log = SystemAuditLog::query()->find($logId);
         if (! $log) {
             return;
         }
 
+        $this->resolvedSelectedLog = $log;
         $this->selectedLogId = (int) $log->id;
         $this->diffOld = is_array($log->old_values) ? $log->old_values : [];
         $this->diffNew = is_array($log->new_values) ? $log->new_values : [];
@@ -525,59 +530,95 @@ class UnifiedAuditExplorer extends Component
             'stream_counts' => array_fill_keys($this->allowedStreams(), 0),
         ];
 
-        if (! $this->readyToLoad || ! Schema::hasTable('system_audit_logs')) {
+        if (! $this->readyToLoad || ! $this->auditTableExists()) {
             return $defaults;
         }
 
         $todayStart = now()->startOfDay()->format('Y-m-d H:i:s');
         $todayEnd = now()->endOfDay()->format('Y-m-d H:i:s');
 
-        $summary = DB::table('system_audit_logs')
+        $rows = DB::table('system_audit_logs')
+            ->select('stream')
             ->selectRaw('COUNT(*) as total_cnt')
             ->selectRaw('SUM(CASE WHEN occurred_at >= ? AND occurred_at <= ? THEN 1 ELSE 0 END) as today_cnt', [$todayStart, $todayEnd])
             ->selectRaw("SUM(CASE WHEN severity IN ('warning', 'error', 'critical') THEN 1 ELSE 0 END) as alert_cnt")
             ->selectRaw('SUM(CASE WHEN row_hmac IS NOT NULL THEN 1 ELSE 0 END) as chained_cnt')
-            ->first();
-
-        $byStream = DB::table('system_audit_logs')
-            ->select('stream', DB::raw('COUNT(*) as cnt'))
             ->groupBy('stream')
-            ->pluck('cnt', 'stream')
-            ->all();
+            ->get();
 
         $streamCounts = array_fill_keys($this->allowedStreams(), 0);
-        $total = (int) ($summary->total_cnt ?? 0);
-        $streamCounts['ALL'] = $total;
-        foreach ($byStream as $stream => $cnt) {
-            $key = strtoupper((string) $stream);
+        $total = 0;
+        $today = 0;
+        $alert = 0;
+        $chained = 0;
+
+        foreach ($rows as $row) {
+            $cnt = (int) ($row->total_cnt ?? 0);
+            $total += $cnt;
+            $today += (int) ($row->today_cnt ?? 0);
+            $alert += (int) ($row->alert_cnt ?? 0);
+            $chained += (int) ($row->chained_cnt ?? 0);
+
+            $key = strtoupper((string) ($row->stream ?? ''));
             if (array_key_exists($key, $streamCounts)) {
-                $streamCounts[$key] = (int) $cnt;
+                $streamCounts[$key] = $cnt;
             }
         }
 
+        $streamCounts['ALL'] = $total;
+
         return [
             'total' => $total,
-            'today' => (int) ($summary->today_cnt ?? 0),
-            'critical_or_warning' => (int) ($summary->alert_cnt ?? 0),
-            'chained' => (int) ($summary->chained_cnt ?? 0),
+            'today' => $today,
+            'critical_or_warning' => $alert,
+            'chained' => $chained,
             'stream_counts' => $streamCounts,
         ];
     }
 
     public function render()
     {
-        $metrics = $this->computeMetricsAndStreamCounts();
-        $hasTable = Schema::hasTable('system_audit_logs');
-
-        if (! $this->readyToLoad || ! $hasTable) {
-            $data = new LengthAwarePaginator([], 0, (int) ($this->perPage ?: 10));
+        if (! $this->readyToLoad || ! $this->auditTableExists()) {
+            $metrics = [
+                'total' => 0,
+                'today' => 0,
+                'critical_or_warning' => 0,
+                'chained' => 0,
+                'stream_counts' => array_fill_keys($this->allowedStreams(), 0),
+            ];
+            $perPage = max(1, (int) ($this->perPage ?: 10));
+            $data = new LengthAwarePaginator([], 0, $perPage);
+            $selectedLog = null;
         } else {
-            $data = $this->search()->paginate((int) ($this->perPage ?: 10));
-        }
+            $metrics = $this->computeMetricsAndStreamCounts();
+            $perPage = max(1, (int) ($this->perPage ?: 10));
+            $hasSearchOrFilter = trim((string) $this->textSearch) !== '' || $this->getActiveFilterCount() > 0;
 
-        $selectedLog = ($this->showDiffModal && $this->selectedLogId !== null && $hasTable)
-            ? SystemAuditLog::with('actor')->find($this->selectedLogId)
-            : null;
+            if ($hasSearchOrFilter) {
+                $data = $this->search()->paginate($perPage);
+            } else {
+                $currentPage = max(1, (int) $this->getPage('page'));
+                $streamTotal = (int) ($metrics['stream_counts'][$this->activeStream] ?? 0);
+                $items = $streamTotal > 0
+                    ? $this->search()->forPage($currentPage, $perPage)->get()
+                    : collect();
+
+                $data = new LengthAwarePaginator(
+                    $items,
+                    $streamTotal,
+                    $perPage,
+                    $currentPage,
+                    [
+                        'path' => Paginator::resolveCurrentPath(),
+                        'pageName' => 'page',
+                    ]
+                );
+            }
+
+            $selectedLog = ($this->showDiffModal && $this->selectedLogId !== null)
+                ? ($this->resolvedSelectedLog ?? SystemAuditLog::query()->find($this->selectedLogId))
+                : null;
+        }
 
         return view('livewire.platform.audit.unified-audit-explorer', [
             'data' => $data,
@@ -587,5 +628,14 @@ class UnifiedAuditExplorer extends Component
         ])
             ->layout('layouts.base')
             ->layoutData(['title' => 'Unified Audit Explorer — '.config('platform.name', 'ProjectStarter')]);
+    }
+
+    private function auditTableExists(): bool
+    {
+        if ($this->hasAuditTable === null) {
+            $this->hasAuditTable = Schema::hasTable('system_audit_logs');
+        }
+
+        return $this->hasAuditTable;
     }
 }

@@ -124,7 +124,7 @@ class BackupCenter extends Component
             [
                 'key' => 'filter_type',
                 'label' => 'Tipe Backup',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'typeOptions',
                 'placeholder' => 'Semua Tipe',
                 'col' => 'col-md-4 col-sm-6',
@@ -132,7 +132,7 @@ class BackupCenter extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-4 col-sm-6',

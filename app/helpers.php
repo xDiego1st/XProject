@@ -17,6 +17,56 @@ if (! function_exists('app_name')) {
         return config('app.name');
     }
 }
+
+if (! function_exists('ui_trans')) {
+    /**
+     * Safely translate structured Laravel keys or human-readable UI strings via JSON dictionaries.
+     *
+     * Prevents sentences containing periods from colliding with PHP translation group filenames.
+     *
+     * @param  array<string, mixed>  $replace
+     */
+    function ui_trans(?string $text, array $replace = []): string
+    {
+        if ($text === null || $text === '') {
+            return '';
+        }
+
+        if (! function_exists('app') || ! app()->bound('translator')) {
+            return $text;
+        }
+
+        $trimmed = trim($text);
+        if ($trimmed === '') {
+            return $text;
+        }
+
+        if (preg_match('/^(auth|pagination|passwords|validation|common|navigation|table|dashboard|profile|errors)\.\s/i', $trimmed) === 1) {
+            return $text;
+        }
+
+        $translated = __($trimmed, $replace);
+
+        return is_string($translated) ? $translated : $text;
+    }
+}
+
+if (! function_exists('format_number')) {
+    /**
+     * Format numbers using locale-appropriate thousand and decimal separators.
+     */
+    function format_number(int|float|null $number, int $decimals = 0): string
+    {
+        $numeric = (float) ($number ?? 0);
+        $locale = function_exists('app') ? app()->getLocale() : 'id';
+
+        if ($locale === 'en') {
+            return number_format($numeric, $decimals, '.', ',');
+        }
+
+        return number_format($numeric, $decimals, ',', '.');
+    }
+}
 /*
  *
  * Return Date with weekday

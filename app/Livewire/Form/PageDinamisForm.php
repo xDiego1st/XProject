@@ -263,26 +263,7 @@ class PageDinamisForm extends Component
                 $key = (string) $field['field_key'];
                 $sectionFields[$key] = $field['rules'] ?? null;
 
-                $detail = [
-                    'field_key' => $key,
-                    'name' => $key,
-                    'label' => $field['input_name'] ?? $key,
-                    'desc' => $field['input_desc'] ?? null,
-                    'placeholder' => $field['placeholder'] ?? null,
-                    'type' => $field['input_type'] ?? 'text',
-                    'field_type' => $field['field_type'] ?? 'string',
-                    'data_select' => $field['options'] ?? [],
-                    'class' => $this->parseLayoutConfig($field['layout_config'] ?? []),
-                    'repeatable' => (bool) ($field['is_repeatable'] ?? false),
-                    'rules' => $field['rules'] ?? null,
-                    'custom_conditions' => $field['custom_conditions'] ?? null,
-                    'section_key' => $sectionKey,
-                    'depends_on' => $field['depends_on'] ?? null,
-                    'min_rows' => $field['min_rows'] ?? null,
-                    'max_rows' => $field['max_rows'] ?? null,
-                    'is_sensitive' => (bool) ($field['is_sensitive'] ?? false),
-                    'action_buttons' => $field['action_buttons'] ?? [],
-                ];
+                $detail = $this->buildFieldDetailEntry($field, $sectionKey, fromSnapshot: true);
 
                 if (! empty($field['children']) && is_array($field['children'])) {
                     $detail['children'] = $this->mapSnapshotChildren($field['children'], $sectionKey);
@@ -312,25 +293,7 @@ class PageDinamisForm extends Component
                 continue;
             }
             $key = (string) $child['field_key'];
-            $item = [
-                'field_key' => $key,
-                'name' => $key,
-                'label' => $child['input_name'] ?? $key,
-                'desc' => $child['input_desc'] ?? null,
-                'placeholder' => $child['placeholder'] ?? null,
-                'type' => $child['input_type'] ?? 'text',
-                'field_type' => $child['field_type'] ?? 'string',
-                'data_select' => $child['options'] ?? [],
-                'class' => $this->parseLayoutConfig($child['layout_config'] ?? []),
-                'repeatable' => (bool) ($child['is_repeatable'] ?? false),
-                'rules' => $child['rules'] ?? null,
-                'custom_conditions' => $child['custom_conditions'] ?? null,
-                'section_key' => $sectionKey,
-                'depends_on' => $child['depends_on'] ?? null,
-                'min_rows' => $child['min_rows'] ?? null,
-                'max_rows' => $child['max_rows'] ?? null,
-                'action_buttons' => $child['action_buttons'] ?? [],
-            ];
+            $item = $this->buildFieldDetailEntry($child, $sectionKey, fromSnapshot: true, includeSensitive: false);
 
             if (! empty($child['children']) && is_array($child['children'])) {
                 $item['children'] = $this->mapSnapshotChildren($child['children'], $sectionKey);
@@ -353,28 +316,7 @@ class PageDinamisForm extends Component
         $result = [];
 
         foreach ($children as $child) {
-            $item = [
-                'field_key' => $child['field_key'],
-                'name' => $child['field_key'],
-                'label' => $child['input_name'],
-                'desc' => $child['input_desc'],
-                'placeholder' => $child['placeholder'] ?? null,
-                'type' => $child['input_type'],
-                'field_type' => $child['field_type'] ?? 'string',
-                'data_select' => $child['options'],
-                'class' => $this->parseLayoutConfig($child['layout_config'] ?? []),
-                'repeatable' => $child['is_repeatable'],
-                'rules' => $child['rules'],
-                'display_conditions' => $child['display_conditions'] ?? null,
-                'section_key' => $sectionKey,
-                'depends_on' => $child['depends_on'] ?? null,
-                'minlength' => $child['minlength'] ?? null,
-                'maxlength' => $child['maxlength'] ?? null,
-                'min_rows' => $child['min_rows'] ?? null,
-                'max_rows' => $child['max_rows'] ?? null,
-                'custom_conditions' => $child['custom_conditions'] ?? null,
-                'action_buttons' => $child['action_buttons'] ?? [],
-            ];
+            $item = $this->buildFieldDetailEntry($child, $sectionKey, fromSnapshot: false, includeSensitive: false);
 
             if (! empty($child['attributes'])) {
                 $item = array_merge($item, $child['attributes']);
@@ -389,6 +331,50 @@ class PageDinamisForm extends Component
         }
 
         return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private function buildFieldDetailEntry(
+        array $field,
+        string $sectionKey,
+        bool $fromSnapshot = false,
+        bool $includeSensitive = true
+    ): array {
+        $key = (string) $field['field_key'];
+        $entry = [
+            'field_key' => $key,
+            'name' => $key,
+            'label' => $field['input_name'] ?? $key,
+            'desc' => $field['input_desc'] ?? null,
+            'placeholder' => $field['placeholder'] ?? null,
+            'type' => $field['input_type'] ?? 'text',
+            'field_type' => $field['field_type'] ?? 'string',
+            'data_select' => $field['options'] ?? [],
+            'class' => $this->parseLayoutConfig($field['layout_config'] ?? []),
+            'repeatable' => (bool) ($field['is_repeatable'] ?? false),
+            'rules' => $field['rules'] ?? null,
+            'custom_conditions' => $field['custom_conditions'] ?? null,
+            'section_key' => $sectionKey,
+            'depends_on' => $field['depends_on'] ?? null,
+            'min_rows' => $field['min_rows'] ?? null,
+            'max_rows' => $field['max_rows'] ?? null,
+            'action_buttons' => $field['action_buttons'] ?? [],
+        ];
+
+        if (! $fromSnapshot) {
+            $entry['display_conditions'] = $field['display_conditions'] ?? null;
+            $entry['minlength'] = $field['minlength'] ?? null;
+            $entry['maxlength'] = $field['maxlength'] ?? null;
+        }
+
+        if ($includeSensitive) {
+            $entry['is_sensitive'] = (bool) ($field['is_sensitive'] ?? false);
+        }
+
+        return $entry;
     }
 
     private function prefixFormDataRules(array $rules): array
@@ -406,15 +392,7 @@ class PageDinamisForm extends Component
 
             $value = data_get($this, $key);
             if (is_string($value) && (str_starts_with($value, 'data:image') || filter_var($value, FILTER_VALIDATE_URL) || str_starts_with($value, '/'))) {
-                $ruleArray = array_filter($ruleArray, function ($r) {
-                    return ! str_starts_with((string) $r, 'mimes:')
-                        && ! str_starts_with((string) $r, 'max:')
-                        && $r !== 'image'
-                        && $r !== 'file';
-                });
-                if (! in_array('string', $ruleArray, true)) {
-                    $ruleArray[] = 'string';
-                }
+                $ruleArray = $this->stripFileRulesForPersistedMedia($ruleArray);
             }
 
             $ruleArray = array_map(function ($r) {
@@ -550,12 +528,7 @@ class PageDinamisForm extends Component
                 'answers' => json_encode($updatedAnswers, JSON_UNESCAPED_UNICODE),
             ]);
 
-            $this->reset('formdata');
-            $this->dispatch('clear-select2');
-            $this->clearDraft();
-            $this->dispatch('refresh-table');
-            $this->dispatch($this->slug.'-saved', $answer->refresh());
-            $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: 'Data berhasil disimpan.');
+            $this->finalizeSubmissionState($answer->refresh(), 'Data berhasil disimpan.');
         });
     }
 
@@ -606,12 +579,38 @@ class PageDinamisForm extends Component
         }
 
         $this->draftSubmissionId = null;
+        $this->finalizeSubmissionState($submission->refresh(), "Pengajuan berhasil dikirim ({$submission->reference_number}).");
+    }
+
+    private function finalizeSubmissionState(mixed $savedModel, string $successMessage): void
+    {
         $this->reset('formdata');
         $this->dispatch('clear-select2');
         $this->clearDraft();
         $this->dispatch('refresh-table');
-        $this->dispatch($this->slug.'-saved', $submission->refresh());
-        $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: "Pengajuan berhasil dikirim ({$submission->reference_number}).");
+        $this->dispatch($this->slug.'-saved', $savedModel);
+        $this->dispatch('toastMagic', status: 'success', title: 'Berhasil', message: $successMessage);
+    }
+
+    /**
+     * @param  string|array<int, mixed>  $rules
+     * @return array<int, mixed>
+     */
+    private function stripFileRulesForPersistedMedia(string|array $rules): array
+    {
+        $ruleArray = is_array($rules) ? $rules : explode('|', (string) $rules);
+        $filtered = array_filter($ruleArray, static function ($r): bool {
+            return ! str_starts_with((string) $r, 'mimes:')
+                && ! str_starts_with((string) $r, 'max:')
+                && $r !== 'image'
+                && $r !== 'file';
+        });
+
+        if (! in_array('string', $filtered, true)) {
+            $filtered[] = 'string';
+        }
+
+        return array_values($filtered);
     }
 
     private function processLivewireUploads($model, array $answers, array $photoFields, string $collection = 'form_uploads'): array
@@ -853,17 +852,7 @@ class PageDinamisForm extends Component
             $val = data_get($payload, $f);
             if (is_string($val) && (str_starts_with($val, 'data:image') || filter_var($val, FILTER_VALIDATE_URL))) {
                 if (isset($rules[$f])) {
-                    $ruleArray = is_array($rules[$f]) ? $rules[$f] : explode('|', (string) $rules[$f]);
-                    $ruleArray = array_filter($ruleArray, function ($r) {
-                        return ! str_starts_with((string) $r, 'mimes:')
-                            && ! str_starts_with((string) $r, 'max:')
-                            && $r !== 'image'
-                            && $r !== 'file';
-                    });
-                    if (! in_array('string', $ruleArray, true)) {
-                        $ruleArray[] = 'string';
-                    }
-                    $rules[$f] = array_values($ruleArray);
+                    $rules[$f] = $this->stripFileRulesForPersistedMedia($rules[$f]);
                 }
             }
         }
@@ -873,44 +862,9 @@ class PageDinamisForm extends Component
         $validator = Validator::make($payload, $rules);
 
         if ($validator->fails()) {
-            $errors = $this->applyPrettyConditionalMessages(
-                $validator->errors()->toArray(),
-                $form
-            );
-            $flatErrors = collect($errors)
-                ->flatten()
-                ->filter()
-                ->values()
-                ->map(function ($err) {
-                    $cleaned = preg_replace('/^[a-zA-Z0-9_\s]+\./', '', (string) $err);
-                    $cleaned = str_ireplace(['formdata.', 'formdata '], '', (string) $cleaned);
-                    $cleaned = str_replace('_', ' ', $cleaned);
-
-                    return ucfirst(trim($cleaned));
-                })->unique()->values();
-
-            $maxShow = 5;
-            $message = $flatErrors
-                ->take($maxShow)
-                ->map(fn ($err) => '• '.$err)
-                ->implode("\n");
-
-            if ($flatErrors->count() > $maxShow) {
-                $message .= "\n• ... dan ".($flatErrors->count() - $maxShow).' kolom lainnya';
-            }
-
+            $validationException = new ValidationException($validator);
             $this->setErrorBag($validator->errors());
-
-            $this->dispatch(
-                'toastMagic',
-                status: 'error',
-                title: 'Validasi Gagal',
-                message: $message,
-                options: [
-                    'showCloseBtn' => true,
-                ],
-            );
-            $this->dispatch('scroll-to-validation-error', errors: array_keys($validator->errors()->toArray()));
+            $this->handleValidationFailure($validationException);
 
             return null;
         }

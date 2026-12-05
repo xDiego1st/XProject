@@ -10,11 +10,13 @@ use App\Models\Iam\IamUserOverride;
 use App\Platform\Iam\IamUserScope;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\Security\UrlSafetyValidator;
+use App\Platform\Settings\UserPreferenceService;
 use App\Rules\SecureProfilePhoto;
 use App\Traits\Auditable;
 use App\Traits\HasBulkAction;
 use App\Traits\HasPolymorphicMedia;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,7 +41,7 @@ use Spatie\Permission\Contracts\Permission as PermissionContract;
 use Spatie\Permission\Models\Role as SpatieRole;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements HasMedia, MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, HasMedia, MustVerifyEmail
 {
     use Auditable;
     use HasApiTokens;
@@ -83,6 +85,10 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     protected string $guard_name = 'web';
 
+    protected ?int $memoizedHighestRoleLevel = null;
+
+    protected ?object $memoizedRolesRelation = null;
+
     /** @var array<int, string> */
     protected array $auditIgnored = [
         'last_login_at',
@@ -90,6 +96,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'last_seen',
         'updated_at',
         'remember_token',
+        'preferences',
     ];
 
     protected static function booted(): void
@@ -113,6 +120,11 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function getRoleNameAttribute(): ?string
     {
         return $this->roles->first()?->name ?? 'USER';
+    }
+
+    public function preferredLocale(): string
+    {
+        return app(UserPreferenceService::class)->get($this)['locale'];
     }
 
     /**
@@ -146,6 +158,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function syncRoles(...$roles): static
     {
+        $this->memoizedHighestRoleLevel = null;
+        $this->memoizedRolesRelation = null;
         $result = $this->traitSyncRoles(...$roles);
         app(UnifiedAuthorizationService::class)->invalidateCache($this);
 
@@ -154,6 +168,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function assignRole(...$roles): static
     {
+        $this->memoizedHighestRoleLevel = null;
+        $this->memoizedRolesRelation = null;
         $result = $this->traitAssignRole(...$roles);
         app(UnifiedAuthorizationService::class)->invalidateCache($this);
 
@@ -162,6 +178,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function removeRole($role): static
     {
+        $this->memoizedHighestRoleLevel = null;
+        $this->memoizedRolesRelation = null;
         $result = $this->traitRemoveRole($role);
         app(UnifiedAuthorizationService::class)->invalidateCache($this);
 
@@ -170,7 +188,9 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function isAdministrativeUser(): bool
     {
-        if ($this->hasRole('USER') && $this->roles()->count() === 1) {
+        $this->loadMissing('roles');
+
+        if ($this->hasRole('USER') && $this->roles->count() === 1) {
             return false;
         }
 
@@ -504,11 +524,19 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function highestRoleLevel(): int
     {
         $this->loadMissing('roles');
+        $roles = $this->getRelation('roles');
 
+        if ($this->memoizedHighestRoleLevel !== null && $this->memoizedRolesRelation === $roles) {
+            return $this->memoizedHighestRoleLevel;
+        }
+
+        $superAdminLevel = (int) config('platform.role_scale.SUPER-ADMIN', 100);
         $maxLevel = 0;
-        foreach ($this->roles as $role) {
+
+        foreach ($roles as $role) {
             if (strtoupper((string) $role->name) === 'SUPER-ADMIN') {
-                return (int) config('platform.role_scale.SUPER-ADMIN', 100);
+                $maxLevel = $superAdminLevel;
+                break;
             }
 
             $rawLevel = (int) ($role->getRawOriginal('level') ?? 0);
@@ -517,6 +545,9 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
                 $maxLevel = $effectiveLevel;
             }
         }
+
+        $this->memoizedHighestRoleLevel = $maxLevel;
+        $this->memoizedRolesRelation = $roles;
 
         return $maxLevel;
     }

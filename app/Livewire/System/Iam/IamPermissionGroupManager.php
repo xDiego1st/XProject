@@ -5,12 +5,14 @@ namespace App\Livewire\System\Iam;
 use App\Models\Iam\IamPermissionGroup;
 use App\Models\Permission;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamPermissionGroupManager extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public $groups = [];
 
@@ -96,7 +98,7 @@ class IamPermissionGroupManager extends Component
 
         $this->reset(['name', 'display_name', 'icon', 'color', 'editId']);
         $this->loadGroups();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: $msg);
+        $this->alertMessageSuccess('Berhasil', $msg);
     }
 
     public function edit($id)
@@ -126,7 +128,7 @@ class IamPermissionGroupManager extends Component
         $group->delete();
 
         $this->loadGroups();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Group berhasil dihapus.');
+        $this->alertMessageSuccess('Berhasil', 'Group berhasil dihapus.');
     }
 
     public function reorder($orderedIds)

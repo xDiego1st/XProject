@@ -10,11 +10,25 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
+use WeakMap;
 
 class LogLogout
 {
+    /**
+     * Deduplicate duplicate listener registrations (explicit + auto-discovery) per event instance.
+     *
+     * @var WeakMap<object, bool>|null
+     */
+    private static ?WeakMap $handledEvents = null;
+
     public function handle(Logout $event): void
     {
+        self::$handledEvents ??= new WeakMap;
+        if (isset(self::$handledEvents[$event])) {
+            return;
+        }
+        self::$handledEvents[$event] = true;
+
         $request = request();
         $user = $event->user;
 

@@ -12,6 +12,9 @@ use Livewire\Attributes\On;
 use ReflectionClass;
 use ReflectionProperty;
 
+/**
+ * @deprecated Legacy Livewire helper trait. Use App\Traits\WithSweetAlert for ToastMagic notifications and SweetAlert2 confirmations.
+ */
 trait WithCustomTraits
 {
     public $uniqueId;  // properti untuk menampung kunci unik
@@ -93,7 +96,7 @@ trait WithCustomTraits
         }
 
         data_set($this, $property, $value);
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function setSelectBox($SelectBoxID, $SelectValue)

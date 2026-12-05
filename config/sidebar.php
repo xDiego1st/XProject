@@ -69,18 +69,6 @@ return [
         'feature_flag' => 'module.dynamic_forms',
         'extension' => 'dynamic_forms',
     ],
-    // 3b. Workflow & Approval Studio (Extension: Workflow)
-    [
-        'menu_key' => 'workflows',
-        'label' => 'Workflow Studio',
-        'icon' => 'ni ni-network',
-        'route' => 'admin.system.workflows.index',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER'],
-        'permissions' => ['workflow.view', 'workflow.manage', 'workflow.transition'],
-        'feature' => 'module.workflow',
-        'feature_flag' => 'module.workflow',
-        'extension' => 'workflow',
-    ],
 
     /*
      * |--------------------------------------------------------------------------
@@ -458,36 +446,25 @@ return [
         'label' => 'Notifikasi',
         'icon' => 'ni ni-bell',
         'route' => 'admin.notifications.index',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
-        'permissions' => ['notifications.view'],
+        'permissions' => ['notifications.view', 'menu.notification'],
     ],
     // 13b. Preferensi Notifikasi
     [
         'label' => 'Preferensi Notifikasi',
         'icon' => 'ni ni-bell-off',
         'route' => 'admin.account.notification-preferences',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
     ],
-    // 11. Profile Saya
+    // 11. Profil Saya
     [
-        'label' => 'Profile Saya',
+        'label' => 'Profil Saya',
         'icon' => 'ni ni-user-circle',
         'route' => 'admin.profile.show',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
     ],
     // 11b. Aktivitas Saya
     [
         'label' => 'Aktivitas Saya',
         'icon' => 'ni ni-history',
         'route' => 'admin.account.my-activity',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
-    ],
-    // 11c. Pengajuan Akses Saya
-    [
-        'label' => 'Pengajuan Akses Saya',
-        'icon' => 'ni ni-shield-check',
-        'route' => 'admin.account.access-requests',
-        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
     ],
     // 12. Pengaturan TTD (Kondisional: SUPER-ADMIN & role yang diizinkan; Extension: DigitalSignature)
     [

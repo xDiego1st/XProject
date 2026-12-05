@@ -128,6 +128,12 @@ class BackupRestoreCommand extends Command
             $targetConnection = (string) ($this->option('connection') ?: config('database.default', 'pgsql'));
 
             if (! $this->option('force')) {
+                if (app()->isProduction() && ! $this->input->isInteractive()) {
+                    $this->error('Pemulihan backup di lingkungan production pada mode non-interaktif wajib menyertakan flag --force.');
+
+                    return self::FAILURE;
+                }
+
                 $confirmed = $this->confirm(
                     "PERINGATAN: Pemulihan akan menimpa data pada koneksi database target [{$targetConnection}]. Lanjutkan?"
                 );

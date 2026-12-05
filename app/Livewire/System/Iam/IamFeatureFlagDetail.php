@@ -10,12 +10,14 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamFeatureFlagDetail extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Locked]
     public int $flagId;
@@ -80,6 +82,13 @@ class IamFeatureFlagDetail extends Component
         $this->activeTab = $tab;
     }
 
+    public function updatedTargetType(): void
+    {
+        $this->targetId = null;
+        $this->resetValidation('targetId');
+        $this->dispatch('select2:sync-values');
+    }
+
     public function toggleGlobal()
     {
         if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
@@ -102,7 +111,7 @@ class IamFeatureFlagDetail extends Component
             module: 'iam',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: "Status global diubah menjadi {$status}.");
+        $this->alertMessageSuccess('Berhasil', "Status global diubah menjadi {$status}.");
     }
 
     public function addTarget()
@@ -131,7 +140,7 @@ class IamFeatureFlagDetail extends Component
             ->exists();
 
         if ($exists) {
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Target tersebut sudah memiliki aturan (override) pada feature flag ini.');
+            $this->alertMessageError('Gagal', 'Target tersebut sudah memiliki aturan (override) pada feature flag ini.');
 
             return;
         }
@@ -166,7 +175,8 @@ class IamFeatureFlagDetail extends Component
 
         $this->reset(['targetId', 'targetReason', 'targetIsEnabled']);
         $this->loadFlag();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Target override berhasil ditambahkan.');
+        $this->alertMessageSuccess('Berhasil', 'Target override berhasil ditambahkan.');
+        $this->dispatch('select2:sync-values');
         $this->dispatch('close-modal', modal: '#modalAddTarget');
     }
 
@@ -192,7 +202,7 @@ class IamFeatureFlagDetail extends Component
         );
 
         $this->loadFlag();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Target override berhasil dihapus.');
+        $this->alertMessageSuccess('Berhasil', 'Target override berhasil dihapus.');
     }
 
     public function render()

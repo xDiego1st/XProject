@@ -261,7 +261,7 @@ class OrganizationUnitManager extends Component
     {
         $this->authorizeManage();
         $this->resetForm();
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function prepareChild(int $parentId): void
@@ -271,7 +271,7 @@ class OrganizationUnitManager extends Component
 
         $this->resetForm();
         $this->parentId = (string) $parentId;
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
         $this->dispatch('open-org-unit-modal');
     }
 
@@ -289,7 +289,7 @@ class OrganizationUnitManager extends Component
         $this->isActive = (bool) $unit->is_active;
 
         $this->resetValidation();
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
         $this->dispatch('open-org-unit-modal');
     }
 
@@ -358,7 +358,7 @@ class OrganizationUnitManager extends Component
 
         $this->resetForm();
         $this->dispatch('close-org-unit-modal');
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         $this->alertMessage(
             'success',

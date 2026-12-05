@@ -19,6 +19,7 @@ class WorkflowTransition extends Model
         'to_status_id',
         'required_permission',
         'allowed_roles',
+        'allow_requester',
         'requires_note',
         'is_rejection',
         'sort_order',
@@ -31,6 +32,7 @@ class WorkflowTransition extends Model
             'from_status_id' => 'integer',
             'to_status_id' => 'integer',
             'allowed_roles' => 'array',
+            'allow_requester' => 'boolean',
             'requires_note' => 'boolean',
             'is_rejection' => 'boolean',
             'sort_order' => 'integer',
@@ -52,13 +54,22 @@ class WorkflowTransition extends Model
         return $this->belongsTo(WorkflowStatus::class, 'to_status_id');
     }
 
-    public function canBeExecutedBy(User $actor): bool
+    public function canBeExecutedBy(User $actor, bool $isSubjectOwner = false): bool
     {
         if ($actor->hasRole('SUPER-ADMIN') || $actor->highestRoleLevel() >= (int) config('platform.role_scale.SUPER-ADMIN', 100)) {
             return true;
         }
 
-        if (! $actor->can('workflow.transition') && ! $actor->can('workflow.manage')) {
+        if ($isSubjectOwner && (bool) ($this->allow_requester ?? false)) {
+            return true;
+        }
+
+        if (
+            ! $actor->can('workflow.transition')
+            && ! $actor->can('workflow.manage')
+            && ! $actor->can('services.manage')
+            && ! $actor->can('forms.submissions.manage')
+        ) {
             return false;
         }
 
@@ -66,7 +77,11 @@ class WorkflowTransition extends Model
             return false;
         }
 
-        $roles = array_values(array_filter(array_map('strval', (array) ($this->allowed_roles ?? []))));
+        $roles = array_values(array_filter(
+            array_map(static fn ($r): string => trim((string) $r), (array) ($this->allowed_roles ?? [])),
+            static fn (string $r): bool => $r !== '' && strtoupper($r) !== 'SUPER-ADMIN'
+        ));
+
         if ($roles !== [] && ! $actor->hasAnyRole($roles)) {
             return false;
         }

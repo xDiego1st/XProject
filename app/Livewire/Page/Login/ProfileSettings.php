@@ -5,6 +5,9 @@ namespace App\Livewire\Page\Login;
 use App\Models\User;
 use App\Platform\Settings\UserPreferenceService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
+use Carbon\Carbon;
+use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +17,7 @@ use Livewire\Component;
 class ProfileSettings extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Url(as: 'tab')]
     public string $activeTab = 'profile';
@@ -70,7 +74,10 @@ class ProfileSettings extends Component
             abort(403);
         }
 
-        $saved = app(UserPreferenceService::class)->update($user, [
+        $service = app(UserPreferenceService::class);
+        $previousLocale = $service->get($user)['locale'];
+
+        $saved = $service->update($user, [
             'locale' => $this->prefLocale,
             'timezone' => $this->prefTimezone,
             'date_format' => $this->prefDateFormat,
@@ -78,7 +85,25 @@ class ProfileSettings extends Component
         ]);
 
         App::setLocale($saved['locale']);
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Preferensi Disimpan', text: 'Pengaturan bahasa, zona waktu, dan tampilan Anda telah diperbarui.');
+        Carbon::setLocale($saved['locale']);
+
+        if ($previousLocale !== $saved['locale']) {
+            ToastMagic::success(
+                __('profile.preferences.saved_title'),
+                __('profile.preferences.saved_desc')
+            );
+
+            $this->redirect(route('admin.profile.show', ['tab' => 'preferences']), navigate: false);
+
+            return;
+        }
+
+        $this->alertMessage(
+            'success',
+            __('profile.preferences.saved_title'),
+            __('profile.preferences.saved_desc'),
+            4000
+        );
     }
 
     public function render()

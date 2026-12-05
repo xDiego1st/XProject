@@ -7,20 +7,28 @@ namespace App\Livewire\Extensions\DynamicForms;
 use App\Extensions\DynamicForms\Models\FormSubmission;
 use App\Extensions\DynamicForms\Models\FormVersion;
 use App\Extensions\DynamicForms\Services\FormSubmissionService;
+use App\Extensions\Workflow\Models\WorkflowHistory;
 use App\Extensions\Workflow\Models\WorkflowState;
+use App\Extensions\Workflow\Services\WorkflowEngineService;
 use App\Livewire\Extensions\DynamicForms\Jobs\ExportFormSubmissionsJob;
 use App\Models\DinamisForm\Form;
+use App\Models\User;
 use App\Platform\Security\EncryptedFieldService;
 use App\Platform\UI\Traits\WithCustomPagination;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Platform\UI\Traits\WithTableFilter;
+use App\Services\StatusRegistry;
+use App\Traits\WithSweetAlert;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -28,6 +36,7 @@ class FormSubmissions extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
     use WithTableFilter;
 
     #[Locked]
@@ -52,6 +61,10 @@ class FormSubmissions extends Component
      */
     public array $revealedFields = [];
 
+    public string $selectedTransitionId = '';
+
+    public string $transitionNote = '';
+
     // Filter Properties (explicit for PHP 8.5)
     public string $filter_status = '';
 
@@ -65,16 +78,19 @@ class FormSubmissions extends Component
 
     public array $versionOptions = [];
 
+    private ?bool $hasWorkflowStatesTable = null;
+
     public function mount(int $id): void
     {
         $this->authorizeView();
+        $this->mountWithProgressiveDeferredLoad();
 
         $this->formId = $id;
         $this->bulkModel = FormSubmission::class;
         $this->sortColumn = 'created_at';
         $this->sortDirection = 'desc';
 
-        $form = Form::query()->findOrFail($this->formId);
+        $form = Form::query()->findOrFail($this->formId, ['id', 'name', 'slug']);
         $this->formName = (string) $form->name;
         $this->formSlug = (string) $form->slug;
 
@@ -124,6 +140,33 @@ class FormSubmissions extends Component
             403,
             'Anda tidak memiliki izin untuk mengekspor data pengajuan formulir.'
         );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function bulkActionLabels(): array
+    {
+        return [
+            'delete' => 'Pindah ke Sampah',
+        ];
+    }
+
+    protected function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || ! $target instanceof FormSubmission) {
+            return false;
+        }
+
+        if ((int) $target->form_id !== $this->formId) {
+            return false;
+        }
+
+        return match ($action) {
+            'delete', 'restore', 'force_delete' => Gate::forUser($user)->allows('delete', $target),
+            default => false,
+        };
     }
 
     public function filterDefinitions(): array
@@ -282,6 +325,70 @@ class FormSubmissions extends Component
         }
 
         $workflowState = $submission->workflowState();
+        $actor = auth()->user();
+        $engine = app()->bound(WorkflowEngineService::class) ? app(WorkflowEngineService::class) : null;
+
+        if (
+            ! $submission->is_draft
+            && $workflowState === null
+            && $engine !== null
+            && app(StatusRegistry::class)->hasFormStatuses($this->formId)
+            && $engine->isEnabled($actor instanceof User ? $actor : null)
+            && $engine->hasTables()
+        ) {
+            $def = app(FormSubmissionService::class)->ensureSyncedSopDefinition(
+                $this->formId,
+                $actor instanceof User ? $actor : null,
+                $engine,
+            );
+            if ($def !== null) {
+                $workflowState = $engine->initialize($submission, $def, $actor instanceof User ? $actor : null, 'Diinisialisasi otomatis dari Alur SOP Layanan.');
+            }
+        }
+
+        $isOwner = $actor instanceof User
+            && $submission->submitted_by !== null
+            && (int) $submission->submitted_by === (int) $actor->id;
+
+        $canTransitionSop = $actor instanceof User
+            && (
+                $actor->hasRole('SUPER-ADMIN')
+                || Gate::forUser($actor)->any(['forms.submissions.manage', 'services.manage', 'workflow.transition'])
+                || $isOwner
+            );
+
+        $availableTransitions = [];
+        $workflowHistories = [];
+
+        if ($workflowState !== null && $engine !== null && $actor instanceof User) {
+            if ($canTransitionSop) {
+                $availableTransitions = $engine->availableTransitions($workflowState, $actor)
+                    ->map(static fn ($t): array => [
+                        'value' => (string) $t->id,
+                        'label' => $t->name.($t->requires_note ? ' (Wajib Catatan)' : ''),
+                    ])
+                    ->values()
+                    ->all();
+            }
+
+            $workflowHistories = WorkflowHistory::query()
+                ->with(['fromStatus:id,label', 'toStatus:id,label', 'actor:id,name'])
+                ->where('workflow_state_id', $workflowState->id)
+                ->latest('id')
+                ->limit(10)
+                ->get()
+                ->map(static fn (WorkflowHistory $h): array => [
+                    'from' => $h->fromStatus?->label ?? 'Awal',
+                    'to' => $h->toStatus?->label ?? '-',
+                    'actor' => $h->actor?->name ?? 'Sistem',
+                    'note' => (string) ($h->note ?? ''),
+                    'at' => $h->transitioned_at?->format('d M Y H:i') ?? '-',
+                ])
+                ->all();
+        }
+
+        $this->reset(['selectedTransitionId', 'transitionNote']);
+        $this->resetValidation(['selectedTransitionId', 'transitionNote']);
 
         $this->inspectingDetail = [
             'id' => (int) $submission->id,
@@ -292,10 +399,58 @@ class FormSubmissions extends Component
             'submitter_email' => (string) ($submission->submitter?->email ?? '-'),
             'submitted_at' => ($submission->submitted_at ?? $submission->created_at)?->format('d M Y H:i') ?? '-',
             'workflow_status' => $workflowState?->currentStatus?->label,
+            'workflow_category' => $workflowState?->currentStatus?->category,
+            'workflow_sla_due_at' => $workflowState?->sla_due_at?->format('d M Y H:i'),
+            'workflow_is_overdue' => $workflowState?->isOverdue() ?? false,
+            'can_transition_sop' => $canTransitionSop && $availableTransitions !== [],
+            'available_transitions' => $availableTransitions,
+            'workflow_histories' => $workflowHistories,
             'sections' => $sectionsOut,
         ];
 
         $this->dispatch('open-submission-detail-modal');
+    }
+
+    public function executeSopTransition(WorkflowEngineService $engine, EncryptedFieldService $crypto): void
+    {
+        if ($this->inspectingSubmissionId === null) {
+            return;
+        }
+
+        $actor = auth()->user();
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        $this->validate([
+            'selectedTransitionId' => ['required', 'integer', 'min:1'],
+            'transitionNote' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'selectedTransitionId.required' => 'Pilih tahapan SOP tujuan terlebih dahulu.',
+        ]);
+
+        $submission = FormSubmission::query()
+            ->where('form_id', $this->formId)
+            ->findOrFail($this->inspectingSubmissionId);
+
+        $isOwner = $submission->submitted_by !== null && (int) $submission->submitted_by === (int) $actor->id;
+        $canManage = $actor->hasRole('SUPER-ADMIN')
+            || Gate::forUser($actor)->any(['forms.submissions.manage', 'services.manage', 'workflow.transition']);
+
+        if (! $canManage && ! $isOwner) {
+            abort(403, 'Anda tidak memiliki izin untuk mengubah tahap SOP pengajuan.');
+        }
+
+        try {
+            $engine->transition($submission, (int) $this->selectedTransitionId, $actor, $this->transitionNote);
+            $this->alertMessageSuccess('Status SOP Diperbarui', 'Tahapan berkas pengajuan berhasil diperbarui.');
+            $this->inspectSubmission((int) $submission->id, $crypto);
+        } catch (ValidationException $e) {
+            $msg = $e->errors()['note'][0] ?? $e->errors()['transition'][0] ?? 'Validasi perubahan status SOP gagal.';
+            $this->addError('transitionNote', (string) $msg);
+        } catch (AuthorizationException $e) {
+            $this->alertMessageError('Akses Ditolak', $e->getMessage());
+        }
     }
 
     public function revealSensitiveField(string $fieldKey, FormSubmissionService $submissionService): void
@@ -330,6 +485,8 @@ class FormSubmissions extends Component
         $this->inspectingSubmissionId = null;
         $this->inspectingDetail = null;
         $this->revealedFields = [];
+        $this->reset(['selectedTransitionId', 'transitionNote']);
+        $this->resetValidation(['selectedTransitionId', 'transitionNote']);
         $this->dispatch('close-submission-detail-modal');
     }
 
@@ -388,32 +545,14 @@ class FormSubmissions extends Component
         $workflowStatusesBySubmissionId = [];
 
         if ($this->readyToLoad) {
-            $submissions = $this->search()->paginate($this->perPage);
-            $this->totalData = $submissions->total();
-
-            // Batch load workflow states without N+1
-            $submissionIds = collect($submissions->items())->pluck('id')->map(static fn ($id): string => (string) $id)->all();
-            if ($submissionIds !== [] && class_exists(WorkflowState::class) && Schema::hasTable('workflow_states')) {
-                $workflowStatusesBySubmissionId = WorkflowState::query()
-                    ->with('currentStatus:id,key,label,category')
-                    ->where('subject_type', FormSubmission::class)
-                    ->whereIn('subject_id', $submissionIds)
-                    ->get()
-                    ->keyBy('subject_id')
-                    ->all();
-            }
-
-            $isPgsql = DB::connection()->getDriverName() === 'pgsql';
-            $falseLiteral = $isPgsql ? 'FALSE' : '0';
-            $trueLiteral = $isPgsql ? 'TRUE' : '1';
-
             $agg = FormSubmission::query()
                 ->where('form_id', $this->formId)
-                ->selectRaw("
+                ->toBase()
+                ->selectRaw('
                     COUNT(*) as total_count,
-                    SUM(CASE WHEN is_draft = {$falseLiteral} THEN 1 ELSE 0 END) as submitted_count,
-                    SUM(CASE WHEN is_draft = {$trueLiteral} THEN 1 ELSE 0 END) as draft_count
-                ")
+                    COALESCE(SUM(CASE WHEN NOT is_draft THEN 1 ELSE 0 END), 0) as submitted_count,
+                    COALESCE(SUM(CASE WHEN is_draft THEN 1 ELSE 0 END), 0) as draft_count
+                ')
                 ->first();
 
             $stats = [
@@ -422,6 +561,44 @@ class FormSubmissions extends Component
                 'drafts' => (int) ($agg->draft_count ?? 0),
                 'versions' => count($this->versionOptions) > 0 ? count($this->versionOptions) - 1 : 0,
             ];
+
+            $perPage = max(1, (int) ($this->perPage ?: 10));
+            $hasActiveSearchOrFilter = trim((string) $this->textSearch) !== ''
+                || $this->filter_status !== ''
+                || $this->filter_version !== ''
+                || $this->filter_date_from !== ''
+                || $this->filter_date_to !== '';
+
+            if ($hasActiveSearchOrFilter) {
+                $submissions = $this->search()->paginate($perPage);
+            } else {
+                $currentPage = max(1, (int) $this->getPage('page'));
+                $items = $this->search()->forPage($currentPage, $perPage)->get();
+                $submissions = new LengthAwarePaginator(
+                    $items,
+                    $stats['total'],
+                    $perPage,
+                    $currentPage,
+                    [
+                        'path' => Paginator::resolveCurrentPath(),
+                        'pageName' => 'page',
+                    ]
+                );
+            }
+
+            $this->totalData = $submissions->total();
+
+            // Batch load workflow states without N+1
+            $submissionIds = collect($submissions->items())->pluck('id')->map(static fn ($id): string => (string) $id)->all();
+            if ($submissionIds !== [] && class_exists(WorkflowState::class) && $this->workflowStatesTableExists()) {
+                $workflowStatusesBySubmissionId = WorkflowState::query()
+                    ->with('currentStatus:id,key,label,category')
+                    ->where('subject_type', FormSubmission::class)
+                    ->whereIn('subject_id', $submissionIds)
+                    ->get()
+                    ->keyBy('subject_id')
+                    ->all();
+            }
         }
 
         $user = auth()->user();
@@ -541,5 +718,14 @@ class FormSubmissions extends Component
         }
 
         return $data;
+    }
+
+    private function workflowStatesTableExists(): bool
+    {
+        if ($this->hasWorkflowStatesTable === null) {
+            $this->hasWorkflowStatesTable = Schema::hasTable('workflow_states');
+        }
+
+        return $this->hasWorkflowStatesTable;
     }
 }

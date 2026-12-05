@@ -23,6 +23,8 @@ class WorkflowStatus extends Model
         'icon',
         'is_initial',
         'is_terminal',
+        'allow_revision',
+        'notify_applicant',
         'sla_hours',
         'sort_order',
     ];
@@ -33,6 +35,8 @@ class WorkflowStatus extends Model
             'workflow_definition_id' => 'integer',
             'is_initial' => 'boolean',
             'is_terminal' => 'boolean',
+            'allow_revision' => 'boolean',
+            'notify_applicant' => 'boolean',
             'sla_hours' => 'integer',
             'sort_order' => 'integer',
         ];

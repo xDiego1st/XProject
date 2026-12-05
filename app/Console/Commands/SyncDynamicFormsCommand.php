@@ -97,6 +97,24 @@ class SyncDynamicFormsCommand extends Command
      */
     public function handle(): int
     {
+        if (app()->isProduction() && ! $this->option('force')) {
+            if ($this->input->isInteractive()) {
+                $confirmed = $this->confirm(
+                    'PERINGATAN: Anda berada di lingkungan production. Sinkronisasi skema formulir (termasuk pruning field usang) dapat mengubah struktur form aktif. Lanjutkan?',
+                    false
+                );
+                if (! $confirmed) {
+                    $this->warn('Sinkronisasi formulir dibatalkan oleh operator.');
+
+                    return self::INVALID;
+                }
+            } else {
+                $this->error('Perintah forms:update diblokir di lingkungan production tanpa flag --force.');
+
+                return self::FAILURE;
+            }
+        }
+
         $startTime = microtime(true);
 
         $this->newLine();

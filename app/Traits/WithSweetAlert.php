@@ -61,14 +61,36 @@ trait WithSweetAlert
         );
     }
 
-    public function alertMessageSuccess($textSuccess)
+    public function alertMessageSuccess(string $titleOrText, ?string $text = null): void
     {
-        $this->alertMessage('success', 'Berhasil', $textSuccess, 4000);
+        $title = $text === null ? __('common.alerts.success_title') : $titleOrText;
+        $message = $text ?? $titleOrText;
+
+        $this->alertMessage('success', $title, $message, 4000);
     }
 
-    public function alertMessageError($textError)
+    public function alertMessageError(string $titleOrText, ?string $text = null): void
     {
-        $this->alertMessage('error', 'Gagal :(', $textError, 6000);
+        $title = $text === null ? __('common.alerts.error_title') : $titleOrText;
+        $message = $text ?? $titleOrText;
+
+        $this->alertMessage('error', $title, $message, 6000);
+    }
+
+    public function alertMessageWarning(string $titleOrText, ?string $text = null): void
+    {
+        $title = $text === null ? __('common.alerts.warning_title') : $titleOrText;
+        $message = $text ?? $titleOrText;
+
+        $this->alertMessage('warning', $title, $message, 5000);
+    }
+
+    public function alertMessageInfo(string $titleOrText, ?string $text = null): void
+    {
+        $title = $text === null ? __('common.alerts.info_title') : $titleOrText;
+        $message = $text ?? $titleOrText;
+
+        $this->alertMessage('info', $title, $message, 4000);
     }
 
     public function confirmDialog($do, $id)
@@ -96,7 +118,7 @@ trait WithSweetAlert
             // Dispatch ke Livewire event showAlertError
             $this->dispatch('showAlertError', [
                 'type' => 'error',
-                'title' => 'Validasi Gagal',  // nanti di JS diformat Title Case
+                'title' => __('common.alerts.validation_failed'),
                 'msg' => $bullet,
                 'timeout' => 15000,
             ]);
@@ -123,12 +145,13 @@ trait WithSweetAlert
     {
         // default config swal
         $config = array_merge([
-            'title' => 'Apakah kamu yakin?',
+            'title' => __('common.alerts.are_you_sure'),
             'text' => '',
             'icon' => 'warning',
             'showCancelButton' => true,
-            'confirmButtonText' => 'Ya',
-            'cancelButtonText' => 'Tidak',
+            'reverseButtons' => true,
+            'confirmButtonText' => __('common.actions.confirm'),
+            'cancelButtonText' => __('common.actions.cancel'),
             'timer' => null,
             'timerProgressBar' => true,
         ], $swal);
@@ -145,18 +168,19 @@ trait WithSweetAlert
     public function confirmWithPassword(string $method, array $params = [], array $swal = []): void
     {
         $config = array_merge([
-            'title' => 'Konfirmasi Keamanan',
-            'text' => 'Silakan masukkan kata sandi Anda untuk melanjutkan aksi ini:',
+            'title' => __('common.alerts.security_confirm_title'),
+            'text' => __('common.alerts.security_confirm_text'),
             'icon' => 'warning',
             'input' => 'password',
-            'inputPlaceholder' => 'Kata sandi Anda...',
+            'inputPlaceholder' => __('Password').'...',
             'inputAttributes' => [
                 'autocapitalize' => 'off',
                 'autocorrect' => 'off',
             ],
             'showCancelButton' => true,
-            'confirmButtonText' => 'Verifikasi & Lanjutkan',
-            'cancelButtonText' => 'Batal',
+            'reverseButtons' => true,
+            'confirmButtonText' => __('common.actions.proceed'),
+            'cancelButtonText' => __('common.actions.cancel'),
         ], $swal);
 
         $this->dispatch(

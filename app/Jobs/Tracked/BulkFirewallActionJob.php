@@ -24,6 +24,10 @@ class BulkFirewallActionJob extends TrackedJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * @param  array<int, int|string>  $ids
      * @param  array<string, mixed>  $filterCriteria
@@ -118,6 +122,8 @@ class BulkFirewallActionJob extends TrackedJob implements ShouldQueue
                     'output' => $summary,
                 ]);
             }
+        } catch (AbortIfTaskCancelled $e) {
+            throw $e;
         } catch (Throwable $e) {
             $duration = round(microtime(true) - $startMicro, 2);
             $this->progressFail($this->token, $e->getMessage());

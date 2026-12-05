@@ -7,8 +7,11 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Platform\Settings\UserPreferenceService;
+use Carbon\Carbon;
+use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 
 class LocalePreferenceController extends Controller
 {
@@ -19,7 +22,16 @@ class LocalePreferenceController extends Controller
         ]);
 
         $user = $request->user();
-        $preferences->setLocale($user instanceof User ? $user : null, (string) $validated['locale']);
+        $normalized = $preferences->setLocale($user instanceof User ? $user : null, (string) $validated['locale']);
+
+        App::setLocale($normalized);
+        Carbon::setLocale($normalized);
+
+        $languageName = $normalized === 'en' ? 'English (EN)' : 'Bahasa Indonesia (ID)';
+        ToastMagic::success(
+            __('common.locale.switched_title'),
+            __('common.locale.switched_message', ['language' => $languageName])
+        );
 
         return back();
     }

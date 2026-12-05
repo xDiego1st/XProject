@@ -19,7 +19,7 @@ class AuditCorrelationSearchProvider implements GlobalSearchProviderContract
 
     public function label(): string
     {
-        return 'Audit Ledger & Correlation ID';
+        return __('navigation.command_palette.groups.audit');
     }
 
     public function order(): int

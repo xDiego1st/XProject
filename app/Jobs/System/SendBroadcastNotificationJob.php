@@ -21,7 +21,17 @@ class SendBroadcastNotificationJob extends TrackedJob
      */
     public array $channels;
 
+    public int $tries = 2;
+
     public int $timeout = 1200;
+
+    /**
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        return [30, 60];
+    }
 
     /**
      * @param  array<int, string>  $channels

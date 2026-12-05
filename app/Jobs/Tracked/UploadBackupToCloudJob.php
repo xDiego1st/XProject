@@ -10,6 +10,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Storage\CloudStorageManager;
 use App\Platform\System\Backup\Backup;
 use App\Platform\System\Backup\BackupService;
+use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,14 @@ class UploadBackupToCloudJob extends TrackedJob
     public int $tries = 3;
 
     public int $timeout = 3600;
+
+    /**
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        return [60, 180, 300];
+    }
 
     /**
      * @param  array<string, mixed>  $meta
@@ -97,6 +106,7 @@ class UploadBackupToCloudJob extends TrackedJob
             }
 
             if ($this->token !== '') {
+                $this->checkCancelled();
                 $this->progressTick($this->token, 1, 'Arsip terverifikasi, mengunggah ke cloud storage...');
             }
 
@@ -178,6 +188,10 @@ class UploadBackupToCloudJob extends TrackedJob
             if ($this->token !== '') {
                 $this->progressDone($this->token, "Backup #{$backup->id} berhasil diunggah ke {$connection->name}.");
             }
+        } catch (AbortIfTaskCancelled $e) {
+            $this->updateUploadStatus('cancelled', $e->getMessage());
+
+            throw $e;
         } catch (Throwable $e) {
             $this->updateUploadStatus('failed', $e->getMessage());
 

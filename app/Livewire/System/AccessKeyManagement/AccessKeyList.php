@@ -152,7 +152,7 @@ class AccessKeyList extends Component
         $this->newTokenAbilities = ['read'];
         $this->newTokenExpiresAt = '';
         $this->showCreateModal = true;
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function createToken(): void
@@ -219,7 +219,7 @@ class AccessKeyList extends Component
         $this->editTokenAbilities = is_array($token->abilities) && $token->abilities !== [] ? $token->abilities : ['read'];
         $this->editTokenExpiresAt = $token->expires_at ? $token->expires_at->format('Y-m-d') : '';
         $this->showEditModal = true;
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function updateToken(): void

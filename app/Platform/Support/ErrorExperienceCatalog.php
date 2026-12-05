@@ -67,14 +67,29 @@ final class ErrorExperienceCatalog
         $appTagline = (string) config('platform.tagline', 'Enterprise Application Platform Foundation');
         $supportEmail = self::resolveSupportEmail();
 
+        $tr = static function (string $key, string $fallback): string {
+            try {
+                if (function_exists('app') && app()->bound('translator')) {
+                    $translated = __($key);
+                    if (is_string($translated) && $translated !== $key) {
+                        return $translated;
+                    }
+                }
+            } catch (Throwable) {
+                // Zero-DB fault-tolerant fallback
+            }
+
+            return $fallback;
+        };
+
         return [
             'status' => $resolvedStatus,
             'label' => $definition['label'],
-            'category' => $definition['category'],
+            'category' => $tr("errors.catalog.{$resolvedStatus}.category", (string) $definition['category']),
             'eyebrow' => $definition['eyebrow'],
             'headline' => $definition['headline'],
-            'description' => $definition['description'],
-            'reassurance' => $definition['reassurance'],
+            'description' => $tr("errors.catalog.{$resolvedStatus}.description", (string) $definition['description']),
+            'reassurance' => $tr("errors.catalog.{$resolvedStatus}.reassurance", (string) $definition['reassurance']),
             'mascot' => $definition['mascot'],
             'mascotAlt' => $definition['mascot_alt'],
             'themeKey' => $definition['theme'],
@@ -159,13 +174,13 @@ final class ErrorExperienceCatalog
                 'eyebrow' => 'ACCESS CONTROL SHIELD',
                 'headline' => 'This Area Is Restricted',
                 'description' => 'Anda tidak memiliki izin yang diperlukan untuk melihat halaman atau menjalankan tindakan pada sumber daya ini.',
-                'reassurance' => 'Pembatasan ini diterapkan demi menjaga keamanan data. Hubungi administrator apabila Anda merasa seharusnya memiliki akses.',
+                'reassurance' => 'Pembatasan ini diterapkan demi menjaga keamanan data. Hak akses hanya dapat ditentukan oleh SUPER-ADMIN.',
                 'mascot' => 'guardian',
                 'mascot_alt' => 'XBot menjaga gerbang akses dengan perisai keamanan berwarna amber',
                 'theme' => 'amber',
                 'hints' => [
                     'Pastikan Anda masuk menggunakan akun yang tepat untuk ruang kerja ini.',
-                    'Ajukan permintaan penyesuaian izin kepada administrator jika fitur ini bagian dari tugas Anda.',
+                    'Hubungi SUPER-ADMIN apabila peran kerja Anda memerlukan penyesuaian hak akses.',
                     'Kembali ke halaman sebelumnya atau lanjutkan pekerjaan melalui dasbor utama.',
                 ],
             ],
@@ -468,14 +483,31 @@ final class ErrorExperienceCatalog
         $healthUrl = self::safeRoute('health.liveness');
         $previousUrl = self::resolveSafePreviousUrl($request, $dashboardUrl ?? $homeUrl);
 
+        $tr = static function (string $key, string $fallback): string {
+            try {
+                if (function_exists('app') && app()->bound('translator')) {
+                    $translated = __($key);
+                    if (is_string($translated) && $translated !== $key) {
+                        return $translated;
+                    }
+                }
+            } catch (Throwable) {
+                // Zero-DB fault-tolerant fallback
+            }
+
+            return $fallback;
+        };
+
         $primaryHomeTarget = $dashboardUrl ?? $homeUrl;
-        $primaryHomeLabel = $dashboardUrl ? 'Buka Dasbor' : 'Ke Beranda';
+        $primaryHomeLabel = $dashboardUrl
+            ? $tr('errors.recovery.dashboard', 'Buka Dasbor')
+            : $tr('errors.recovery.home', 'Ke Beranda');
         $primaryHomeIcon = $dashboardUrl ? 'dashboard' : 'home';
 
         $actions = match ($status) {
             401 => array_values(array_filter([
                 $loginUrl ? [
-                    'label' => 'Masuk (Sign In)',
+                    'label' => $tr('errors.recovery.sign_in', 'Masuk (Sign In)'),
                     'href' => $loginUrl,
                     'variant' => 'primary',
                     'icon' => 'login',
@@ -488,7 +520,7 @@ final class ErrorExperienceCatalog
                     'action' => 'link',
                 ],
                 [
-                    'label' => 'Kembali ke Halaman Sebelumnya',
+                    'label' => $tr('errors.recovery.back', 'Kembali ke Halaman Sebelumnya'),
                     'href' => $previousUrl,
                     'variant' => 'secondary',
                     'icon' => 'back',
@@ -497,14 +529,14 @@ final class ErrorExperienceCatalog
             ])),
             419 => array_values(array_filter([
                 [
-                    'label' => 'Muat Ulang Halaman',
+                    'label' => $tr('errors.recovery.reload', 'Muat Ulang Halaman'),
                     'href' => $request?->fullUrl() ?? $homeUrl,
                     'variant' => 'primary',
                     'icon' => 'refresh',
                     'action' => 'reload',
                 ],
                 $loginUrl && ! $isAuthenticated ? [
-                    'label' => 'Kembali ke Halaman Login',
+                    'label' => $tr('errors.recovery.sign_in', 'Kembali ke Halaman Login'),
                     'href' => $loginUrl,
                     'variant' => 'secondary',
                     'icon' => 'login',
@@ -519,7 +551,7 @@ final class ErrorExperienceCatalog
             ])),
             408, 429, 500, 502, 504 => [
                 [
-                    'label' => 'Coba Muat Ulang',
+                    'label' => $tr('errors.recovery.reload', 'Coba Muat Ulang'),
                     'href' => $request?->fullUrl() ?? $primaryHomeTarget,
                     'variant' => 'primary',
                     'icon' => 'refresh',
@@ -535,7 +567,7 @@ final class ErrorExperienceCatalog
             ],
             503 => array_values(array_filter([
                 [
-                    'label' => 'Muat Ulang Halaman',
+                    'label' => $tr('errors.recovery.reload', 'Muat Ulang Halaman'),
                     'href' => $homeUrl,
                     'variant' => 'primary',
                     'icon' => 'refresh',
@@ -558,7 +590,7 @@ final class ErrorExperienceCatalog
                     'action' => 'link',
                 ],
                 [
-                    'label' => 'Kembali',
+                    'label' => $tr('errors.recovery.back', 'Kembali'),
                     'href' => $previousUrl,
                     'variant' => 'secondary',
                     'icon' => 'back',

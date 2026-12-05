@@ -136,7 +136,7 @@ class IamUserScopeManager extends Component
         $this->scopeValue = '';
         $this->scopeLabel = '';
         $this->resetValidation(['scopeType', 'scopeValue']);
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function updatedOrder(): void
@@ -302,7 +302,7 @@ class IamUserScopeManager extends Component
     {
         $this->authorizeManage();
         $this->resetForm();
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function editScope(int $id): void
@@ -320,7 +320,7 @@ class IamUserScopeManager extends Component
         $this->isActive = (bool) $scope->is_active;
 
         $this->resetValidation();
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
         $this->dispatch('open-scope-modal');
     }
 
@@ -384,7 +384,7 @@ class IamUserScopeManager extends Component
 
         if ($duplicate && ! $duplicate->trashed()) {
             $this->addError('scopeValue', 'Data scope tersebut sudah ada untuk pengguna ini.');
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Data scope tersebut sudah ada untuk user ini.');
+            $this->alertMessageError('Gagal', 'Data scope tersebut sudah ada untuk user ini.');
 
             return;
         }
@@ -435,10 +435,10 @@ class IamUserScopeManager extends Component
         );
 
         $this->resetForm();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Data scope berhasil disimpan.');
+        $this->alertMessageSuccess('Berhasil', 'Data scope berhasil disimpan.');
         $this->dispatch('close-modal', modal: '#modalAddScope');
         $this->dispatch('close-scope-modal');
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function toggleActive(int $id): void
@@ -492,7 +492,7 @@ class IamUserScopeManager extends Component
             severity: 'warning',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Data scope berhasil dicabut.');
+        $this->alertMessageSuccess('Berhasil', 'Data scope berhasil dicabut.');
     }
 
     public function restoreScope(int $id): void

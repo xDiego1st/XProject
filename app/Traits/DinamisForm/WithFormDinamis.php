@@ -4,7 +4,7 @@ namespace App\Traits\DinamisForm;
 
 use App\Extensions\DynamicForms\Services\ConditionalLogicEvaluator;
 use App\Services\DinamisForm\DynamicFormAutoFillService;
-use App\Traits\WithCustomTraits;
+use App\Traits\WithSweetAlert;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,10 +17,12 @@ use Spatie\Permission\Models\Role;
 
 trait WithFormDinamis
 {
-    use WithCustomTraits;
     use WithDynamicConfiguration;
     use WithFileUploads;
     use WithFormDinamisAutoFill;
+    use WithSweetAlert;
+
+    public $uniqueId;
 
     protected array $fields = [];
 
@@ -717,15 +719,11 @@ trait WithFormDinamis
         }
 
         // 🔥 FIX: kalau kosong, jangan anggap sudah ada UI row
-        if (empty($rows)) {
-            $rows[] = [];
-        } else {
-            $rows[] = [];
-        }
+        $rows[] = [];
 
         data_set($this->formdata, $path, array_values($rows));
 
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         // Auto-save draft setelah add row
         if (method_exists($this, 'saveDraft')) {
@@ -745,7 +743,7 @@ trait WithFormDinamis
 
         data_set($this->formdata, $path, array_values($rows));
 
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         // Auto-save draft setelah remove row
         if (method_exists($this, 'saveDraft')) {
@@ -768,7 +766,7 @@ trait WithFormDinamis
 
         data_set($this->formdata, $path, array_values($rows));
 
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         // Auto-save draft setelah copy row
         if (method_exists($this, 'saveDraft')) {
@@ -821,7 +819,7 @@ trait WithFormDinamis
             $this->formdata = $this->normalizeAnswersBySchema($this->formdata, $this->schemaForm());
         }
 
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         // Auto-save draft setelah add section row
         if (method_exists($this, 'saveDraft')) {
@@ -838,7 +836,7 @@ trait WithFormDinamis
             data_set($this->formdata, $sectionSlug, array_values($rows));
         }
 
-        $this->dispatch('reinitSelect2');
+        $this->dispatch('select2:sync-values');
 
         // Auto-save draft setelah remove section row
         if (method_exists($this, 'saveDraft')) {

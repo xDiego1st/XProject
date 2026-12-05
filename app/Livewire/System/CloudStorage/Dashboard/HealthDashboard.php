@@ -9,6 +9,7 @@ use App\Models\CloudStorageUpload;
 use App\Platform\Storage\CloudStorageManager;
 use App\Policies\StoragePolicy;
 use App\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Throwable;
 class HealthDashboard extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public ?int $defaultConnectionId = null;
 
@@ -89,7 +91,7 @@ class HealthDashboard extends Component
         }
 
         $this->lastCheckedAt = now()->format('H:i:s');
-        $this->dispatch('toast', type: 'success', message: 'Status kesehatan & metrik cloud storage berhasil diperbarui.');
+        $this->alertMessageSuccess('Berhasil', 'Status kesehatan & metrik cloud storage berhasil diperbarui.');
     }
 
     public function loadMetrics(CloudStorageConnection $connection): void

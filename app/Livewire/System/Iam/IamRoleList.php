@@ -9,12 +9,13 @@ use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use App\Traits\WithTableFilter;
 use Livewire\Component;
 
 class IamRoleList extends Component
 {
-    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithSweetAlert, WithTableFilter;
 
     public string $search = '';
 
@@ -77,7 +78,7 @@ class IamRoleList extends Component
             [
                 'key' => 'filter_system',
                 'label' => 'Tipe Role',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'systemOptions',
                 'placeholder' => 'Semua',
                 'col' => 'col-md-4',
@@ -85,7 +86,7 @@ class IamRoleList extends Component
             [
                 'key' => 'filter_level_min',
                 'label' => 'Level Min',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'levelOptions',
                 'placeholder' => 'Min',
                 'col' => 'col-md-4',
@@ -93,7 +94,7 @@ class IamRoleList extends Component
             [
                 'key' => 'filter_level_max',
                 'label' => 'Level Max',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'levelOptions',
                 'placeholder' => 'Max',
                 'col' => 'col-md-4',
@@ -235,7 +236,7 @@ class IamRoleList extends Component
         );
 
         $this->closeCreateRoleModal();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Role Dibuat', text: "Role kustom [{$newRole->name}] berhasil ditambahkan.");
+        $this->alertMessageSuccess('Role Dibuat', "Role kustom [{$newRole->name}] berhasil ditambahkan.");
     }
 
     public function getTemplateRoleOptionsProperty(): array
@@ -298,7 +299,7 @@ class IamRoleList extends Component
             module: 'iam',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Role Cloned', text: 'Role berhasil di-clone.');
+        $this->alertMessageSuccess('Role Cloned', 'Role berhasil di-clone.');
     }
 
     public function deleteRole(int $roleId)
@@ -312,7 +313,7 @@ class IamRoleList extends Component
 
         $isSystem = (bool) $role->is_system;
         if ($isSystem || strtoupper($role->name) === 'SUPER-ADMIN') {
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'System role tidak dapat dihapus.');
+            $this->alertMessageError('Gagal', 'System role tidak dapat dihapus.');
 
             return;
         }
@@ -335,7 +336,7 @@ class IamRoleList extends Component
             severity: 'warning',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Role Terhapus', text: 'Role berhasil dihapus permanen.');
+        $this->alertMessageSuccess('Role Terhapus', 'Role berhasil dihapus permanen.');
     }
 
     public function authorizeBulkAction(string $action, mixed $target): bool

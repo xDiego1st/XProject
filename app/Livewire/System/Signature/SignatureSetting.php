@@ -7,7 +7,7 @@ namespace App\Livewire\System\Signature;
 use App\Models\User;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\Signature\SignatureService;
-use App\Traits\WithCustomTraits;
+use App\Traits\WithSweetAlert;
 use Carbon\Carbon;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -16,9 +16,9 @@ use Spatie\Permission\Models\Role;
 
 class SignatureSetting extends Component
 {
-    use WithCustomTraits;
     use WithFileUploads;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public $signatureFile;
 

@@ -9,12 +9,13 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use App\Traits\WithTableFilter;
 use Livewire\Component;
 
 class IamFeatureFlagList extends Component
 {
-    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter;
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithSweetAlert, WithTableFilter;
 
     public string $search = '';
 
@@ -82,7 +83,7 @@ class IamFeatureFlagList extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status Global',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-6',
@@ -90,7 +91,7 @@ class IamFeatureFlagList extends Component
             [
                 'key' => 'filter_category',
                 'label' => 'Kategori',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'categoryOptions',
                 'placeholder' => 'Semua Kategori',
                 'col' => 'col-md-6',
@@ -159,7 +160,7 @@ class IamFeatureFlagList extends Component
             module: 'iam',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: "Feature flag berhasil diubah menjadi {$status}.");
+        $this->alertMessageSuccess('Berhasil', "Feature flag berhasil diubah menjadi {$status}.");
     }
 
     public function saveFlag()
@@ -188,7 +189,7 @@ class IamFeatureFlagList extends Component
         );
 
         $this->reset(['key', 'display_name', 'description', 'category', 'is_enabled']);
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Feature flag berhasil dibuat.');
+        $this->alertMessageSuccess('Berhasil', 'Feature flag berhasil dibuat.');
         $this->dispatch('close-modal', modal: '#modalAddFlag');
     }
 
@@ -212,7 +213,7 @@ class IamFeatureFlagList extends Component
             severity: 'warning',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Feature flag berhasil dihapus.');
+        $this->alertMessageSuccess('Berhasil', 'Feature flag berhasil dihapus.');
     }
 
     public function render()

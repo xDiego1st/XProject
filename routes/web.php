@@ -13,7 +13,6 @@ use App\Http\Controllers\SchedulerTaskDownloadController;
 use App\Http\Controllers\Security\BlockedController;
 use App\Http\Controllers\Signature\SignatureController;
 use App\Http\Controllers\WebSettingsController;
-use App\Livewire\Account\MyAccessRequests;
 use App\Livewire\Account\NotificationPreferences;
 use App\Livewire\Data\TableUserList;
 use App\Livewire\Extensions\AiAssistant\AiCopilotWorkbench;
@@ -28,7 +27,6 @@ use App\Livewire\Extensions\Reporting\ReportBuilderIndex;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
 use App\Livewire\Extensions\SsoOidc\SsoProviderManager;
 use App\Livewire\Extensions\Webhooks\WebhookManager;
-use App\Livewire\Extensions\Workflow\WorkflowStudio;
 use App\Livewire\Form\PageDinamisForm;
 use App\Livewire\Login\PageSetProfile;
 use App\Livewire\Page\Login\Dashboard;
@@ -52,8 +50,6 @@ use App\Livewire\System\DinamisForm\Service\ServiceIndex as DinamisFormServiceIn
 use App\Livewire\System\DinamisForm\Service\ServiceSchemaBuilder;
 use App\Livewire\System\DinamisForm\Service\ServiceStatusManager;
 use App\Livewire\System\Iam\IamAccessManager;
-use App\Livewire\System\Iam\IamAccessRequestDetail;
-use App\Livewire\System\Iam\IamAccessRequestList;
 use App\Livewire\System\Iam\IamAuditLog;
 use App\Livewire\System\Iam\IamFeatureFlagDetail;
 use App\Livewire\System\Iam\IamFeatureFlagList;
@@ -89,6 +85,9 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('admin.dashboard') 
 Route::get('/home', fn () => redirect()->route('home'));
 Route::get('/profile-redirect', fn () => redirect()->route('admin.profile.show'))->name('profile.show');
 Route::get('/blocked', [BlockedController::class, 'show'])->name('security.blocked');
+Route::post('/locale', [LocalePreferenceController::class, 'update'])
+    ->middleware('throttle:30,1')
+    ->name('locale.switch');
 
 /*
  * |--------------------------------------------------------------------------
@@ -127,7 +126,6 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
         Route::get('/dashboard', Dashboard::class)->middleware('menu.access')->name('admin.dashboard');
         Route::get('/account/profile', ProfileSettings::class)->name('admin.profile.show');
         Route::get('/account/my-activity', MyActivityLog::class)->name('admin.account.my-activity');
-        Route::get('/account/access-requests', MyAccessRequests::class)->name('admin.account.access-requests');
         Route::post('/account/locale', [LocalePreferenceController::class, 'update'])->name('admin.account.locale.update');
         Route::get('/account/notifications/preferences', NotificationPreferences::class)->name('admin.account.notification-preferences');
         Route::get('/set-profile', PageSetProfile::class)->name('admin.profile.set');
@@ -193,9 +191,6 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
                 ->name('short-urls.index');
             Route::get('/announcements', AnnouncementManager::class)
                 ->name('announcements.index');
-            Route::get('/workflows', WorkflowStudio::class)
-                ->middleware('feature:module.workflow')
-                ->name('workflows.index');
             Route::get('/webhooks', WebhookManager::class)
                 ->middleware('feature:module.webhooks')
                 ->name('webhooks.index');
@@ -237,8 +232,6 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/scopes', IamUserScopeManager::class)
                 ->middleware('feature:module.organization_scope')
                 ->name('scopes.index');
-            Route::get('/access-requests', IamAccessRequestList::class)->name('access-requests.index');
-            Route::get('/access-requests/{id}', IamAccessRequestDetail::class)->name('access-requests.show');
             Route::get('/audit-logs', IamAuditLog::class)->name('audit-logs.index');
             Route::get('/simulator', IamSimulator::class)->name('simulator.index');
             Route::get('/settings', IamSecuritySetting::class)->name('settings.index');

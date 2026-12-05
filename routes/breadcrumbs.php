@@ -20,6 +20,16 @@ Breadcrumbs::for('admin.profile.show', function (BreadcrumbTrail $trail) {
     $trail->push('Profil Saya', route('admin.profile.show'));
 });
 
+Breadcrumbs::for('admin.profile.setup', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Lengkapi Profil', route('admin.profile.setup'));
+});
+
+Breadcrumbs::for('admin.profile.set', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Lengkapi Profil', route('admin.profile.set'));
+});
+
 Breadcrumbs::for('admin.account.my-activity', function (BreadcrumbTrail $trail) {
     $trail->parent('admin.dashboard');
     $trail->push('Aktivitas Saya', route('admin.account.my-activity'));
@@ -160,16 +170,6 @@ Breadcrumbs::for('admin.iam.scopes.index', function (BreadcrumbTrail $trail) {
     $trail->push('Cakupan Wilayah Data', route('admin.iam.scopes.index'));
 });
 
-Breadcrumbs::for('admin.iam.access-requests.index', function (BreadcrumbTrail $trail) {
-    $trail->parent('admin.system.overview');
-    $trail->push('Permohonan Akses', route('admin.iam.access-requests.index'));
-});
-
-Breadcrumbs::for('admin.iam.access-requests.show', function (BreadcrumbTrail $trail, $id) {
-    $trail->parent('admin.iam.access-requests.index');
-    $trail->push('Tinjau Permohonan Akses', route('admin.iam.access-requests.show', $id));
-});
-
 Breadcrumbs::for('admin.iam.audit-logs.index', function (BreadcrumbTrail $trail) {
     $trail->parent('admin.system.overview');
     $trail->push('Log Audit Keamanan IAM', route('admin.system.audit.index', ['stream' => 'IAM']));
@@ -306,11 +306,6 @@ Breadcrumbs::for('admin.extensions.campaigns.index', function (BreadcrumbTrail $
     $trail->push('Notification Campaigns', route('admin.extensions.campaigns.index'));
 });
 
-Breadcrumbs::for('admin.account.access-requests', function (BreadcrumbTrail $trail) {
-    $trail->parent('admin.dashboard');
-    $trail->push('Pengajuan Akses Saya', route('admin.account.access-requests'));
-});
-
 Breadcrumbs::for('admin.system.short-urls.index', function (BreadcrumbTrail $trail) {
     $trail->parent('admin.system.overview');
     $trail->push('Short URLs', route('admin.system.short-urls.index'));
@@ -319,11 +314,6 @@ Breadcrumbs::for('admin.system.short-urls.index', function (BreadcrumbTrail $tra
 Breadcrumbs::for('admin.system.announcements.index', function (BreadcrumbTrail $trail) {
     $trail->parent('admin.system.overview');
     $trail->push('Announcement Center', route('admin.system.announcements.index'));
-});
-
-Breadcrumbs::for('admin.system.workflows.index', function (BreadcrumbTrail $trail) {
-    $trail->parent('admin.dashboard');
-    $trail->push('Workflow Studio', route('admin.system.workflows.index'));
 });
 
 Breadcrumbs::for('admin.system.webhooks.index', function (BreadcrumbTrail $trail) {

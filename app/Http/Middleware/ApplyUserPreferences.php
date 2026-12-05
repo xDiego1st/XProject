@@ -17,16 +17,11 @@ class ApplyUserPreferences
     public function handle(Request $request, Closure $next): Response
     {
         $service = app(UserPreferenceService::class);
-        $user = $request->user();
+        $locale = $service->resolveRequestLocale($request);
 
-        if ($user instanceof User) {
-            $prefs = $service->get($user);
-            $locale = $prefs['locale'];
-        } else {
-            $sessionLocale = $request->hasSession() ? (string) $request->session()->get('app_locale', '') : '';
-            $locale = $sessionLocale !== ''
-                ? $service->normalizeLocale($sessionLocale)
-                : $service->defaults()['locale'];
+        $user = $request->user();
+        if ($user instanceof User && $request->hasSession() && $request->session()->get('app_locale') !== $locale) {
+            $request->session()->put('app_locale', $locale);
         }
 
         App::setLocale($locale);

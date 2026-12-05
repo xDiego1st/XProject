@@ -14,6 +14,7 @@ use App\Platform\Iam\SudoModeService;
 use App\Platform\Security\UrlSafetyValidator;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -25,6 +26,7 @@ class WebhookManager extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Url(as: 'tab')]
     public string $activeTab = 'endpoints';
@@ -206,7 +208,7 @@ class WebhookManager extends Component
         }
 
         $this->showEndpointModal = false;
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: $msg);
+        $this->alertMessageSuccess('Berhasil', $msg);
     }
 
     public function openRotateModal(int $id): void
@@ -247,7 +249,7 @@ class WebhookManager extends Component
 
         $this->revealedSecret = app(WebhookDispatcherService::class)->rotateSecret($ep, Auth::user());
         $this->closeRotateModal();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Secret Dirotasi', text: 'Signing secret baru telah dibuat. Segera perbarui pada receiver eksternal Anda.');
+        $this->alertMessageSuccess('Secret Dirotasi', 'Signing secret baru telah dibuat. Segera perbarui pada receiver eksternal Anda.');
     }
 
     public function sendPing(int $id): void
@@ -271,7 +273,7 @@ class WebhookManager extends Component
         ]);
 
         DeliverWebhookJob::dispatch($delivery->id);
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Ping Dikirim', text: "Event webhook.ping telah dijadwalkan ke '{$ep->name}'.");
+        $this->alertMessageSuccess('Ping Dikirim', "Event webhook.ping telah dijadwalkan ke '{$ep->name}'.");
     }
 
     public function replayDelivery(int $deliveryId): void
@@ -282,7 +284,7 @@ class WebhookManager extends Component
         }
 
         app(WebhookDispatcherService::class)->replay($delivery, Auth::user());
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Replay Dijadwalkan', text: 'Pengiriman ulang webhook telah dimasukkan ke antrean.');
+        $this->alertMessageSuccess('Replay Dijadwalkan', 'Pengiriman ulang webhook telah dimasukkan ke antrean.');
     }
 
     public function deleteEndpoint(int $id): void
@@ -294,7 +296,7 @@ class WebhookManager extends Component
 
         $name = $ep->name;
         $ep->delete();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Endpoint Dihapus', text: "Endpoint '{$name}' telah dihapus.");
+        $this->alertMessageSuccess('Endpoint Dihapus', "Endpoint '{$name}' telah dihapus.");
     }
 
     public function search()

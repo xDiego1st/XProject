@@ -238,7 +238,7 @@ trait WithBulkAction
                                 $label = method_exists($target, 'getAttribute')
                                     ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
                                     : $target->getKey();
-                                $denied[] = "#{$label}: Akses ditolak.";
+                                $denied[] = "#{$label}: ".__('common.alerts.access_denied');
 
                                 continue;
                             }
@@ -297,7 +297,7 @@ trait WithBulkAction
                                     ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
                                     : $target->getKey();
 
-                                $denied[] = "#{$label}: Akses ditolak.";
+                                $denied[] = "#{$label}: ".__('common.alerts.access_denied');
 
                                 continue;
                             }
@@ -332,8 +332,8 @@ trait WithBulkAction
             $actionTitle = $labels[$this->bulkAction] ?? ucwords(str_replace('_', ' ', (string) $this->bulkAction));
 
             $jobMeta = [
-                'title' => "Bulk Action: {$actionTitle}",
-                'message' => 'Memulai proses antrean di latar belakang...',
+                'title' => __('common.alerts.bulk_action_prefix', ['action' => $actionTitle]),
+                'message' => __('common.alerts.bulk_queued'),
                 'tick_every' => 25,
                 'actor_id' => auth()->id(),
                 'excluded_ids' => $this->selectAllMatching ? $this->excludedIds : [],

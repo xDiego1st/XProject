@@ -12,7 +12,9 @@ class GenerateDynamicFormDummyMediaCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'dinamis-form:generate-dummy-media {--force : Hapus dan generate ulang seluruh berkas dummy skema}';
+    protected $signature = 'dinamis-form:generate-dummy-media
+                            {--force : Hapus dan generate ulang seluruh berkas dummy skema (wajib di production)}
+                            {--dry-run : Pratinjau berkas dummy yang akan dibersihkan tanpa mengubah disk}';
 
     /**
      * The console command description.
@@ -26,9 +28,28 @@ class GenerateDynamicFormDummyMediaCommand extends Command
      */
     public function handle(): int
     {
-        $this->info('Memindai seluruh skema formulir aktif di database...');
+        $isDryRun = (bool) $this->option('dry-run');
+        $isForce = (bool) $this->option('force');
 
-        if ($this->option('force')) {
+        if (! $isDryRun && app()->isProduction() && ! $isForce) {
+            $this->error('Perintah dinamis-form:generate-dummy-media diblokir di lingkungan production tanpa flag --force.');
+
+            return self::FAILURE;
+        }
+
+        $this->info($isDryRun
+            ? '[DRY-RUN] Memindai direktori berkas dummy tanpa mengubah disk...'
+            : 'Memindai seluruh skema formulir aktif di database...');
+
+        if ($isDryRun) {
+            $dir = DynamicFormDummyMediaService::getDataPath();
+            $existing = glob($dir.DIRECTORY_SEPARATOR.'dummy_*.*') ?: [];
+            $this->line('[DRY-RUN] Direktori target: '.$dir.' ('.count($existing).' berkas dummy eksisting).');
+
+            return Command::SUCCESS;
+        }
+
+        if ($isForce) {
             $dir = DynamicFormDummyMediaService::getDataPath();
             $existing = glob($dir.DIRECTORY_SEPARATOR.'dummy_*.*');
             foreach ($existing as $f) {

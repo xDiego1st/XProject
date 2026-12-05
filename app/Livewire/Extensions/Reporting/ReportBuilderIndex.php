@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Platform\Contracts\ReportSourceRegistry;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +20,7 @@ class ReportBuilderIndex extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public string $search = '';
 
@@ -109,7 +111,7 @@ class ReportBuilderIndex extends Component
         ]);
 
         $this->showCreateModal = false;
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Laporan Tersimpan', text: 'Definisi laporan baru berhasil disimpan dan siap dieksekusi.');
+        $this->alertMessageSuccess('Laporan Tersimpan', 'Definisi laporan baru berhasil disimpan dan siap dieksekusi.');
     }
 
     public function runReport(int $id): void
@@ -121,7 +123,7 @@ class ReportBuilderIndex extends Component
         }
 
         $executed = app(ReportBuilderService::class)->execute($report, $user);
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Ekspor Selesai', text: "Laporan '{$executed->name}' selesai ({$executed->last_row_count} baris) dan siap diunduh.");
+        $this->alertMessageSuccess('Ekspor Selesai', "Laporan '{$executed->name}' selesai ({$executed->last_row_count} baris) dan siap diunduh.");
     }
 
     public function deleteReport(int $id): void
@@ -132,7 +134,7 @@ class ReportBuilderIndex extends Component
         }
 
         $report->delete();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Terhapus', text: 'Laporan tersimpan telah dihapus.');
+        $this->alertMessageSuccess('Terhapus', 'Laporan tersimpan telah dihapus.');
     }
 
     public function search()

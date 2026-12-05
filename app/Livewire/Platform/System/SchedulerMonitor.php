@@ -93,7 +93,7 @@ class SchedulerMonitor extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'col' => 'col-md-6',
             ],

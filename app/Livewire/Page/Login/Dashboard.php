@@ -9,12 +9,14 @@ use App\Platform\Contracts\DashboardWidgetContract;
 use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\DashboardService;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
 class Dashboard extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     public string $period = '7_days';
 
@@ -81,10 +83,7 @@ class Dashboard extends Component
             'charts' => $analytics['charts'] ?? [],
         ]);
 
-        $this->dispatch('alert', [
-            'type' => 'success',
-            'message' => 'Data dan visualisasi dashboard berhasil disegarkan!',
-        ]);
+        $this->alertMessageSuccess('Berhasil', 'Data dan visualisasi dashboard berhasil disegarkan!');
     }
 
     public function render()

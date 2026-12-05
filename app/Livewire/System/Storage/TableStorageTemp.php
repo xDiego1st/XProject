@@ -56,7 +56,7 @@ class TableStorageTemp extends Component
             [
                 'key' => 'filterSize',
                 'label' => 'Rentang Ukuran File',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'sizeOptions',
                 'placeholder' => 'Semua Ukuran',
                 'col' => 'col-md-4 col-sm-12',

@@ -113,11 +113,7 @@ class StorageService
                     continue;
                 }
 
-                $iterator = new \RecursiveIteratorIterator(
-                    new \RecursiveDirectoryIterator($rootDir, \FilesystemIterator::SKIP_DOTS),
-                    \RecursiveIteratorIterator::LEAVES_ONLY,
-                    \RecursiveIteratorIterator::CATCH_GET_CHILD
-                );
+                $iterator = $this->createRecursiveFileIterator($rootDir);
 
                 foreach ($iterator as $fileInfo) {
                     try {
@@ -431,16 +427,7 @@ class StorageService
                     }
                 }
 
-                $remainingCount = count(array_filter(
-                    $summary['orphaned_files'],
-                    fn (array $item): bool => ($item['status'] ?? '') === 'detected'
-                ));
-                $summary['orphaned_count'] = $remainingCount;
-
-                $latest->update([
-                    'orphaned_files_count' => $remainingCount,
-                    'scan_summary' => $summary,
-                ]);
+                $this->syncLatestScanOrphanedSummary($latest, $summary);
             }
         }
 
@@ -487,16 +474,7 @@ class StorageService
             }
 
             $this->saveStoredWhitelistPatterns($patterns, $userId);
-            $remainingCount = count(array_filter(
-                $summary['orphaned_files'],
-                fn (array $item): bool => ($item['status'] ?? '') === 'detected'
-            ));
-            $summary['orphaned_count'] = $remainingCount;
-
-            $latest->update([
-                'orphaned_files_count' => $remainingCount,
-                'scan_summary' => $summary,
-            ]);
+            $this->syncLatestScanOrphanedSummary($latest, $summary);
         }
 
         return $count;
@@ -531,16 +509,7 @@ class StorageService
                     $count++;
                 }
 
-                $remainingCount = count(array_filter(
-                    $summary['orphaned_files'],
-                    fn (array $item): bool => ($item['status'] ?? '') === 'detected'
-                ));
-                $summary['orphaned_count'] = $remainingCount;
-
-                $latest->update([
-                    'orphaned_files_count' => $remainingCount,
-                    'scan_summary' => $summary,
-                ]);
+                $this->syncLatestScanOrphanedSummary($latest, $summary);
             }
         }
 
@@ -674,11 +643,7 @@ class StorageService
             }
 
             $sizeMap = [];
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($publicPath, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::LEAVES_ONLY,
-                \RecursiveIteratorIterator::CATCH_GET_CHILD
-            );
+            $iterator = $this->createRecursiveFileIterator($publicPath);
 
             $minSize = (int) $this->getRetentionRule('deduplication_min_size', 51200);
             foreach ($iterator as $fileInfo) {
@@ -960,11 +925,7 @@ class StorageService
                 }
 
                 try {
-                    $iterator = new \RecursiveIteratorIterator(
-                        new \RecursiveDirectoryIterator($scanPath, \FilesystemIterator::SKIP_DOTS),
-                        \RecursiveIteratorIterator::LEAVES_ONLY,
-                        \RecursiveIteratorIterator::CATCH_GET_CHILD
-                    );
+                    $iterator = $this->createRecursiveFileIterator($scanPath);
 
                     foreach ($iterator as $file) {
                         try {
@@ -1017,22 +978,14 @@ class StorageService
 
     public function deleteFileByHash(string $hash, string $category): bool
     {
-        $files = match ($category) {
-            'log', 'logs' => $this->getLogFiles(),
-            'temp' => $this->getTempFiles(),
-            'large' => $this->getLargeFiles(),
-            default => [],
-        };
-
-        foreach ($files as $file) {
-            if ($file['id'] === $hash && File::exists($file['path'])) {
-                $deleted = File::delete($file['path']);
-                if ($deleted) {
-                    $this->invalidateStorageCaches();
-                }
-
-                return $deleted;
+        $path = $this->getFilePathByHash($hash, $category);
+        if ($path !== null && File::exists($path)) {
+            $deleted = File::delete($path);
+            if ($deleted) {
+                $this->invalidateStorageCaches();
             }
+
+            return $deleted;
         }
 
         return false;
@@ -1225,7 +1178,8 @@ class StorageService
                         }
                     }
                 }
-            } catch (Throwable) {
+            } catch (Throwable $e) {
+                Log::warning("StorageService::scanUnusedTemplateAssets database scan error on [{$table}]: ".$e->getMessage());
             }
         }
 
@@ -1513,11 +1467,7 @@ class StorageService
 
         $size = 0;
         try {
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::LEAVES_ONLY,
-                \RecursiveIteratorIterator::CATCH_GET_CHILD
-            );
+            $iterator = $this->createRecursiveFileIterator($directory);
             foreach ($iterator as $file) {
                 try {
                     if ($file->isFile()) {
@@ -1527,10 +1477,37 @@ class StorageService
                     continue;
                 }
             }
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning("StorageService::getDirectorySize failed for [{$directory}]: ".$e->getMessage());
         }
 
         return $size;
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     */
+    private function syncLatestScanOrphanedSummary(StorageScanHistory $latest, array $summary): void
+    {
+        $remainingCount = count(array_filter(
+            (array) ($summary['orphaned_files'] ?? []),
+            static fn (array $item): bool => ($item['status'] ?? '') === 'detected'
+        ));
+        $summary['orphaned_count'] = $remainingCount;
+
+        $latest->update([
+            'orphaned_files_count' => $remainingCount,
+            'scan_summary' => $summary,
+        ]);
+    }
+
+    private function createRecursiveFileIterator(string $directory): \RecursiveIteratorIterator
+    {
+        return new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY,
+            \RecursiveIteratorIterator::CATCH_GET_CHILD
+        );
     }
 
     /**

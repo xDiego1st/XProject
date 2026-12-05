@@ -188,12 +188,13 @@ class DashboardService
         $scopes = $this->resolveUserScopes($user);
 
         $permSignature = md5((string) json_encode($scopes));
-        $cacheKey = "dashboard_analytics_u{$user->id}_{$period}_{$permSignature}";
+        $locale = app()->getLocale();
+        $cacheKey = "dashboard_analytics_u{$user->id}_{$period}_{$permSignature}_{$locale}";
 
         if ($forceRefresh) {
             Cache::forget($cacheKey);
             if ($scopes['super_admin']) {
-                Cache::forget("superadmin_dashboard_analytics_{$period}");
+                Cache::forget("superadmin_dashboard_analytics_{$period}_{$locale}");
             }
         }
 
@@ -245,7 +246,8 @@ class DashboardService
     public function getSuperAdminAnalytics(string $period = '7_days', bool $forceRefresh = false): array
     {
         $period = $this->normalizePeriod($period);
-        $cacheKey = "superadmin_dashboard_analytics_{$period}";
+        $locale = app()->getLocale();
+        $cacheKey = "superadmin_dashboard_analytics_{$period}_{$locale}";
 
         if ($forceRefresh) {
             Cache::forget($cacheKey);
@@ -292,8 +294,8 @@ class DashboardService
             $banners[] = [
                 'route' => 'admin.iam.access.index',
                 'params' => [],
-                'title' => 'IAM Center & Keamanan Akses',
-                'description' => 'Pusat Pengelolaan Peran, Izin, Matriks RBAC & Pengaturan TTD',
+                'title' => ui_trans('IAM Center & Keamanan Akses'),
+                'description' => ui_trans('Pusat Pengelolaan Peran, Izin, Matriks RBAC & Pengaturan TTD'),
                 'icon' => 'ni-shield-check',
                 'theme' => 'dash-promo-banner--indigo',
             ];
@@ -303,8 +305,8 @@ class DashboardService
             $banners[] = [
                 'route' => 'admin.system.whatsapp-templates.index',
                 'params' => [],
-                'title' => 'Format Pesan & Penomoran Dokumen',
-                'description' => 'Konfigurasi Template WhatsApp & Tata Naskah Format Surat',
+                'title' => ui_trans('Format Pesan & Penomoran Dokumen'),
+                'description' => ui_trans('Konfigurasi Template WhatsApp & Tata Naskah Format Surat'),
                 'icon' => 'ni-setting',
                 'theme' => 'dash-promo-banner--teal',
             ];
@@ -315,8 +317,8 @@ class DashboardService
                 $banners[] = [
                     'route' => 'admin.profile.show',
                     'params' => [],
-                    'title' => 'Profil & Keamanan Akun',
-                    'description' => 'Kelola Informasi Profil, Kata Sandi & Autentikasi 2FA Anda',
+                    'title' => ui_trans('Profil & Keamanan Akun'),
+                    'description' => ui_trans('Kelola Informasi Profil, Kata Sandi & Autentikasi 2FA Anda'),
                     'icon' => 'ni-user-check',
                     'theme' => 'dash-promo-banner--indigo',
                 ];
@@ -326,8 +328,8 @@ class DashboardService
                 $banners[] = [
                     'route' => 'admin.notifications.index',
                     'params' => [],
-                    'title' => 'Pusat Notifikasi Saya',
-                    'description' => 'Pantau Pengumuman, Pesan & Pemberitahuan untuk Akun Anda',
+                    'title' => ui_trans('Pusat Notifikasi Saya'),
+                    'description' => ui_trans('Pantau Pengumuman, Pesan & Pemberitahuan untuk Akun Anda'),
                     'icon' => 'ni-bell',
                     'theme' => 'dash-promo-banner--teal',
                 ];
@@ -338,56 +340,56 @@ class DashboardService
             [
                 'route' => 'admin.system.overview',
                 'params' => [],
-                'label' => 'Overview Sistem',
+                'label' => ui_trans('Overview Sistem'),
                 'icon' => 'ni-setting',
                 'variant' => 'outline-primary',
             ],
             [
                 'route' => 'admin.users.index',
                 'params' => ['role' => 'all'],
-                'label' => 'Manajemen Pengguna',
+                'label' => ui_trans('Manajemen Pengguna'),
                 'icon' => 'ni-users',
                 'variant' => 'outline-neutral',
             ],
             [
                 'route' => 'admin.forms.services.index',
                 'params' => [],
-                'label' => 'Katalog Layanan & SOP',
+                'label' => ui_trans('Katalog Layanan & SOP'),
                 'icon' => 'ni-grid-plus-fill',
                 'variant' => 'outline-info',
             ],
             [
                 'route' => 'admin.system.security.index',
                 'params' => [],
-                'label' => 'Pusat Keamanan',
+                'label' => ui_trans('Pusat Keamanan'),
                 'icon' => 'ni-shield-check',
                 'variant' => 'outline-secondary',
             ],
             [
                 'route' => 'admin.forms.index',
                 'params' => [],
-                'label' => 'Dynamic Forms',
+                'label' => ui_trans('Dynamic Forms'),
                 'icon' => 'ni-file-text',
                 'variant' => 'outline-info',
             ],
             [
                 'route' => 'admin.notifications.index',
                 'params' => [],
-                'label' => 'Notifikasi Saya',
+                'label' => ui_trans('Notifikasi Saya'),
                 'icon' => 'ni-bell',
                 'variant' => 'outline-primary',
             ],
             [
                 'route' => 'admin.account.my-activity',
                 'params' => [],
-                'label' => 'Aktivitas Saya',
+                'label' => ui_trans('Aktivitas Saya'),
                 'icon' => 'ni-history',
                 'variant' => 'outline-secondary',
             ],
             [
                 'route' => 'admin.profile.show',
                 'params' => [],
-                'label' => 'Profil Saya',
+                'label' => ui_trans('Profil Saya'),
                 'icon' => 'ni-user-circle',
                 'variant' => 'outline-neutral',
             ],
@@ -808,53 +810,15 @@ class DashboardService
         array $userDailyMap = [],
         array $auditDailyMap = []
     ): array {
-        $period = CarbonPeriod::create($startDate, '1 day', $endDate);
-        $chartDateLabels = [];
-        foreach ($period as $dt) {
-            $chartDateLabels[] = $dt->translatedFormat('d M');
-        }
+        $chartDateLabels = $this->buildChartDateLabels($startDate, $endDate);
 
         $charts = [];
 
         // Grafik 1 & 5: Visitor Analytics (ONLY when visitor.view or SUPER-ADMIN)
         if ($scopes['visitors']) {
-            $chart1 = $visitorData['trend'] ?? $visitorData['chart'] ?? null;
-            if ($chart1 && ! empty($chart1['categories']) && ! empty($chart1['series'])) {
-                $chart1Categories = $chart1['categories'];
-                $chart1Series = $chart1['series'];
-            } else {
-                $chart1Categories = $chartDateLabels;
-                $chart1Series = [
-                    ['name' => 'Kunjungan Halaman', 'data' => array_fill(0, count($chartDateLabels), 0)],
-                    ['name' => 'Pengunjung Unik', 'data' => array_fill(0, count($chartDateLabels), 0)],
-                ];
-            }
-
-            $allHits = $chart1Series[0]['data'] ?? [0];
-            $maxHits = ! empty($allHits) ? max($allHits) : 0;
-            $maxIdx = array_search($maxHits, $allHits, true);
-            $peakDate = $chart1Categories[$maxIdx] ?? 'Kemarin';
-
-            $charts['visitorTrend'] = [
-                'categories' => $chart1Categories,
-                'series' => $chart1Series,
-                'peak_date' => $peakDate,
-                'peak_count' => $maxHits,
-            ];
-
-            $devices = $visitorData['devices'] ?? null;
-            if ($devices && ! empty($devices['labels']) && ! empty($devices['series'])) {
-                $deviceLabels = $devices['labels'];
-                $deviceSeries = $devices['series'];
-            } else {
-                $deviceLabels = ['Desktop', 'Mobile'];
-                $deviceSeries = [0, 0];
-            }
-
-            $charts['devicePlatforms'] = [
-                'labels' => $deviceLabels,
-                'series' => $deviceSeries,
-            ];
+            $visitorCharts = $this->buildVisitorChartPayloads($visitorData, $chartDateLabels);
+            $charts['visitorTrend'] = $visitorCharts['visitorTrend'];
+            $charts['devicePlatforms'] = $visitorCharts['devicePlatforms'];
         }
 
         // Grafik 2: User & Audit Velocity (reuses pre-aggregated GROUP BY maps, zero loop queries)
@@ -863,22 +827,7 @@ class DashboardService
 
             if ($scopes['audit_logs']) {
                 $c2Outflow = $this->buildDailySeriesFromMap($auditDailyMap, $startDate, $endDate);
-                $c2Rate = [];
-
-                foreach ($c2Inflow as $idx => $inflow) {
-                    $outflow = $c2Outflow[$idx] ?? 0;
-                    $rate = $inflow > 0 ? round(($outflow / $inflow) * 100) : ($outflow > 0 ? 100 : 0);
-                    $c2Rate[] = min($rate, 100);
-                }
-
-                $charts['serviceVelocity'] = [
-                    'categories' => $chartDateLabels,
-                    'series' => [
-                        ['name' => 'Pengguna Baru', 'type' => 'column', 'data' => $c2Inflow],
-                        ['name' => 'Aktivitas Audit', 'type' => 'column', 'data' => $c2Outflow],
-                        ['name' => 'Aktivitas (%)', 'type' => 'line', 'data' => $c2Rate],
-                    ],
-                ];
+                $charts['serviceVelocity'] = $this->buildUserAuditVelocityChart($chartDateLabels, $c2Inflow, $c2Outflow);
             } else {
                 $charts['serviceVelocity'] = [
                     'categories' => $chartDateLabels,
@@ -889,36 +838,7 @@ class DashboardService
             }
 
             // Grafik 3: Komposisi Role Pengguna (ONLY when users.view or SUPER-ADMIN)
-            $roleCounts = Role::withCount('users')->get();
-            $scLabels = [];
-            $scSeries = [];
-            $scTotal = 0;
-
-            foreach ($roleCounts as $role) {
-                $scLabels[] = $role->name;
-                $scSeries[] = (int) $role->users_count;
-                $scTotal += (int) $role->users_count;
-            }
-
-            if ($scSeries === []) {
-                $scLabels = ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'];
-                $scSeries = [0, 0, 0, 0];
-                $topCategory = 'USER';
-            } else {
-                $maxVal = max($scSeries);
-                $maxIdx = array_search($maxVal, $scSeries, true);
-                $topName = $scLabels[$maxIdx];
-                $topPct = $scTotal > 0 ? round(($maxVal / $scTotal) * 100) : 0;
-                $topCategory = "{$topName} ({$topPct}%)";
-            }
-
-            $charts['serviceCategories'] = [
-                'labels' => $scLabels,
-                'series' => $scSeries,
-                'colors' => ['#0284c7', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
-                'total' => $scTotal,
-                'top_category' => $topCategory,
-            ];
+            $charts['serviceCategories'] = $this->buildRoleCompositionChart([0, 0, 0, 0], 'USER');
         }
 
         // Grafik 4: Jam Sibuk Aktivitas Sistem (ONLY when audit.logs.view or SUPER-ADMIN)
@@ -935,36 +855,12 @@ class DashboardService
 
         // Grafik 7: Distribusi Aktivitas per Modul (ONLY when users.view AND audit.logs.view)
         if ($scopes['users'] && $scopes['audit_logs']) {
-            $moduleLabels = ['Pengguna', 'Peran IAM', 'Form Dinamis', 'Katalog Layanan', 'Template Notifikasi', 'Audit Sistem'];
-            $charts['districtRankings'] = [
-                'categories' => $moduleLabels,
-                'series' => [
-                    ['name' => 'Jumlah Data', 'data' => [
-                        User::count(),
-                        Role::count(),
-                        $this->tableExists('forms') ? DB::table('forms')->count() : 0,
-                        $this->tableExists('service_catalogs') ? DB::table('service_catalogs')->count() : 0,
-                        $this->tableExists('notification_templates') ? DB::table('notification_templates')->count() : 0,
-                        $this->countAuditLogs(),
-                    ]],
-                ],
-            ];
+            $charts['districtRankings'] = $this->buildModuleDistributionChart('Jumlah Data');
         }
 
         // Grafik 8: Radar Kinerja & SLA Sistem (ONLY when system.overview.view / SUPER-ADMIN)
         if ($scopes['system_health']) {
-            $charts['slaRadar'] = [
-                'categories' => [
-                    'Database Latency (< 50ms)',
-                    'Cache Hit Ratio (> 90%)',
-                    'Queue Success Rate (> 98%)',
-                    'Security & WAF Shield',
-                    'Response Time (< 200ms)',
-                ],
-                'series' => [
-                    ['name' => 'Capaian Standar Sistem (%)', 'data' => [98, 95, 99, 100, 96]],
-                ],
-            ];
+            $charts['slaRadar'] = $this->buildSlaRadarChart();
         }
 
         return $charts;
@@ -1083,13 +979,48 @@ class DashboardService
      */
     protected function calculateCharts(Carbon $startDate, Carbon $endDate, int $daysCount, array $visitorData): array
     {
+        $chartDateLabels = $this->buildChartDateLabels($startDate, $endDate);
+        $visitorCharts = $this->buildVisitorChartPayloads($visitorData, $chartDateLabels);
+
+        // Grafik 2: User Activity Velocity via single GROUP BY SQL queries
+        $userDailyMap = $this->getDailyUserRegistrationCounts($startDate, $endDate);
+        $auditDailyMap = $this->getDailyAuditCounts($startDate, $endDate);
+        $c2Inflow = $this->buildDailySeriesFromMap($userDailyMap, $startDate, $endDate);
+        $c2Outflow = $this->buildDailySeriesFromMap($auditDailyMap, $startDate, $endDate);
+
+        return [
+            'visitorTrend' => $visitorCharts['visitorTrend'],
+            'serviceVelocity' => $this->buildUserAuditVelocityChart($chartDateLabels, $c2Inflow, $c2Outflow),
+            'serviceCategories' => $this->buildRoleCompositionChart([1, 1, 0, 0], 'SUPER-ADMIN'),
+            'systemActivity' => $this->calculateHourlyActivityChart($startDate, $endDate),
+            'devicePlatforms' => $visitorCharts['devicePlatforms'],
+            'revenueStream' => $this->getMonthlyNotificationStats(6, null),
+            'districtRankings' => $this->buildModuleDistributionChart('Jumlah Aksi'),
+            'slaRadar' => $this->buildSlaRadarChart(),
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function buildChartDateLabels(Carbon $startDate, Carbon $endDate): array
+    {
         $period = CarbonPeriod::create($startDate, '1 day', $endDate);
-        $chartDateLabels = [];
+        $labels = [];
         foreach ($period as $dt) {
-            $chartDateLabels[] = $dt->translatedFormat('d M');
+            $labels[] = $dt->translatedFormat('d M');
         }
 
-        // Grafik 1: Tren Pengunjung
+        return $labels;
+    }
+
+    /**
+     * @param  array<string, mixed>  $visitorData
+     * @param  array<int, string>  $chartDateLabels
+     * @return array{visitorTrend: array<string, mixed>, devicePlatforms: array<string, mixed>}
+     */
+    protected function buildVisitorChartPayloads(array $visitorData, array $chartDateLabels): array
+    {
         $chart1 = $visitorData['trend'] ?? $visitorData['chart'] ?? null;
         if ($chart1 && ! empty($chart1['categories']) && ! empty($chart1['series'])) {
             $chart1Categories = $chart1['categories'];
@@ -1107,21 +1038,60 @@ class DashboardService
         $maxIdx = array_search($maxHits, $allHits, true);
         $peakDate = $chart1Categories[$maxIdx] ?? 'Kemarin';
 
-        // Grafik 2: User Activity Velocity via single GROUP BY SQL queries
-        $userDailyMap = $this->getDailyUserRegistrationCounts($startDate, $endDate);
-        $auditDailyMap = $this->getDailyAuditCounts($startDate, $endDate);
-
-        $c2Inflow = $this->buildDailySeriesFromMap($userDailyMap, $startDate, $endDate);
-        $c2Outflow = $this->buildDailySeriesFromMap($auditDailyMap, $startDate, $endDate);
-        $c2Rate = [];
-
-        foreach ($c2Inflow as $idx => $inflow) {
-            $outflow = $c2Outflow[$idx] ?? 0;
-            $rate = $inflow > 0 ? round(($outflow / $inflow) * 100) : ($outflow > 0 ? 100 : 0);
-            $c2Rate[] = min($rate, 100);
+        $devices = $visitorData['devices'] ?? null;
+        if ($devices && ! empty($devices['labels']) && ! empty($devices['series'])) {
+            $deviceLabels = $devices['labels'];
+            $deviceSeries = $devices['series'];
+        } else {
+            $deviceLabels = ['Desktop', 'Mobile'];
+            $deviceSeries = [0, 0];
         }
 
-        // Grafik 3: Komposisi Role Pengguna (Donut)
+        return [
+            'visitorTrend' => [
+                'categories' => $chart1Categories,
+                'series' => $chart1Series,
+                'peak_date' => $peakDate,
+                'peak_count' => $maxHits,
+            ],
+            'devicePlatforms' => [
+                'labels' => $deviceLabels,
+                'series' => $deviceSeries,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $chartDateLabels
+     * @param  array<int, int>  $inflow
+     * @param  array<int, int>  $outflow
+     * @return array<string, mixed>
+     */
+    protected function buildUserAuditVelocityChart(array $chartDateLabels, array $inflow, array $outflow): array
+    {
+        $rates = [];
+        foreach ($inflow as $idx => $inVal) {
+            $outVal = $outflow[$idx] ?? 0;
+            $rate = $inVal > 0 ? round(($outVal / $inVal) * 100) : ($outVal > 0 ? 100 : 0);
+            $rates[] = min($rate, 100);
+        }
+
+        return [
+            'categories' => $chartDateLabels,
+            'series' => [
+                ['name' => 'Pengguna Baru', 'type' => 'column', 'data' => $inflow],
+                ['name' => 'Aktivitas Audit', 'type' => 'column', 'data' => $outflow],
+                ['name' => 'Aktivitas (%)', 'type' => 'line', 'data' => $rates],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, int>  $emptyFallbackSeries
+     * @return array<string, mixed>
+     */
+    protected function buildRoleCompositionChart(array $emptyFallbackSeries, string $emptyFallbackTopCategory): array
+    {
         $roleCounts = Role::withCount('users')->get();
         $scLabels = [];
         $scSeries = [];
@@ -1133,10 +1103,10 @@ class DashboardService
             $scTotal += (int) $role->users_count;
         }
 
-        if (empty($scSeries)) {
+        if ($scSeries === []) {
             $scLabels = ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'];
-            $scSeries = [1, 1, 0, 0];
-            $topCategory = 'SUPER-ADMIN';
+            $scSeries = $emptyFallbackSeries;
+            $topCategory = $emptyFallbackTopCategory;
         } else {
             $maxVal = max($scSeries);
             $maxIdx = array_search($maxVal, $scSeries, true);
@@ -1145,84 +1115,50 @@ class DashboardService
             $topCategory = "{$topName} ({$topPct}%)";
         }
 
-        $serviceCategories = [
+        return [
             'labels' => $scLabels,
             'series' => $scSeries,
             'colors' => ['#0284c7', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1'],
             'total' => $scTotal,
             'top_category' => $topCategory,
         ];
+    }
 
-        // Grafik 4: Jam Sibuk Aktivitas Sistem
-        $systemActivity = $this->calculateHourlyActivityChart($startDate, $endDate);
-
-        // Grafik 5: Perangkat & Platform Pengunjung
-        $devices = $visitorData['devices'] ?? null;
-        if ($devices && ! empty($devices['labels']) && ! empty($devices['series'])) {
-            $deviceLabels = $devices['labels'];
-            $deviceSeries = $devices['series'];
-        } else {
-            $deviceLabels = ['Desktop', 'Mobile'];
-            $deviceSeries = [0, 0];
-        }
-
-        // Grafik 6: Arus Notifikasi Terkirim (Bulanan) via GROUP BY
-        $revenueStream = $this->getMonthlyNotificationStats(6, null);
-
-        // Grafik 7: Aktivitas Berdasarkan Modul Sistem
-        $moduleLabels = ['Pengguna', 'Peran IAM', 'Form Dinamis', 'Katalog Layanan', 'Template Notifikasi', 'Audit Sistem'];
-        $moduleSeries = [
-            ['name' => 'Jumlah Aksi', 'data' => [
-                User::count(),
-                Role::count(),
-                $this->tableExists('forms') ? DB::table('forms')->count() : 0,
-                $this->tableExists('service_catalogs') ? DB::table('service_catalogs')->count() : 0,
-                $this->tableExists('notification_templates') ? DB::table('notification_templates')->count() : 0,
-                $this->countAuditLogs(),
-            ]],
-        ];
-
-        // Grafik 8: Radar Kinerja & SLA Sistem
-        $slaCategories = [
-            'Database Latency (< 50ms)',
-            'Cache Hit Ratio (> 90%)',
-            'Queue Success Rate (> 98%)',
-            'Security & WAF Shield',
-            'Response Time (< 200ms)',
-        ];
-        $slaSeries = [
-            ['name' => 'Capaian Standar Sistem (%)', 'data' => [98, 95, 99, 100, 96]],
-        ];
-
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildModuleDistributionChart(string $seriesName): array
+    {
         return [
-            'visitorTrend' => [
-                'categories' => $chart1Categories,
-                'series' => $chart1Series,
-                'peak_date' => $peakDate,
-                'peak_count' => $maxHits,
+            'categories' => ['Pengguna', 'Peran IAM', 'Form Dinamis', 'Katalog Layanan', 'Template Notifikasi', 'Audit Sistem'],
+            'series' => [
+                ['name' => $seriesName, 'data' => [
+                    User::count(),
+                    Role::count(),
+                    $this->tableExists('forms') ? DB::table('forms')->count() : 0,
+                    $this->tableExists('service_catalogs') ? DB::table('service_catalogs')->count() : 0,
+                    $this->tableExists('notification_templates') ? DB::table('notification_templates')->count() : 0,
+                    $this->countAuditLogs(),
+                ]],
             ],
-            'serviceVelocity' => [
-                'categories' => $chartDateLabels,
-                'series' => [
-                    ['name' => 'Pengguna Baru', 'type' => 'column', 'data' => $c2Inflow],
-                    ['name' => 'Aktivitas Audit', 'type' => 'column', 'data' => $c2Outflow],
-                    ['name' => 'Aktivitas (%)', 'type' => 'line', 'data' => $c2Rate],
-                ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildSlaRadarChart(): array
+    {
+        return [
+            'categories' => [
+                'Database Latency (< 50ms)',
+                'Cache Hit Ratio (> 90%)',
+                'Queue Success Rate (> 98%)',
+                'Security & WAF Shield',
+                'Response Time (< 200ms)',
             ],
-            'serviceCategories' => $serviceCategories,
-            'systemActivity' => $systemActivity,
-            'devicePlatforms' => [
-                'labels' => $deviceLabels,
-                'series' => $deviceSeries,
-            ],
-            'revenueStream' => $revenueStream,
-            'districtRankings' => [
-                'categories' => $moduleLabels,
-                'series' => $moduleSeries,
-            ],
-            'slaRadar' => [
-                'categories' => $slaCategories,
-                'series' => $slaSeries,
+            'series' => [
+                ['name' => 'Capaian Standar Sistem (%)', 'data' => [98, 95, 99, 100, 96]],
             ],
         ];
     }
@@ -1244,13 +1180,7 @@ class DashboardService
             ->groupByRaw('DATE(created_at)')
             ->get();
 
-        $map = [];
-        foreach ($rows as $row) {
-            $key = substr((string) $row->agg_date, 0, 10);
-            $map[$key] = (int) $row->total;
-        }
-
-        return $map;
+        return $this->mapDailyAggregateRows($rows);
     }
 
     /**
@@ -1272,15 +1202,7 @@ class DashboardService
             $query->where('actor_id', $actorId);
         }
 
-        $rows = $query->groupByRaw('DATE(occurred_at)')->get();
-
-        $map = [];
-        foreach ($rows as $row) {
-            $key = substr((string) $row->agg_date, 0, 10);
-            $map[$key] = (int) $row->total;
-        }
-
-        return $map;
+        return $this->mapDailyAggregateRows($query->groupByRaw('DATE(occurred_at)')->get());
     }
 
     /**
@@ -1302,8 +1224,15 @@ class DashboardService
             $query->visibleFor($scopedUser);
         }
 
-        $rows = $query->groupByRaw('DATE(created_at)')->get();
+        return $this->mapDailyAggregateRows($query->groupByRaw('DATE(created_at)')->get());
+    }
 
+    /**
+     * @param  iterable<int, object>  $rows
+     * @return array<string, int>
+     */
+    protected function mapDailyAggregateRows(iterable $rows): array
+    {
         $map = [];
         foreach ($rows as $row) {
             $key = substr((string) $row->agg_date, 0, 10);

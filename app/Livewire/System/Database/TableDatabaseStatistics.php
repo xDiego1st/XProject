@@ -95,14 +95,14 @@ class TableDatabaseStatistics extends Component
             [
                 'key' => 'filter_schema',
                 'label' => 'Schema',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'schemaOptions',
                 'col' => 'col-md-6',
             ],
             [
                 'key' => 'filter_needs_vacuum',
                 'label' => 'Needs Vacuum',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'needsVacuumOptions',
                 'col' => 'col-md-6',
             ],

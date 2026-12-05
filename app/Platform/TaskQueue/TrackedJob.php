@@ -33,7 +33,11 @@ abstract class TrackedJob implements ShouldQueue
     public function __construct(
         public string $token,
         public array $meta = []
-    ) {}
+    ) {
+        if (! isset($this->meta['locale']) && function_exists('app')) {
+            $this->meta['locale'] = app()->getLocale();
+        }
+    }
 
     /**
      * @return array<int, object>

@@ -8,17 +8,24 @@ use App\Extensions\DynamicForms\FieldTypes\CoreFieldCatalog;
 use App\Extensions\DynamicForms\Models\FormSubmission;
 use App\Extensions\DynamicForms\Models\FormSubmissionValue;
 use App\Extensions\DynamicForms\Models\FormVersion;
+use App\Extensions\Workflow\Models\WorkflowDefinition;
+use App\Extensions\Workflow\Services\WorkflowEngineService;
 use App\Models\DinamisForm\Form;
 use App\Models\User;
 use App\Platform\Security\EncryptedFieldService;
+use App\Services\StatusRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class FormSubmissionService
 {
+    private ?bool $workflowTablesReady = null;
+
     public function __construct(
         private readonly FormValidationCompiler $validationCompiler,
         private readonly EncryptedFieldService $encryptedFieldService,
@@ -47,7 +54,9 @@ class FormSubmissionService
                     'submitted_at' => null,
                 ])->save();
 
-                return $existing->fresh(['version']);
+                $existing->setRelation('version', $version);
+
+                return $existing;
             }
 
             return FormSubmission::query()->create([
@@ -92,7 +101,7 @@ class FormSubmissionService
             ? $this->encryptSensitiveValues($snapshot, $validated, $form)
             : $validated;
 
-        return DB::transaction(function () use ($form, $version, $actor, $draft, $storedAnswers, $validated, $snapshot): FormSubmission {
+        $submission = DB::transaction(function () use ($form, $version, $actor, $draft, $storedAnswers, $validated, $snapshot): FormSubmission {
             if ($draft !== null) {
                 $draft->forceFill([
                     'form_version_id' => $version->id,
@@ -115,10 +124,34 @@ class FormSubmissionService
                 ]);
             }
 
-            $this->syncIndexedValues($submission, $snapshot, $validated);
+            $insertedCount = $this->syncIndexedValuesInternal($submission, $snapshot, $validated, $draft !== null);
+            $submission->setRelation('version', $version);
+            $submission->setRelation('form', $form);
 
-            return $submission->fresh(['version', 'values']);
+            if ($insertedCount > 0) {
+                $submission->load('values');
+            } else {
+                $submission->setRelation('values', new EloquentCollection);
+            }
+
+            return $submission;
         });
+
+        // Automatically initialize SOP workflow state if this form has configured Service SOP statuses
+        if (! $submission->is_draft && class_exists(WorkflowEngineService::class) && app()->bound(WorkflowEngineService::class)) {
+            $statusRegistry = app(StatusRegistry::class);
+            if ($statusRegistry->hasFormStatuses((int) $form->id)) {
+                $engine = app(WorkflowEngineService::class);
+                if ($engine->isEnabled($actor) && $this->hasWorkflowTables($engine)) {
+                    $def = $this->ensureSyncedSopDefinition((int) $form->id, $actor, $engine, $statusRegistry);
+                    if ($def !== null) {
+                        $engine->initialize($submission, $def, $actor, 'Pengajuan baru diterima sesuai Alur SOP Layanan.');
+                    }
+                }
+            }
+        }
+
+        return $submission;
     }
 
     /**
@@ -154,23 +187,78 @@ class FormSubmissionService
         bool $encryptSensitive = true,
     ): FormSubmission {
         $version = $submission->version ?? FormVersion::query()->findOrFail($submission->form_version_id);
-        $validated = $this->validateAgainstHistoricalVersion($submission, $payload);
+        $submission->setRelation('version', $version);
+        $validated = $this->validationCompiler->compileAndValidate(
+            schemaSource: $version,
+            payload: $payload,
+            formId: (int) $submission->form_id,
+            ignoreSubmissionId: (int) $submission->id,
+        );
         $snapshot = is_array($version->schema_snapshot) ? $version->schema_snapshot : [];
-        $storedAnswers = $encryptSensitive
+        $storedAnswers = ($encryptSensitive && $this->hasSensitiveFields($snapshot))
             ? $this->encryptSensitiveValues($snapshot, $validated, $submission->form)
             : $validated;
 
-        return DB::transaction(function () use ($submission, $storedAnswers, $validated, $snapshot): FormSubmission {
+        $updated = DB::transaction(function () use ($submission, $version, $storedAnswers, $validated, $snapshot): FormSubmission {
             $submission->forceFill([
                 'is_draft' => false,
                 'answers' => $storedAnswers,
                 'submitted_at' => $submission->submitted_at ?? now(),
             ])->save();
 
-            $this->syncIndexedValues($submission, $snapshot, $validated);
+            $insertedCount = $this->syncIndexedValuesInternal($submission, $snapshot, $validated, true);
+            $submission->setRelation('version', $version);
 
-            return $submission->fresh(['version', 'values']);
+            if ($insertedCount > 0) {
+                $submission->load('values');
+            } else {
+                $submission->setRelation('values', new EloquentCollection);
+            }
+
+            return $submission;
         });
+
+        // When resubmitting from a revision-enabled SOP status, automatically return into active processing
+        if (class_exists(WorkflowEngineService::class) && app()->bound(WorkflowEngineService::class)) {
+            $engine = app(WorkflowEngineService::class);
+            $state = $updated->workflowState();
+            $currentStatus = $state?->currentStatus;
+
+            if ($state !== null && $currentStatus !== null && (bool) ($currentStatus->allow_revision ?? false)) {
+                $actor = auth()->user();
+                if (! $actor instanceof User && $updated->submitted_by !== null) {
+                    $actor = User::query()->find($updated->submitted_by);
+                }
+
+                if ($actor instanceof User && $engine->isEnabled($actor)) {
+                    $nextTransition = $currentStatus->outgoingTransitions()
+                        ->with('toStatus')
+                        ->where('is_rejection', false)
+                        ->get()
+                        ->sortBy(static fn ($t): array => [
+                            (bool) ($t->toStatus?->is_initial ?? false) ? 0 : 1,
+                            (int) ($t->toStatus?->sort_order ?? 999),
+                            (int) $t->sort_order,
+                        ])
+                        ->first();
+
+                    if ($nextTransition !== null) {
+                        try {
+                            $engine->transition(
+                                $updated,
+                                $nextTransition,
+                                $actor,
+                                'Berkas diperbaiki dan diajukan ulang oleh pemohon.'
+                            );
+                        } catch (\Throwable) {
+                            // Keep resubmitted payload persisted even if workflow guard declines
+                        }
+                    }
+                }
+            }
+        }
+
+        return $updated;
     }
 
     /**
@@ -209,7 +297,22 @@ class FormSubmissionService
      */
     public function syncIndexedValues(FormSubmission $submission, array $snapshot, array $answers): void
     {
-        FormSubmissionValue::query()->where('submission_id', $submission->id)->delete();
+        $this->syncIndexedValuesInternal($submission, $snapshot, $answers, true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @param  array<string, mixed>  $answers
+     */
+    private function syncIndexedValuesInternal(
+        FormSubmission $submission,
+        array $snapshot,
+        array $answers,
+        bool $deleteExisting,
+    ): int {
+        if ($deleteExisting) {
+            FormSubmissionValue::query()->where('submission_id', $submission->id)->delete();
+        }
 
         $sections = is_array($snapshot['sections'] ?? null) ? $snapshot['sections'] : [];
         $usesSectionNesting = $this->detectSectionNesting($sections, $answers);
@@ -243,6 +346,66 @@ class FormSubmissionService
         if ($rowsToInsert !== []) {
             FormSubmissionValue::query()->insert($rowsToInsert);
         }
+
+        return count($rowsToInsert);
+    }
+
+    private function hasWorkflowTables(WorkflowEngineService $engine): bool
+    {
+        if ($this->workflowTablesReady !== null) {
+            return $this->workflowTablesReady;
+        }
+
+        $this->workflowTablesReady = $engine->hasTables();
+
+        return $this->workflowTablesReady;
+    }
+
+    public function ensureSyncedSopDefinition(
+        int $formId,
+        ?User $actor = null,
+        ?WorkflowEngineService $engine = null,
+        ?StatusRegistry $statusRegistry = null,
+    ): ?WorkflowDefinition {
+        $engine ??= app(WorkflowEngineService::class);
+        $statusRegistry ??= app(StatusRegistry::class);
+
+        $defKey = 'sop_form_'.$formId;
+        $registryVersion = $statusRegistry->getVersion();
+        $syncCacheKey = "sop_def_synced_ver:{$formId}";
+
+        $existing = WorkflowDefinition::query()
+            ->where('key', $defKey)
+            ->where('is_active', true)
+            ->first();
+
+        if ($existing instanceof WorkflowDefinition && (int) Cache::get($syncCacheKey, 0) === $registryVersion) {
+            return $existing;
+        }
+
+        $synced = $engine->syncFormSopDefinition($formId, $actor);
+        if ($synced !== null) {
+            Cache::put($syncCacheKey, $registryVersion, 3600);
+        }
+
+        return $synced;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function hasSensitiveFields(array $snapshot): bool
+    {
+        $sensitiveKeys = [];
+        $sections = is_array($snapshot['sections'] ?? null) ? $snapshot['sections'] : [];
+        foreach ($sections as $section) {
+            $this->collectSensitiveKeys($section['fields'] ?? [], $sensitiveKeys);
+            if ($sensitiveKeys !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

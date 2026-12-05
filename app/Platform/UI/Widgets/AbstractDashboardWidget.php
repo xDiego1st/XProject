@@ -90,9 +90,6 @@ abstract class AbstractDashboardWidget implements DashboardWidgetContract
         if (self::tableExists('scheduled_task_logs')) {
             $selects[] = "(SELECT COUNT(*) FROM scheduled_task_logs WHERE status IN ('pending','running','queued')) as tasks_running";
         }
-        if (self::tableExists('iam_access_requests')) {
-            $selects[] = "(SELECT COUNT(*) FROM iam_access_requests WHERE deleted_at IS NULL AND status IN ('pending','submitted','under_review')) as pending_access_requests";
-        }
 
         $row = $selects !== []
             ? (DB::selectOne('SELECT '.implode(', ', $selects), $bindings) ?? (object) [])

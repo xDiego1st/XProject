@@ -18,7 +18,7 @@ class UserSearchProvider implements GlobalSearchProviderContract
 
     public function label(): string
     {
-        return 'Pengguna';
+        return __('navigation.command_palette.groups.users');
     }
 
     public function order(): int

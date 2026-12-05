@@ -11,6 +11,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
@@ -21,6 +22,7 @@ use Spatie\Permission\Models\Role;
 class IamSecuritySetting extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     // ==========================================
     // 1. AUTENTIKASI & MULTI-FAKTOR (2FA)
@@ -226,7 +228,7 @@ class IamSecuritySetting extends Component
             $this->strictSessionIp = true;
             $this->loginAlertNotification = true;
 
-            $this->dispatch('sweet-alert', icon: 'info', title: 'Preset Enterprise Diterapkan', text: 'Konfigurasi pengerasan maksimal (High-Security) telah dimuat. Klik Simpan untuk menerapkannya.');
+            $this->alertMessageInfo('Preset Enterprise Diterapkan', 'Konfigurasi pengerasan maksimal (High-Security) telah dimuat. Klik Simpan untuk menerapkannya.');
         } elseif ($preset === 'standard') {
             $this->require2fa = false;
             $this->minPasswordLength = 8;
@@ -243,7 +245,7 @@ class IamSecuritySetting extends Component
             $this->strictSessionIp = false;
             $this->loginAlertNotification = true;
 
-            $this->dispatch('sweet-alert', icon: 'info', title: 'Preset Standar Diterapkan', text: 'Konfigurasi seimbang dan ramah operasional telah dimuat. Klik Simpan untuk menerapkannya.');
+            $this->alertMessageInfo('Preset Standar Diterapkan', 'Konfigurasi seimbang dan ramah operasional telah dimuat. Klik Simpan untuk menerapkannya.');
         } elseif ($preset === 'flexible') {
             $this->require2fa = false;
             $this->minPasswordLength = 8;
@@ -260,7 +262,7 @@ class IamSecuritySetting extends Component
             $this->strictSessionIp = false;
             $this->loginAlertNotification = false;
 
-            $this->dispatch('sweet-alert', icon: 'info', title: 'Preset Fleksibel Diterapkan', text: 'Konfigurasi akses fleksibel dimuat. Klik Simpan untuk menerapkannya.');
+            $this->alertMessageInfo('Preset Fleksibel Diterapkan', 'Konfigurasi akses fleksibel dimuat. Klik Simpan untuk menerapkannya.');
         }
     }
 
@@ -496,11 +498,7 @@ class IamSecuritySetting extends Component
 
         $this->lastSavedAt = now()->isoFormat('D MMMM Y, HH:mm');
 
-        $this->dispatch('sweet-alert', [
-            'icon' => 'success',
-            'title' => 'Pengaturan Keamanan Disimpan!',
-            'text' => 'Seluruh parameter pengerasan dan kebijakan akses IAM berhasil diperbarui secara instan.',
-        ]);
+        $this->alertMessageSuccess('Pengaturan Keamanan Disimpan!', 'Seluruh parameter pengerasan dan kebijakan akses IAM berhasil diperbarui secara instan.');
     }
 
     /**
@@ -550,17 +548,9 @@ class IamSecuritySetting extends Component
                 description: 'Melakukan force-logout darurat untuk seluruh sesi pengguna aktif',
             );
 
-            $this->dispatch('sweet-alert', [
-                'icon' => 'success',
-                'title' => 'Sesi Berhasil Di-revoke!',
-                'text' => 'Seluruh sesi pengguna lain telah diputus paksa. Pengguna harus login ulang.',
-            ]);
+            $this->alertMessageSuccess('Sesi Berhasil Di-revoke!', 'Seluruh sesi pengguna lain telah diputus paksa. Pengguna harus login ulang.');
         } catch (\Throwable $e) {
-            $this->dispatch('sweet-alert', [
-                'icon' => 'error',
-                'title' => 'Gagal Memutus Sesi',
-                'text' => 'Terjadi kendala saat membersihkan tabel sesi: '.$e->getMessage(),
-            ]);
+            $this->alertMessageError('Gagal Memutus Sesi', 'Terjadi kendala saat membersihkan tabel sesi: '.$e->getMessage());
         }
     }
 

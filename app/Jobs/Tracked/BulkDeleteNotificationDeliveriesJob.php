@@ -14,6 +14,10 @@ use Throwable;
 
 class BulkDeleteNotificationDeliveriesJob extends TrackedJob
 {
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * @param  array<int, int|string>  $ids
      * @param  array{textSearch?: string, filter_channel?: string, filter_status?: string, excluded_ids?: array<int, int|string>}  $filterCriteria

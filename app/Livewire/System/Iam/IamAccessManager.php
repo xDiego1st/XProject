@@ -10,6 +10,7 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -17,6 +18,7 @@ use Livewire\Component;
 class IamAccessManager extends Component
 {
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Locked]
     public ?int $requestedRoleId = null;
@@ -174,8 +176,7 @@ class IamAccessManager extends Component
 
         // TTD Rule: Role USER cannot be granted signature permissions
         if ($role->name === 'USER' && str_starts_with($permName, 'signature.')) {
-            $this->dispatch('toastMagic', status: 'warning', title: 'Akses Ditolak', message: 'Sesuai kebijakan keamanan, role USER tidak diperbolehkan memiliki hak penandatanganan dokumen (TTD).');
-            $this->dispatch('sweet-alert', icon: 'warning', title: 'Akses Ditolak', text: 'Sesuai kebijakan keamanan, role USER tidak diperbolehkan memiliki hak penandatanganan dokumen (TTD).');
+            $this->alertMessageWarning('Akses Ditolak', 'Sesuai kebijakan keamanan, role USER tidak diperbolehkan memiliki hak penandatanganan dokumen (TTD).');
 
             return;
         }
@@ -240,8 +241,7 @@ class IamAccessManager extends Component
     {
         $this->selectedPermissions = $this->originalPermissions;
         $this->dispatch('permissions-saved', permissions: $this->selectedPermissions);
-        $this->dispatch('toastMagic', status: 'info', title: 'Dibatalkan', message: 'Perubahan izin telah dikembalikan ke kondisi awal.');
-        $this->dispatch('sweet-alert', icon: 'info', title: 'Dibatalkan', text: 'Perubahan izin telah dikembalikan ke kondisi awal.');
+        $this->alertMessageInfo('Dibatalkan', 'Perubahan izin telah dikembalikan ke kondisi awal.');
     }
 
     public function savePermissions(?array $permissions = null): void
@@ -253,15 +253,13 @@ class IamAccessManager extends Component
 
         $role = $this->selectedRole;
         if (! $role) {
-            $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: 'Role tidak ditemukan.');
-            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Role tidak ditemukan.');
+            $this->alertMessageError('Gagal', 'Role tidak ditemukan.');
 
             return;
         }
 
         if ($role->name === 'SUPER-ADMIN') {
-            $this->dispatch('toastMagic', status: 'warning', title: 'Protected System Role', message: 'Role SUPER-ADMIN memiliki seluruh hak akses secara otomatis (Bypass). Konfigurasi tidak dapat diubah.');
-            $this->dispatch('sweet-alert', icon: 'warning', title: 'Protected System Role', text: 'Role SUPER-ADMIN memiliki seluruh hak akses secara otomatis (Bypass). Konfigurasi tidak dapat diubah.');
+            $this->alertMessageWarning('Protected System Role', 'Role SUPER-ADMIN memiliki seluruh hak akses secara otomatis (Bypass). Konfigurasi tidak dapat diubah.');
 
             return;
         }
@@ -305,8 +303,7 @@ class IamAccessManager extends Component
         $this->originalPermissions = $this->selectedPermissions;
 
         $this->dispatch('permissions-saved', permissions: $this->selectedPermissions);
-        $this->dispatch('toastMagic', status: 'success', title: 'Berhasil Disimpan', message: "Pengaturan permission untuk role {$role->name} berhasil diperbarui.");
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil Disimpan', text: "Pengaturan permission untuk role {$role->name} berhasil diperbarui.");
+        $this->alertMessageSuccess('Berhasil Disimpan', "Pengaturan permission untuk role {$role->name} berhasil diperbarui.");
     }
 
     public function render()

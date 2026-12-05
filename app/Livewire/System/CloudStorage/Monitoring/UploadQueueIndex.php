@@ -57,7 +57,7 @@ class UploadQueueIndex extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-6',

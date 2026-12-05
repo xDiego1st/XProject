@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # scripts/create-project.sh
-# ProjectStarter v2.0 Automated Project Provisioning & Platform Initializer
+# ProjectStarter v2.1 Automated Project Provisioning & Platform Initializer
 # Compatible with Bash 3.2+ (macOS / Linux).
 # ==============================================================================
 
@@ -78,10 +78,12 @@ Options:
   --description, --desc      Brief description of the project
   --tagline <tagline>        Application tagline (APP_TAGLINE)
   --extensions <list>        Comma-separated extension keys, "all" (default), or "none"
-                             Available: dynamic_forms, service_catalog,
-                             import_export, campaigns, organization_scope,
-                             document_numbering, digital_signature, api_access_keys,
-                             visitor_analytics, short_urls
+                             Available (16 total — 14 default + 2 opt-in):
+                             dynamic_forms, service_catalog, import_export, campaigns,
+                             organization_scope, document_numbering, digital_signature,
+                             api_access_keys, visitor_analytics, short_urls, workflow,
+                             webhooks, document_generation, reporting,
+                             sso_oidc (opt-in), ai_assistant (opt-in)
   --owner <owner>            GitHub organization or username
   --repo <repo>              GitHub repository name (defaults to slug)
   --visibility <vis>         Repository visibility: private (default), public, or internal
@@ -240,7 +242,7 @@ done
 print_banner() {
     cat << "EOF"
 ╔══════════════════════════════════════════════════════════════════════╗
-║                PROJECTSTARTER v2.0 PROJECT GENERATOR                 ║
+║                PROJECTSTARTER v2.1 PROJECT GENERATOR                 ║
 ║                                                                      ║
 ║           Modular Laravel 13 Platform Core Provisioning              ║
 ╚══════════════════════════════════════════════════════════════════════╝
@@ -417,7 +419,7 @@ if ! validate_extensions "$EXTENSIONS"; then
 fi
 
 echo ""
-echo -e "${BOLD}Configuration Summary (ProjectStarter v2.0):${RESET}"
+echo -e "${BOLD}Configuration Summary (ProjectStarter v2.1):${RESET}"
 echo "--------------------------------------------------"
 echo "Project Name       : $PROJECT_NAME"
 echo "Project Slug       : $PROJECT_SLUG"
@@ -623,7 +625,7 @@ else
     ensure_git_config "$LOCAL_PATH" || {
         handle_failure "[8/10] Git Initialization" "Git user identity is missing."
     }
-    stage_and_commit_identity "$LOCAL_PATH" "chore: initialize project from ProjectStarter v2.0" || {
+    stage_and_commit_identity "$LOCAL_PATH" "chore: initialize project from ProjectStarter v2.1" || {
         handle_failure "[8/10] Git Initialization" "Failed to create initial commit in '$LOCAL_PATH'."
     }
     printf "      ✓ Initial commit created\n"

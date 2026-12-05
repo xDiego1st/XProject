@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Platform\TaskQueue;
 
+use Carbon\Carbon;
+use Illuminate\Support\Facades\App;
 use RuntimeException;
 
 class AbortIfTaskCancelled extends RuntimeException
@@ -69,11 +71,25 @@ class AbortIfTaskCancelled extends RuntimeException
             timeoutSeconds: $timeout
         );
 
+        $previousLocale = App::getLocale();
+        $jobLocale = is_array($job->meta ?? null) && is_string($job->meta['locale'] ?? null) && $job->meta['locale'] !== ''
+            ? $job->meta['locale']
+            : null;
+
+        if ($jobLocale !== null) {
+            App::setLocale($jobLocale);
+            Carbon::setLocale($jobLocale);
+        }
+
         try {
             $next($job);
         } catch (AbortIfTaskCancelled) {
             JobProgress::ensureCancelled($job->token);
         } finally {
+            if ($jobLocale !== null) {
+                App::setLocale($previousLocale);
+                Carbon::setLocale($previousLocale);
+            }
             JobProgress::clearWorkerProcess($job->token, $pid);
         }
     }

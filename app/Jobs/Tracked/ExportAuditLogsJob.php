@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Tracked;
 
 use App\Platform\Audit\SystemAuditLog;
+use App\Platform\TaskQueue\JobProgress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Storage;
 
 class ExportAuditLogsJob extends TrackedJob
 {
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * @param  array<string, mixed>  $filters
      * @param  array<string, mixed>  $meta
@@ -66,6 +71,9 @@ class ExportAuditLogsJob extends TrackedJob
             return;
         }
 
+        JobProgress::registerTempStoragePath($this->token, $absolutePath);
+        $completed = false;
+
         try {
             if ($ext === 'csv') {
                 fputcsv($handle, [
@@ -95,6 +103,8 @@ class ExportAuditLogsJob extends TrackedJob
             $tickEvery = max(1, (int) ($this->meta['tick_every'] ?? 50));
 
             $query->orderBy('id')->chunkById(250, function ($rows) use ($handle, $ext, &$processed, $tickEvery): void {
+                $this->checkCancelled();
+
                 foreach ($rows as $row) {
                     if ($ext === 'csv') {
                         fputcsv($handle, [
@@ -131,8 +141,12 @@ class ExportAuditLogsJob extends TrackedJob
                     }
                 }
             });
+            $completed = true;
         } finally {
             fclose($handle);
+            if (! $completed && is_file($absolutePath)) {
+                @unlink($absolutePath);
+            }
         }
 
         $this->progressDone($this->token, "DOWNLOAD:{$absolutePath}");

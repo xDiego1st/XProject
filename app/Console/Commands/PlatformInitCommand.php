@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 class PlatformInitCommand extends Command
 {
     /**
-     * Canonical list of the 10 configurable platform extensions (DEC-05, DEC-14, DEC-16).
+     * Canonical list of the 16 configurable platform extensions (14 default + 2 opt-in: DEC-05, DEC-12, DEC-13, DEC-14, DEC-16).
      *
      * @var array<int, string>
      */
@@ -43,7 +43,7 @@ class PlatformInitCommand extends Command
                             {--dry-run : Preview planned identity and extension settings without writing any files}
                             {--force : Apply changes non-interactively without confirmation prompts}';
 
-    protected $description = 'Initialize application identity, .env variables, and 10 extension toggles (DEC-16)';
+    protected $description = 'Initialize application identity, .env variables, and 16 extension toggles (DEC-16)';
 
     public function handle(): int
     {

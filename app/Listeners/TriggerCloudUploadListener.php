@@ -9,7 +9,9 @@ use App\Jobs\Tracked\UploadBackupToCloudJob;
 use App\Models\CloudStorageConnection;
 use App\Models\CloudStorageUpload;
 use App\Platform\System\Backup\Backup;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class TriggerCloudUploadListener
 {
@@ -34,29 +36,48 @@ class TriggerCloudUploadListener
             ->get();
 
         foreach ($connections as $connection) {
-            $credentials = is_array($connection->credentials_encrypted) ? $connection->credentials_encrypted : [];
-            $settings = $connection->upload_settings;
-            $autoUpload = $settings['upload_policy']['auto_upload']
-                ?? ($credentials['auto_upload'] ?? false);
+            try {
+                $credentials = is_array($connection->credentials_encrypted) ? $connection->credentials_encrypted : [];
+                $settings = $connection->upload_settings;
+                $autoUpload = $settings['upload_policy']['auto_upload']
+                    ?? ($credentials['auto_upload'] ?? false);
 
-            if (! (bool) $autoUpload) {
-                continue;
+                if (! (bool) $autoUpload) {
+                    continue;
+                }
+
+                $alreadyQueuedOrCompleted = CloudStorageUpload::query()
+                    ->where('connection_id', $connection->id)
+                    ->where('subject_type', Backup::class)
+                    ->where('subject_id', (string) $backup->id)
+                    ->whereIn('status', ['pending', 'uploading', 'completed'])
+                    ->exists();
+
+                if ($alreadyQueuedOrCompleted) {
+                    continue;
+                }
+
+                $remotePath = trim((string) ($connection->root_folder ?? 'backups'), '/').'/'.$backup->filename;
+
+                $upload = CloudStorageUpload::create([
+                    'connection_id' => $connection->id,
+                    'subject_type' => Backup::class,
+                    'subject_id' => (string) $backup->id,
+                    'local_path' => $backup->path,
+                    'remote_path' => $remotePath,
+                    'size_bytes' => (int) $backup->size_bytes,
+                    'sha256_checksum' => $backup->sha256_checksum,
+                    'status' => 'pending',
+                ]);
+
+                UploadBackupToCloudJob::dispatch($upload->id, $backup->id, $connection->id)->onQueue('backups');
+            } catch (Throwable $e) {
+                Log::warning('TriggerCloudUploadListener failed for connection.', [
+                    'backup_id' => $backup->id,
+                    'connection_id' => $connection->id,
+                    'error' => $e->getMessage(),
+                ]);
             }
-
-            $remotePath = trim((string) ($connection->root_folder ?? 'backups'), '/').'/'.$backup->filename;
-
-            $upload = CloudStorageUpload::create([
-                'connection_id' => $connection->id,
-                'subject_type' => Backup::class,
-                'subject_id' => (string) $backup->id,
-                'local_path' => $backup->path,
-                'remote_path' => $remotePath,
-                'size_bytes' => (int) $backup->size_bytes,
-                'sha256_checksum' => $backup->sha256_checksum,
-                'status' => 'pending',
-            ]);
-
-            UploadBackupToCloudJob::dispatch($upload->id, $backup->id, $connection->id)->onQueue('backups');
         }
     }
 }

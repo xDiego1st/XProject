@@ -10,7 +10,9 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 class ClearStorage extends Command
 {
-    protected $signature = 'storage:clear';
+    protected $signature = 'storage:clear
+                            {--force : Izinkan eksekusi di lingkungan production dan lewati konfirmasi interaktif}
+                            {--dry-run : Pratinjau file dan direktori yang akan dibersihkan tanpa mengubah storage}';
 
     protected $description = 'Bersihkan storage/app/public, pastikan direktori wajib & symlink public/storage, lalu clear cache.';
 
@@ -31,30 +33,56 @@ class ClearStorage extends Command
 
     public function handle(): int
     {
+        $isDryRun = (bool) $this->option('dry-run');
+        $isForce = (bool) $this->option('force');
         $storagePath = storage_path('app/public');
         $publicLinkPath = public_path('storage');
+
+        if (! $isDryRun && app()->isProduction() && ! $isForce) {
+            $this->error('Perintah storage:clear diblokir di lingkungan production tanpa flag --force (gunakan --dry-run untuk simulasi).');
+
+            return self::FAILURE;
+        }
+
+        if (! $isDryRun && ! $isForce && ! app()->runningUnitTests() && $this->input->isInteractive()) {
+            $confirmed = $this->confirm(
+                "PERINGATAN: Perintah ini akan menghapus seluruh berkas root dan direktori non-wajib di [{$storagePath}]. Lanjutkan?",
+                false
+            );
+
+            if (! $confirmed) {
+                $this->warn('Operasi storage:clear dibatalkan oleh operator.');
+
+                return self::INVALID;
+            }
+        }
 
         $deletedRootFilesCount = 0;
         $deletedDirs = [];
         $ensuredDirs = [];
 
-        $this->section('STORAGE CLEANER • Kaiser Edition');
+        $this->section($isDryRun ? 'STORAGE CLEANER [DRY-RUN] • Kaiser Edition' : 'STORAGE CLEANER • Kaiser Edition');
 
         // 1. HAPUS FILE / FOLDER TIDAK WAJIB
-        $this->comment("Menghapus konten lama di: {$storagePath}");
+        $this->comment($isDryRun ? "[DRY-RUN] Memindai konten di: {$storagePath}" : "Menghapus konten lama di: {$storagePath}");
 
         if (File::isDirectory($storagePath)) {
             $files = File::files($storagePath);
             $directories = File::directories($storagePath);
 
             $deletedRootFilesCount = count($files);
-            File::delete($files);
+            if (! $isDryRun) {
+                File::delete($files);
+            }
 
             foreach ($directories as $directory) {
                 $dirName = basename($directory);
 
                 if (! in_array($dirName, $this->requiredPublicDirs, true)) {
-                    if (File::deleteDirectory($directory)) {
+                    if ($isDryRun) {
+                        $this->line("• [DRY-RUN] Akan menghapus direktori tidak wajib: {$dirName}");
+                        $deletedDirs[] = $dirName;
+                    } elseif (File::deleteDirectory($directory)) {
                         $this->line("• Menghapus direktori tidak wajib: {$dirName}");
                         $deletedDirs[] = $dirName;
                     }
@@ -64,8 +92,12 @@ class ClearStorage extends Command
             sort($deletedDirs, SORT_NATURAL);
 
         } else {
-            $this->warn('Folder storage/app/public belum ada, membuat baru...');
-            File::makeDirectory($storagePath, 0775, true, true);
+            if ($isDryRun) {
+                $this->warn('[DRY-RUN] Folder storage/app/public belum ada dan akan dibuat baru.');
+            } else {
+                $this->warn('Folder storage/app/public belum ada, membuat baru...');
+                File::makeDirectory($storagePath, 0775, true, true);
+            }
         }
 
         // 2. PASTIKAN DIREKTORI WAJIB
@@ -75,14 +107,31 @@ class ClearStorage extends Command
             $dirPath = storage_path("app/public/{$subDir}");
 
             if (! File::isDirectory($dirPath)) {
-                $this->line("• Membuat direktori wajib: {$subDir}");
-                File::makeDirectory($dirPath, 0775, true, true);
+                if ($isDryRun) {
+                    $this->line("• [DRY-RUN] Akan membuat direktori wajib: {$subDir}");
+                } else {
+                    $this->line("• Membuat direktori wajib: {$subDir}");
+                    File::makeDirectory($dirPath, 0775, true, true);
+                }
             } else {
                 $this->line("• Direktori wajib sudah ada: {$subDir}");
             }
 
-            @chmod($dirPath, 0775);
+            if (! $isDryRun) {
+                @chmod($dirPath, 0775);
+            }
             $ensuredDirs[] = $subDir;
+        }
+
+        if ($isDryRun) {
+            $this->section('RINGKASAN [DRY-RUN]');
+            $this->info('✔ Dry-run selesai: tidak ada file, direktori, symlink, atau cache yang diubah.');
+            $this->line('');
+            $this->line('📌 File root yang akan dihapus: '.$deletedRootFilesCount);
+            $this->line('📌 Direktori tidak wajib yang akan dihapus: '.($deletedDirs ? implode(', ', $deletedDirs) : '-'));
+            $this->line('📌 Direktori wajib yang dipastikan: '.($ensuredDirs ? implode(', ', $ensuredDirs) : '-'));
+
+            return self::SUCCESS;
         }
 
         // 3. PERBAIKI SYMLINK

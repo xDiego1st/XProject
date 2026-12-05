@@ -422,7 +422,6 @@ trait WithFormDinamisAutoFill
         }
 
         $this->dispatch('select2:sync-values');
-        $this->dispatch('reinitSelect2');
         $this->dispatch('refreshDynamicSelectbox2');
         $this->dispatch('refreshMapPicker');
     }
@@ -442,7 +441,6 @@ trait WithFormDinamisAutoFill
     {
         $this->syncAllDependentSelects();
         $this->dispatch('select2:sync-values');
-        $this->dispatch('reinitSelect2');
         $this->dispatch('refreshDynamicSelectbox2');
         $this->dispatch('refreshMapPicker');
         $this->dispatch('toastMagic', status: 'success', title: 'Auto-Fill Local Dev', message: $successMessage);

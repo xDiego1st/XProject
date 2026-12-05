@@ -21,6 +21,10 @@ class AuthenticateAttemptGuard
 
     public const INVALID_CREDENTIALS_MESSAGE = self::GENERIC_FAILURE_MESSAGE;
 
+    protected static ?string $dummyTimingHash = null;
+
+    protected static ?int $dummyTimingRounds = null;
+
     public function __construct(
         protected AuthSessionInvalidator $sessionInvalidator
     ) {}
@@ -70,11 +74,9 @@ class AuthenticateAttemptGuard
     public function attemptWeb(string $identifier, string $password, ?string $ipAddress = null, ?Request $request = null): ?User
     {
         $user = $this->findUserByIdentifier($identifier);
-        if (! $user instanceof User) {
-            return null;
-        }
+        if (! $user instanceof User || ! $this->isAccountEligible($user)) {
+            $this->consumeDummyHashCheck($password);
 
-        if (! $this->isAccountEligible($user)) {
             return null;
         }
 
@@ -120,6 +122,8 @@ class AuthenticateAttemptGuard
         $user = $this->findUserByIdentifier($identifier);
 
         if (! $user instanceof User || ! $this->isAccountEligible($user)) {
+            $this->consumeDummyHashCheck($password);
+
             return [
                 'ok' => false,
                 'status' => 401,
@@ -211,5 +215,20 @@ class AuthenticateAttemptGuard
             Cache::forget("auth:failed_attempts:user:{$user->id}");
         } catch (\Throwable) {
         }
+    }
+
+    /**
+     * Execute a constant-cost Hash::check() when the user does not exist or is ineligible
+     * so login response timing cannot be used for account enumeration (SEC-L04).
+     */
+    protected function consumeDummyHashCheck(string $password): void
+    {
+        $rounds = (int) config('hashing.bcrypt.rounds', 12);
+        if (self::$dummyTimingHash === null || self::$dummyTimingRounds !== $rounds) {
+            self::$dummyTimingHash = Hash::make('xproject-timing-equalizer-dummy-secret');
+            self::$dummyTimingRounds = $rounds;
+        }
+
+        Hash::check($password, self::$dummyTimingHash);
     }
 }

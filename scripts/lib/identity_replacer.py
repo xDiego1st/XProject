@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 scripts/lib/identity_replacer.py
-Controlled application identity & extension configuration replacer for ProjectStarter v2.0.
+Controlled application identity & extension configuration replacer for ProjectStarter v2.1.
 Safely updates:
   - composer.json (package name & description)
   - package.json (package name)
@@ -231,7 +231,7 @@ def update_readme(
     extension_states: dict,
     dry_run: bool = False,
 ) -> bool:
-    """Generate clean README.md for the newly provisioned ProjectStarter v2.0 project."""
+    """Generate clean README.md for the newly provisioned ProjectStarter v2.1 project."""
     if not os.path.isfile(file_path):
         return False
 
@@ -248,7 +248,7 @@ def update_readme(
 
 ## Ringkasan Proyek
 
-**{app_name}** (`{slug}`) dibangun di atas fondasi modular **ProjectStarter v2.0** (Laravel 13, Livewire 4, Dual-Theme UI Kit, Unified IAM & Audit Ledger).
+**{app_name}** (`{slug}`) dibangun di atas fondasi modular **ProjectStarter v2.1** (Laravel 13, Livewire 4, Dual-Theme UI Kit, Unified IAM & Audit Ledger).
 
 - **Repository**: `{full_repo}`
 - **Stack**: PHP ^8.3 • Laravel 13 • Livewire 4 • Vite • PostgreSQL / MySQL / SQLite
@@ -293,7 +293,7 @@ Proyek ini menggunakan lisensi [MIT License](LICENSE).
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Application Identity & Extension Replacer for ProjectStarter v2.0"
+        description="Application Identity & Extension Replacer for ProjectStarter v2.1"
     )
     parser.add_argument("--project-dir", required=True, help="Target project root directory")
     parser.add_argument("--name", required=True, help="Application display name")
@@ -327,7 +327,7 @@ def main() -> None:
 
     tagline = args.tagline or args.description or args.name
 
-    print(f"Configuring ProjectStarter v2.0 identity in: {project_dir}")
+    print(f"Configuring ProjectStarter v2.1 identity in: {project_dir}")
     print(f"  Name       : {args.name}")
     print(f"  Slug       : {args.slug}")
     print(f"  Tagline    : {tagline}")

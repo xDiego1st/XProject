@@ -10,6 +10,7 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\ShortUrlService;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use App\Traits\WithTableFilter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,7 @@ class ShortUrlManager extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
     use WithTableFilter;
 
     public string $search = '';
@@ -69,7 +71,7 @@ class ShortUrlManager extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status Tautan',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'placeholder' => 'Semua Status',
                 'col' => 'col-md-4',
@@ -201,7 +203,7 @@ class ShortUrlManager extends Component
         }
 
         $this->closeFormModal();
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: $msg);
+        $this->alertMessageSuccess('Berhasil', $msg);
     }
 
     public function toggleExpiration(int $id): void
@@ -222,7 +224,7 @@ class ShortUrlManager extends Component
             module: 'short_urls',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Status Diperbarui', text: $wasExpired ? "Tautan /s/{$record->code} diaktifkan kembali." : "Tautan /s/{$record->code} dinonaktifkan.");
+        $this->alertMessageSuccess('Status Diperbarui', $wasExpired ? "Tautan /s/{$record->code} diaktifkan kembali." : "Tautan /s/{$record->code} dinonaktifkan.");
     }
 
     public function deleteShortUrl(int $id): void
@@ -243,7 +245,7 @@ class ShortUrlManager extends Component
             severity: 'warning',
         );
 
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Terhapus', text: "Short URL /s/{$code} telah dihapus.");
+        $this->alertMessageSuccess('Terhapus', "Short URL /s/{$code} telah dihapus.");
     }
 
     public function search()

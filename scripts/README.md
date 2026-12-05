@@ -1,6 +1,6 @@
-# ProjectStarter v2.0 Provisioning Scripts
+# ProjectStarter v2.1 Provisioning Scripts
 
-Direktori ini berisi skrip automasi provisioning proyek baru dari fondasi **ProjectStarter v2.0** (`XProject`) yang terintegrasi dengan `config/platform.php`, 10 ekstensi modular (`EXT_*_ENABLED`), serta perintah Artisan `php artisan platform:init`.
+Direktori ini berisi skrip automasi provisioning proyek baru dari fondasi **ProjectStarter v2.1** (`XProject`) yang terintegrasi dengan `config/platform.php`, **16 ekstensi modular** (`EXT_*_ENABLED`: 14 default-aktif + 2 opt-in `sso_oidc`, `ai_assistant`), serta perintah Artisan `php artisan platform:init`.
 
 ---
 
@@ -70,10 +70,11 @@ php artisan platform:init --dry-run --name="Acme Portal" --extensions=all
 
 ---
 
-## Daftar 10 Ekstensi Konfigurabel (`--extensions`)
+## Daftar 16 Ekstensi Konfigurabel (`--extensions`)
 
-Nilai yang diterima oleh `--extensions`: `all` (default), `none`, atau daftar dipisahkan koma dari kunci berikut:
+Nilai yang diterima oleh `--extensions`: `all` (mengaktifkan seluruh 16 kunci), `none`, atau daftar dipisahkan koma dari 16 kunci berikut (`14` default-aktif + `2` opt-in ketat):
 
+**Default-Aktif (14 Ekstensi):**
 - `dynamic_forms` (`EXT_DYNAMIC_FORMS_ENABLED`)
 - `service_catalog` (`EXT_SERVICE_CATALOG_ENABLED`)
 - `import_export` (`EXT_IMPORT_EXPORT_ENABLED`)
@@ -84,6 +85,14 @@ Nilai yang diterima oleh `--extensions`: `all` (default), `none`, atau daftar di
 - `api_access_keys` (`EXT_API_ACCESS_KEYS_ENABLED`)
 - `visitor_analytics` (`EXT_VISITOR_ANALYTICS_ENABLED`)
 - `short_urls` (`EXT_SHORT_URLS_ENABLED`)
+- `workflow` (`EXT_WORKFLOW_ENABLED`)
+- `webhooks` (`EXT_WEBHOOKS_ENABLED`)
+- `document_generation` (`EXT_DOCUMENT_GENERATION_ENABLED`)
+- `reporting` (`EXT_REPORTING_ENABLED`)
+
+**Opt-In Ketat (2 Ekstensi, `false` secara default):**
+- `sso_oidc` (`EXT_SSO_OIDC_ENABLED`)
+- `ai_assistant` (`EXT_AI_ASSISTANT_ENABLED`)
 
 ---
 

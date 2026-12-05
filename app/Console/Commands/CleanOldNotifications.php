@@ -14,7 +14,10 @@ class CleanOldNotifications extends Command
      *
      * @var string
      */
-    protected $signature = 'notifications:clean {--days=60 : Number of days to keep}';
+    protected $signature = 'notifications:clean
+                            {--days=60 : Number of days to keep (minimum 1)}
+                            {--dry-run : Preview number of notifications that would be deleted without deleting}
+                            {--force : Skip interactive confirmation prompt}';
 
     /**
      * The console command description.
@@ -28,8 +31,30 @@ class CleanOldNotifications extends Command
      */
     public function handle(): int
     {
-        $days = (int) $this->option('days');
+        $days = max(1, (int) $this->option('days'));
+        $isDryRun = (bool) $this->option('dry-run');
+        $isForce = (bool) $this->option('force');
         $cutoff = Carbon::now()->subDays($days);
+
+        if ($isDryRun) {
+            $readsCount = NotificationUserRead::where('read_at', '<', $cutoff)->count();
+            $notifsCount = Notification::where('created_at', '<', $cutoff)->count();
+            $this->warn("[DRY-RUN] Akan menghapus {$notifsCount} notifikasi dan {$readsCount} riwayat tanda baca sebelum {$cutoff->toDateString()} (>{$days} hari).");
+
+            return Command::SUCCESS;
+        }
+
+        if (! $isForce && ! app()->runningUnitTests() && $this->input->isInteractive()) {
+            $confirmed = $this->confirm(
+                "Hapus notifikasi dan riwayat baca yang lebih lama dari {$days} hari (sebelum {$cutoff->toDateString()})?",
+                false
+            );
+            if (! $confirmed) {
+                $this->warn('Pembersihan notifikasi dibatalkan oleh operator.');
+
+                return Command::INVALID;
+            }
+        }
 
         $this->info("Membersihkan notifikasi yang lebih lama dari {$days} hari (sebelum {$cutoff->toDateString()})...");
 

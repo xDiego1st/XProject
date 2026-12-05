@@ -7,7 +7,6 @@ use App\Models\ScheduledTaskLog;
 use App\Models\User;
 use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\Storage\Support\PathJail;
-use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use Generator;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +23,15 @@ use Throwable;
 class BulkLogicActionJob extends TrackedJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
+    /**
+     * @var array<string, bool>
+     */
+    protected array $tableColumnCache = [];
 
     /**
      * Map action per model, bisa dikustom sesuai kebutuhan.
@@ -85,6 +93,7 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
 
         if (! class_exists($this->modelClass)) {
             Log::error("❌ Model '{$this->modelClass}' tidak ditemukan, proses dibatalkan.");
+            $this->progressFail($this->token, "Model '{$this->modelClass}' tidak ditemukan.");
             $this->cleanupSpillFile($idsStoragePath);
 
             return;
@@ -103,7 +112,7 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
 
         if (! $hasCustomHook && ! $hasActionMap && ! $hasDefaultHandler) {
             Log::error("❌ Action '{$this->action}' tidak didukung untuk model '{$this->modelClass}'.");
-            $this->progressDone($this->token, 'Action tidak didukung untuk Data ini.');
+            $this->progressFail($this->token, "Action '{$this->action}' tidak didukung untuk model ini.");
             $this->cleanupSpillFile($idsStoragePath);
 
             return;
@@ -126,11 +135,7 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
 
         try {
             foreach ($this->streamIdChunks($idsStoragePath, 100) as $idChunk) {
-                if (AbortIfTaskCancelled::check($this->token)) {
-                    Log::warning("⏹️ Bulk action '{$this->action}' dibatalkan oleh pengguna.", ['token' => $this->token]);
-
-                    return;
-                }
+                $this->checkCancelled();
 
                 $chunkToFetch = [];
                 foreach ($idChunk as $id) {
@@ -159,11 +164,7 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
                     ->keyBy(static fn (Model $m): string => (string) $m->getKey());
 
                 foreach ($chunkToFetch as $id) {
-                    if (AbortIfTaskCancelled::check($this->token)) {
-                        Log::warning("⏹️ Bulk action '{$this->action}' dibatalkan oleh pengguna.", ['token' => $this->token]);
-
-                        return;
-                    }
+                    $this->checkCancelled();
 
                     $processed++;
                     try {
@@ -343,18 +344,28 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
     protected function handleSuspend(Model $model): void
     {
         $table = $model->getTable();
-        if (Schema::hasColumn($table, 'status_account')) {
+        if ($this->hasTableColumn($table, 'status_account')) {
             $model->setAttribute('status_account', 0);
             $model->save();
 
             if ($model instanceof User) {
                 app(AuthSessionInvalidator::class)->invalidateAllForUser($model);
             }
-        } elseif (Schema::hasColumn($table, 'is_active')) {
+        } elseif ($this->hasTableColumn($table, 'is_active')) {
             $model->setAttribute('is_active', false);
             $model->save();
         }
 
         Log::info("⏸️ ID #{$model->getKey()} berhasil disuspend.");
+    }
+
+    protected function hasTableColumn(string $table, string $column): bool
+    {
+        $key = "{$table}.{$column}";
+        if (! array_key_exists($key, $this->tableColumnCache)) {
+            $this->tableColumnCache[$key] = Schema::hasColumn($table, $column);
+        }
+
+        return $this->tableColumnCache[$key];
     }
 }

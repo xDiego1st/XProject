@@ -164,6 +164,7 @@ trait WithTableFilter
             $this->dispatch('reset-select2');
         }
 
+        $this->dispatch('reset-filter-select2');
         $this->resetPage();
     }
 

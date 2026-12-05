@@ -25,6 +25,10 @@ class BulkQueueMonitorActionJob extends TrackedJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    public int $tries = 1;
+
+    public int $timeout = 1800;
+
     /**
      * @var array<int, string>
      */

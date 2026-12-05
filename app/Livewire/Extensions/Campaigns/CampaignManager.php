@@ -142,7 +142,7 @@ class CampaignManager extends Component
             [
                 'key' => 'filter_status',
                 'label' => 'Status Kampanye',
-                'type' => 'select',
+                'type' => 'select2',
                 'options' => 'statusOptions',
                 'col' => 'col-md-6',
             ],

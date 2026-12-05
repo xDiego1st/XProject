@@ -198,7 +198,7 @@ class SmartNavigationSettings extends Component
         $this->editingAllowSameTab = (bool) ($rule['allow_same_tab'] ?? true);
 
         $this->editModalOpen = true;
-        $this->dispatch('reinitselect2');
+        $this->dispatch('select2:sync-values');
     }
 
     public function closeEdit(): void

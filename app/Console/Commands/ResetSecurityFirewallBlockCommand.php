@@ -151,6 +151,12 @@ class ResetSecurityFirewallBlockCommand extends Command
         }
 
         if (! $this->option('force')) {
+            if (! $this->input->isInteractive()) {
+                $this->components->error('Operasi firewall:reset --all di mode non-interaktif wajib menyertakan flag --force.');
+
+                return self::FAILURE;
+            }
+
             $confirmed = $this->confirm("Apakah Anda yakin ingin membuka blokir SEMUA ({$total}) alamat IP yang terdaftar?", false);
             if (! $confirmed) {
                 $this->components->warn('Operasi reset dibatalkan oleh pengguna.');

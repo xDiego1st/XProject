@@ -6,15 +6,15 @@ use App\Models\NotificationTemplate;
 use App\Models\WebSettings;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\WaNotificationService;
-use App\Traits\WithCustomTraits;
+use App\Traits\WithSweetAlert;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class WaTemplateIndex extends Component
 {
-    use WithCustomTraits;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     // Filter & Tab & View Mode ('list' or 'grid')
     public string $viewMode = 'list';
@@ -177,8 +177,7 @@ class WaTemplateIndex extends Component
         $template->save();
 
         $statusLabel = $template->is_active ? 'diaktifkan' : 'dinonaktifkan';
-        $this->alertMessage(
-            'success',
+        $this->alertMessageSuccess(
             'Status Berhasil Diubah',
             "Template {$template->name} berhasil {$statusLabel}."
         );
@@ -367,8 +366,7 @@ class WaTemplateIndex extends Component
         $template->save();
 
         $this->showEditModal = false;
-        $this->alertMessage(
-            'success',
+        $this->alertMessageSuccess(
             'Format Berhasil Disimpan',
             "Format template pesan '{$template->name}' berhasil disimpan."
         );
@@ -383,8 +381,7 @@ class WaTemplateIndex extends Component
         }
 
         if ((bool) ($template->is_system ?? false)) {
-            $this->alertMessage(
-                'warning',
+            $this->alertMessageWarning(
                 'Template Dilindungi',
                 "Template sistem '{$template->name}' tidak dapat dihapus."
             );
@@ -394,8 +391,7 @@ class WaTemplateIndex extends Component
 
         $name = $template->name;
         $template->delete();
-        $this->alertMessage(
-            'success',
+        $this->alertMessageSuccess(
             'Template Dihapus',
             "Template pesan '{$name}' berhasil dihapus."
         );
@@ -451,8 +447,7 @@ class WaTemplateIndex extends Component
 
         $this->closeTestModal();
 
-        $this->alertMessage(
-            'success',
+        $this->alertMessageSuccess(
             'Pesan Uji Coba Berhasil Terkirim',
             "Pesan simulasi telah berhasil dikirim ke nomor {$this->testTargetPhone}."
         );
@@ -482,8 +477,7 @@ class WaTemplateIndex extends Component
         WebSettings::set('wa.header', $this->settingHeader, 'string', 'whatsapp');
         WebSettings::set('wa.footer', $this->settingFooter, 'string', 'whatsapp');
 
-        $this->alertMessage(
-            'success',
+        $this->alertMessageSuccess(
             'Pengaturan Global Disimpan',
             'Konfigurasi header, footer, dan kontak resmi notifikasi WhatsApp berhasil diperbarui.'
         );

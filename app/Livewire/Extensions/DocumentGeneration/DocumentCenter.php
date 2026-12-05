@@ -11,6 +11,7 @@ use App\Models\LetterFormat;
 use App\Models\User;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithCustomPagination;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,7 @@ class DocumentCenter extends Component
 {
     use WithCustomPagination;
     use WithProgressiveDeferredLoad;
+    use WithSweetAlert;
 
     #[Url(as: 'tab')]
     public string $activeTab = 'documents';
@@ -147,7 +149,7 @@ class DocumentCenter extends Component
         }
 
         $this->showTemplateModal = false;
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: $msg);
+        $this->alertMessageSuccess('Berhasil', $msg);
     }
 
     public function openGenerateModal(?int $templateId = null): void
@@ -196,7 +198,7 @@ class DocumentCenter extends Component
 
         $this->showGenerateModal = false;
         $this->activeTab = 'documents';
-        $this->dispatch('sweet-alert', icon: 'success', title: 'Dokumen Diterbitkan', text: "Dokumen {$doc->document_number} tersimpan aman di vault privat.");
+        $this->alertMessageSuccess('Dokumen Diterbitkan', "Dokumen {$doc->document_number} tersimpan aman di vault privat.");
     }
 
     public function search()
