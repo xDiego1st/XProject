@@ -1,14 +1,13 @@
 # Security Documentation — Ringkasan Postur Keamanan xProject
 
-Direktori ini mendokumentasikan arsitektur pertahanan aktif, model ancaman STRIDE, daftar lengkap temuan audit keamanan berbasis kode sumber & manifest dependensi, serta rencana remediasi terurut prioritas untuk **xProject (`ProjectStarter v2.0`)**.
+Direktori ini mendokumentasikan arsitektur pertahanan aktif, model ancaman STRIDE, daftar lengkap temuan audit keamanan berbasis kode sumber & manifest dependensi, serta status penyelesaian untuk **xProject (`ProjectStarter v2.1`)**.
 
 ---
 
 ## Ringkasan Eksekutif Postur Keamanan
 
-**xProject** memiliki **rancangan kontrol keamanan inti yang sangat maju** (`EncryptedFieldService` AES-256-GCM + blind index, `UnifiedAuditLogger` HMAC-SHA-256, `MediaPolicy` fail-closed + `PathJail`, `UrlSafetyValidator` SSRF DNS check, `DatabaseQueryAstValidator` rollback EXPLAIN sandbox, `SchedulerAllowlistService` anti-RCE, `RasterImageUploadService` GD re-encoding, dan `SudoModeService`).
-
-Namun, audit penuh terhadap 580 file PHP, 270 Blade view, 38 konfigurasi, 213 route, dan lockfile dependensi menemukan **kesenjangan penegakan (*enforcement gap*) serius pada implementasi aktual**, terutama pada beberapa endpoint IAM/API, utilitas Livewire umum, konfigurasi disk, serta CSP produksi:
+> [!NOTE]
+> **Status Terverifikasi (Pasca Stage 1–5 & Campaign M5/M7/M8 — 5 Desember 2026):** Seluruh `12/12` temuan Critical, `16/16` High, `16/16` Medium, `7/7` Low, serta `SEC-I02` dan hardening SOP/FormBuilder IDOR & ReDoS (`ServiceStatusManager`, `FormBuilderEditor`) telah **diremediasi dan diuji**. `composer audit --locked` = **0 advisories**, `npm audit` = **0 vulnerabilities**, `csp:refactor --dry-run` = **0 violations**, dan `616 passed, 6 skipped, 0 failed`. Tabel di bawah merupakan rekapitulasi temuan baseline awal.
 
 | Severitas | Temuan Kode & Konfigurasi | Kerentanan Dependensi (`audit`) | Tindakan |
 | :--- | :---: | :---: | :--- |

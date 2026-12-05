@@ -7,12 +7,11 @@ namespace Tests\Feature\Stage3;
 use App\Extensions\Campaigns\CampaignService;
 use App\Extensions\ImportExport\Reconcilers\RoleLookupReconciler;
 use App\Extensions\OrganizationScope\Models\OrganizationUnit;
-use App\Livewire\Account\MyAccessRequests;
 use App\Livewire\Data\TableUserList;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
 use App\Livewire\Page\System\User\PageUserDetail;
+use App\Livewire\Partials\Sidebar;
 use App\Livewire\System\Iam\IamRoleList;
-use App\Models\Iam\IamAccessRequest;
 use App\Models\Iam\IamUserOverride;
 use App\Models\Permission;
 use App\Models\Role;
@@ -21,8 +20,10 @@ use App\Models\User;
 use App\Platform\Contracts\LookupReconciliationContract;
 use App\Platform\Iam\IamUserScope;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\Settings\SidebarService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -121,44 +122,27 @@ class Step1AdminUxAndContractsTest extends TestCase
             ->assertHasErrors(['newRoleLevel']);
     }
 
-    public function test_self_service_access_request_portal_and_override_expiry_command(): void
+    public function test_self_service_access_request_feature_is_removed_and_override_expiry_command_works(): void
     {
         $user = $this->createUserWithRole('USER');
         $perm = Permission::firstOrCreate(['name' => 'forms.view', 'guard_name' => 'web']);
 
-        // Regular user can submit time-bound permission request
-        Livewire::actingAs($user)
-            ->test(MyAccessRequests::class)
-            ->call('openCreateModal')
-            ->set('requestType', 'permission')
-            ->set('selectedTargets', [$perm->name])
-            ->set('requestedDuration', '7d')
-            ->set('priority', 'normal')
-            ->set('businessJustification', 'Membutuhkan akses formulir untuk rekap bulanan unit.')
-            ->call('submitRequest')
-            ->assertHasNoErrors();
+        // Self-service access request routes and sidebar entry must be completely removed
+        $this->assertFalse(Route::has('admin.account.access-requests'));
+        $this->assertFalse(Route::has('admin.iam.access-requests.index'));
+        $this->assertFalse(Route::has('admin.iam.access-requests.show'));
 
-        $req = IamAccessRequest::where('requester_id', $user->id)->latest('id')->first();
-        $this->assertNotNull($req);
-        $this->assertSame('submitted', $req->status);
-        $this->assertNotNull($req->requested_expires_at);
+        $this->actingAs($user)
+            ->get('/account/access-requests')
+            ->assertNotFound();
 
-        // User cannot self-request SUPER-ADMIN role
-        Livewire::actingAs($user)
-            ->test(MyAccessRequests::class)
-            ->call('openCreateModal')
-            ->set('requestType', 'role')
-            ->set('selectedRoleTarget', 'SUPER-ADMIN')
-            ->set('requestedDuration', '24h')
-            ->set('businessJustification', 'Attempting self privilege escalation should be rejected.')
-            ->call('submitRequest')
-            ->assertHasErrors(['selectedRoleTarget']);
+        $this->actingAs($user)
+            ->get('/system/iam/access-requests')
+            ->assertNotFound();
 
-        // User can cancel their own pending request
-        Livewire::actingAs($user)
-            ->test(MyAccessRequests::class)
-            ->call('cancelRequest', $req->id);
-        $this->assertSame('cancelled', $req->fresh()->status);
+        $sidebarJson = (string) json_encode(app(SidebarService::class)->build());
+        $this->assertStringNotContainsString('Pengajuan Akses Saya', $sidebarJson);
+        $this->assertStringNotContainsString('admin.account.access-requests', $sidebarJson);
 
         // Expired IAM override is automatically deactivated by artisan iam:expire-overrides
         $override = IamUserOverride::create([
@@ -172,6 +156,28 @@ class Step1AdminUxAndContractsTest extends TestCase
 
         $this->artisan('iam:expire-overrides')->assertSuccessful();
         $this->assertFalse((bool) $override->fresh()->is_active);
+    }
+
+    public function test_sidebar_renders_profile_and_notification_menus_without_duplicates(): void
+    {
+        $superAdmin = $this->createUserWithRole('SUPER-ADMIN');
+
+        $html = Livewire::actingAs($superAdmin)
+            ->test(Sidebar::class)
+            ->assertOk()
+            ->html();
+
+        $this->assertSame(
+            1,
+            substr_count($html, 'href="'.route('admin.profile.show').'"'),
+            'Profil Saya link must appear exactly once in the sidebar.'
+        );
+        $this->assertSame(
+            1,
+            substr_count($html, 'href="'.route('admin.notifications.index').'"'),
+            'Notifikasi link must appear exactly once in the sidebar.'
+        );
+        $this->assertStringNotContainsString('Akun & Sistem', $html);
     }
 
     public function test_short_url_manager_crud_ssrf_guard_and_policy(): void

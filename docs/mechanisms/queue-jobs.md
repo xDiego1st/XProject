@@ -1,14 +1,17 @@
 # Queue, Background Processing & Scheduler Task V.1.0 Mechanism
 
+> [!NOTE]
+> **Pembaruan Pasca Stage 1–5 & Campaign M4 (5 Desember 2026):** Seluruh bug operasional pada Bagian 5 (`ScanStorageOrphansJob::progressSet()`, `BackupDatabaseJob` queue `'backups'` + `failed()` + idempoten retry, `WithBulkAction` Gmail Exclusion Model + JSONL spill, `BulkLogicActionJob` `AbortIfTaskCancelled` & `$tableColumnCache`, `BulkFirewallActionJob` cursor + cancel handling, `JobProgress::getRetrySpec()` `allowed_classes`, `ExportAuditLogsJob`/`ExportUserJob` `registerTempStoragePath()`, dan jadwal `storage:purge-quarantine`/`visitors:prune`/`audit:ensure-partitions`) telah diselesaikan. Selain itu, M4 menambahkan guard `--dry-run`/`--force`/blok produksi pada command destruktif dan `->withoutOverlapping()->onOneServer()` di seluruh **14 jadwal** `routes/console.php`.
+
 ## 1. Tujuan & Ruang Lingkup
-Dokumen ini membedah arsitektur pemrosesan latar belakang **xProject** (**Scheduler Task V.1.0**), manajemen multi-antrean, mekanisme progress/pembatalan/pemulihan tugas macet, daftar seluruh **21 Job** dan **15 Artisan Command**, pengamanan *allowlist* scheduler, serta temuan bug operasional yang terverifikasi.
+Dokumen ini membedah arsitektur pemrosesan latar belakang **xProject** (**Scheduler Task V.1.0**), manajemen multi-antrean, mekanisme progress/pembatalan/pemulihan tugas macet, daftar **21 Job (`app/Jobs/`, 26 total termasuk Ekstensi/Livewire)**, **20 Artisan Command**, dan **14 Scheduled Task**, serta pengamanan *allowlist* scheduler.
 
 **Referensi Implementasi Utama:**
 - `app/Platform/TaskQueue/{TrackedJob,TracksProgress,WithJobProgress,JobProgress,AbortIfTaskCancelled,SchedulerTaskRecoveryService,AnomalyAlertService,QueueRegistryService,Listeners/SchedulerTaskQueueListener}.php`
 - `app/Platform/System/SchedulerAllowlistService.php`
 - `app/Http/Controllers/SchedulerTaskDownloadController.php`
 - `app/Livewire/Platform/TaskQueue/GlobalSchedulerTaskDock.php`, `app/Livewire/Platform/System/{QueueMonitor,SchedulerMonitor}.php`
-- `app/Jobs/**/*` (21 file), `app/Console/Commands/*` (15 file), `routes/console.php`, `config/{queue,job-registry}.php`
+- `app/Jobs/**/*` (21 file), `app/Console/Commands/*` (20 file), `routes/console.php`, `config/{queue,job-registry}.php`
 
 ---
 
@@ -43,21 +46,25 @@ stateDiagram-v2
 
 ---
 
-## 4. Ringkasan Inventaris 21 Jobs & 10 Scheduled Tasks
+## 4. Ringkasan Inventaris Jobs (`app/Jobs/` 21 File) & 14 Scheduled Tasks (`routes/console.php`)
 
-- **Tracked Jobs (`app/Jobs/Tracked/` — 13 job + 2 proxy, plus `app/Jobs/Storage/ScanStorageOrphansJob`, `app/Extensions/Campaigns/Jobs/ProcessNotificationCampaignJob`, `app/Livewire/Extensions/DynamicForms/Jobs/ExportFormSubmissionsJob`):** menangani bulk delete/action (`BulkBackupDeleteJob`, `BulkDeleteNotificationDeliveriesJob`, `BulkDeleteServiceCatalogJob`, `BulkFirewallActionJob`, `BulkLogicActionJob`, `BulkQueueMonitorActionJob`, `BulkStorageActionJob`, `BulkUnblockIpJob`), import (`PrepareImportStagingJob`, `ExecuteGenericImportJob`), export (`ExportAuditLogsJob`, `ExportUserJob`, `ExportFormSubmissionsJob`), cloud upload (`UploadBackupToCloudJob`), dan kampanye (`ProcessNotificationCampaignJob`).
-- **Plain `ShouldQueue` Jobs (5 job):** `CloudStorage/UploadBackupToCloudJob` (duplikat legacy), `System/BackupDatabaseJob`, `System/SendBroadcastNotificationJob`, `SendWhatsAppMessage` (legacy, bocor PII), `SendWhatsAppNotification`.
-- **10 Scheduled Tasks Aktif (`routes/console.php`):**
+- **Tracked Jobs (`app/Jobs/Tracked/` — 13 job, plus `app/Jobs/Storage/ScanStorageOrphansJob`, `app/Extensions/Campaigns/Jobs/ProcessNotificationCampaignJob`, `app/Extensions/Webhooks/Jobs/DeliverWebhookJob`, `app/Livewire/Extensions/DynamicForms/Jobs/ExportFormSubmissionsJob`):** menangani bulk delete/action (`BulkBackupDeleteJob`, `BulkDeleteNotificationDeliveriesJob`, `BulkDeleteServiceCatalogJob`, `BulkFirewallActionJob`, `BulkLogicActionJob`, `BulkQueueMonitorActionJob`, `BulkStorageActionJob`, `BulkUnblockIpJob`), import (`PrepareImportStagingJob`, `ExecuteGenericImportJob`), export (`ExportAuditLogsJob`, `ExportUserJob`, `ExportFormSubmissionsJob`), cloud upload (`UploadBackupToCloudJob`), webhook (`DeliverWebhookJob`), dan kampanye (`ProcessNotificationCampaignJob`).
+- **Plain `ShouldQueue` Jobs:** `System/BackupDatabaseJob` (queue `'backups'`, `tries=3`, `backoff=[60,180,300]`, idempotent retry + `failed()`), `System/SendBroadcastNotificationJob`, `SendWhatsAppMessage` (`tries=3`, `failed()` aktif), `SendWhatsAppNotification`, `Platform/Audit/RecordAuditEventJob`, `Platform/Notification/DispatchNotificationDeliveryJob`, `Extensions/VisitorAndShortUrl/Jobs/RecordVisitorVisitJob`.
+- **14 Scheduled Tasks Aktif (`routes/console.php`, seluruhnya dilindungi `withoutOverlapping()` & `onOneServer()` sejak M4):**
   1. `* * * * *` — `scheduler-tasks:reconcile`
-  2. `* * * * *` — `campaigns:dispatch` (bila `EXT_CAMPAIGNS_ENABLED=true`)
+  2. `* * * * *` — `campaigns:dispatch`
   3. `*/5 * * * *` — `db:monitor-snapshot`
-  4. `0 0 * * *` — `model:prune`
-  5. `0 0 * * *` — `sanctum:prune-expired --hours=24`
-  6. `0 0 * * *` — `telescope:prune --hours=48`
-  7. `0 0 * * *` — `audit:archive`
-  8. `0 2 * * *` — `backup:run`
-  9. `0 3 * * *` — `backup:clean`
-  10. `0 2 1 * *` — `notifications:clean --days=60`
+  4. `0 * * * *` — `iam:expire-overrides`
+  5. `0 0 * * *` — `model:prune --path='app/Models' --path='app/Platform' --path='app/Extensions'` (9 model `MassPrunable`)
+  6. `0 0 * * *` — `sanctum:prune-expired --hours=24`
+  7. `0 0 * * *` — `telescope:prune --hours=48`
+  8. `0 0 * * *` — `audit:archive`
+  9. `30 0 1 * *` — `audit:ensure-partitions --months-ahead=3`
+  10. `0 2 * * *` — `backup:run`
+  11. `0 3 * * *` — `backup:clean`
+  12. `30 3 * * *` — `visitors:prune`
+  13. `0 4 * * *` — `storage:purge-quarantine`
+  14. `0 2 1 * *` — `notifications:clean --days=60`
 
 ---
 

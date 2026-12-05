@@ -9,9 +9,9 @@ Dokumen ini memaparkan arsitektur antarmuka REST API **xProject** (`routes/api.p
 
 | Kategori | Jumlah Route | Middleware Utama | Kondisi Aktual (Pasca Stage 2) |
 | :--- | :---: | :--- | :--- |
-| **Application API (`routes/api.php`)** | **31** | `api` (`statefulApi`, `throttleApi('api')`, `InjectApiMeta`) + `auth:sanctum` / `check.token` / `feature:module.dynamic_forms` | **Implemented & Verified:** Endpoint legacy berbahaya (`/api/geocode/reverse`, `POST /api/notifications`, `GET /api/{slug}/notifikasi`) dihapus; seluruh endpoint tersisa memiliki otorisasi Policy, batas `per_page <= 100`, dan cakupan uji penuh (`Stage1RestApiHardeningTest` + `Stage2ApiEnvelopeAndEndpointsTest`). |
+| **Application API (`routes/api.php`)** | **32** (`31` endpoint + `1` fallback) | `api` (`statefulApi`, `throttleApi('api')`, `InjectApiMeta`) + `auth:sanctum` / `check.token` / `feature:module.dynamic_forms` | **Implemented & Verified:** Endpoint legacy berbahaya (`/api/geocode/reverse`, `POST /api/notifications`, `GET /api/{slug}/notifikasi`) dihapus; seluruh endpoint tersisa memiliki otorisasi Policy, batas `per_page <= 100`, dan cakupan uji penuh (`Stage1RestApiHardeningTest` + `Stage2ApiEnvelopeAndEndpointsTest`). |
 | **Vendor `xdiego1st/laravel-mapku`** | **0 (Removed)** | — | Paket dan 3 rute publik `/api/mapping/*` dihapus permanen pada Stage 1. |
-| **Vendor `xdiego1st/wa-integration` (`/waku/*`)** | **1 webhook (+ dashboard opt-in)** | `POST /api/waku/webhook`; dashboard dinonaktifkan default (`WAKU_DASHBOARD_ENABLED=false`) & terkunci `iam.permission:whatsapp.manage` | **Hardened (Stage 1).** |
+| **Vendor `xdiego1st/wa-integration` (`/waku/*`)** | **1 webhook (+ dashboard opt-in)** | `POST /waku/api/webhook` (`api`); dashboard dinonaktifkan default (`WAKU_DASHBOARD_ENABLED=false`) & terkunci `iam.permission:whatsapp.manage` | **Hardened (Stage 1).** |
 
 ---
 

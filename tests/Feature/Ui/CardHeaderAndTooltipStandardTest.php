@@ -148,7 +148,7 @@ class CardHeaderAndTooltipStandardTest extends TestCase
 
         $targets = [
             'executive-header' => [
-                'path' => resource_path('views/components/custom/table/executive-header.blade.php'),
+                'path' => resource_path('css/components/executive-header-actions.css'),
                 'light' => 'background: linear-gradient(135deg, #ffffff 0%, var(--eh-light-mid)',
                 'class' => '.exec-hero-card',
             ],
@@ -182,6 +182,10 @@ class CardHeaderAndTooltipStandardTest extends TestCase
                 );
             }
         }
+
+        $execHeaderBlade = file_get_contents(resource_path('views/components/custom/table/executive-header.blade.php'));
+        $this->assertIsString($execHeaderBlade);
+        $this->assertStringContainsString('exec-hero-card', $execHeaderBlade);
 
         $iamViews = [
             'iam-access-manager.blade.php',

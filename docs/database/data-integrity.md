@@ -1,7 +1,9 @@
 # Data Integrity & Database Design Quality Audit
 
 > [!NOTE]
-> **Pembaruan Pasca Stage 2 (`P1` — 5 Desember 2026):** Sebagian besar temuan prioritas tinggi pada dokumen ini telah **DISELESAIKAN**: migrasi `2026_12_05_000002` (backfill `permissions.group_id`) & `2026_12_05_000003` menambahkan **26 indeks FK/query** lintas tabel kritis (`service_catalogs`, `form_submission_values`, `form_sections`, `form_fields`, `form_submissions`, `notification_user_reads`, `import_files`, `import_staging_rows`, `scheduled_task_logs`, `short_urls`, `organization_units`, `backups`, `db_monitor_snapshots`, `storage_quarantined_files`), command `audit:ensure-partitions` dijadwalkan bulanan untuk mencegah PG partition rot, `MassPrunable` ditambahkan pada 5 tabel high-growth + `model:prune` memindai `app/Models`, `app/Platform`, `app/Extensions`, `MediaObserver` diregistrasi di `AppServiceProvider`, explicit `$fillable` menggantikan `$guarded = []`, `BackupFactory` diperbaiki, dan koneksi legacy `mbtiles` dihapus.
+> **Pembaruan Pasca Stage 2 & Campaign M2–M3 (5 Desember 2026):** Seluruh temuan prioritas tinggi pada dokumen ini telah **DISELESAIKAN**:
+> - **Indeks & Partisi (Stage 2 + M2):** `2026_12_05_000002` (backfill `permissions.group_id`), `2026_12_05_000003` (+26 indeks FK/query), dan `2026_12_05_000022` (**+13 indeks komposit hot-path** untuk `form_statuses`, `workflow_*`, `form_submissions`, `system_audit_logs`, `notifications`, `scheduled_task_logs` dengan `EXPLAIN QUERY PLAN` terverifikasi). `audit:ensure-partitions` dijadwalkan bulanan; `MassPrunable` aktif di **9 model** high-growth; `MediaObserver` terdaftar; explicit `$fillable` menggantikan `$guarded = []`; koneksi `mbtiles` dihapus; dan `iam_access_requests*` dipertahankan secara non-destruktif (*schema-deprecated*).
+> - **Pemisahan Seeder & Factory (M3):** `DatabaseSeeder` tidak lagi memanggil `queue:clear`/`storage:clear` dan kini mengorkestrasi **`SystemBootstrapSeeder`** (data referensi idempoten & non-overwriting untuk semua lingkungan termasuk produksi) serta **`DemoSeeder`** (data demo dev yang menolak lingkungan `production`). `WebSettingsSeeder` mengganti nomor contoh dengan dummy `6281234567890`, `UsersSeeder` tidak pernah menimpa password/profil pengguna eksisting, `FormSeeder` membersihkan 4 dead `action_buttons` sambil menjaga `slug = 'data-warga-pku'`, duplikat `FormAnswerFactory` di root dihapus, dan **16 Factory** (termasuk `FormStatusFactory`, `WorkflowDefinitionFactory`, `WorkflowStatusFactory`, `IpBlacklistFactory`, `WebSettingsFactory`) lolos uji `->create()`.
 
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini merangkum seluruh temuan integritas data, kualitas skema, kompatibilitas lintas-RDBMS, risiko N+1 pada lapisan model, serta risiko operasional seeder & factory yang diverifikasi pada **xProject** (seluruh temuan bersifat read-only — tidak ada perubahan database dilakukan).
@@ -54,13 +56,12 @@ Dokumen ini merangkum seluruh temuan integritas data, kualitas skema, kompatibil
 
 ---
 
-## 5. Risiko Seeder & Factory Terverifikasi (12 Seeder, 4 Factory)
+## 5. Status Seeder & Factory Pasca Pembaruan M3 (13 Seeder, 16 Factory)
 
-- **`DatabaseSeeder.php` [HIGH PROD HAZARD]:** Tanpa guard `app()->isProduction()`, saat `! runningUnitTests()` langsung mengeksekusi `queue:clear --force` dan `storage:clear` (menghapus direktori di `storage/app/public`!).
-- **`UsersSeeder.php` [CRITICAL SECURITY HAZARD]:** Menanamkan password hardcoded `'password'` untuk `superadmin`, `admin`, `user` tanpa environment guard dan `must_change_password = false`.
-- **`LetterFormatSeeder.php` [HIGH OPS HAZARD]:** `updateOrCreate` menyertakan `'current_sequence' => 0` — re-seeding mereset nomor surat ke 0!
-- **`FormSeeder.php`:** Masih menanamkan slug domain lama `data-warga-pku` dengan `url(...)` yang membekukan `APP_URL` ke JSON DB, memiliki **8 kunci PHP array duplikat `'input_desc'`**, dan mengabaikan trait `SeedsDinamisForm` yang justru tidak terpakai.
-- **Defisit Factory (~5% cakupan):** Hanya 3 model punya factory (`User`, `Backup`, `FormAnswer`) dari 60+ model domain; **`BackupFactory` rusak** (`Backup` tidak `use HasFactory`) dan **`UserFactory` mengimpor `App\Models\Team` yang tidak eksis**.
+*(Catatan historis audit awal sebelum M3 mencatat bahaya `DatabaseSeeder` memanggil `queue:clear`/`storage:clear`, `WebSettingsSeeder` menimpa nilai admin, duplikasi `FormAnswerFactory`, serta kurangnya factory. Seluruhnya telah diperbaiki dan diuji pada `SeederIsolationAndFactoriesTest`:)*
+- **`SystemBootstrapSeeder` (Aman untuk Produksi):** Menjalankan `RolesAndPermissionsSeeder`, `IamDefaultSeeder`, `WebSettingsSeeder` (`6281234567890`, non-overwriting upsert), `StorageRetentionRuleSeeder` (`firstOrCreate`), dan `NotificationTemplateSeeder` (`firstOrCreate`) secara idempoten tanpa menimpa pengaturan atau kata sandi eksisting.
+- **`DemoSeeder` (Guarded Non-Produksi):** Menjalankan `UsersSeeder` (pencarian `username`/`email` tanpa menimpa password), `FormSeeder` (slug `data-warga-pku` dipertahankan, 4 dead `action_buttons` dibersihkan), `DinamisFormStatusSeeder`, `ServiceCatalogSeeder`, dan `LetterFormatSeeder`; otomatis dilewati di `production` kecuali dipaksa eksplisit.
+- **16 Factory Valid Skema:** `UserFactory`, `BackupFactory`, `FormFactory`, `FormAnswerFactory` (kanonis `DinamisForm/`), `FormStatusFactory` (dengan kolom SOP `000020`/`000021`), `WorkflowDefinitionFactory`, `WorkflowStatusFactory` (dengan kolom SLA & SOP `000011`/`000012`), `OrganizationUnitFactory`, `LetterFormatFactory`, `NotificationFactory`, `SystemAnnouncementFactory`, `ServiceCatalogFactory`, `ShortUrlFactory`, `IpBlacklistFactory`, dan `WebSettingsFactory` (`Platform\Settings` + `Models`).
 
 ---
 

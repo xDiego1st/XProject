@@ -76,8 +76,7 @@ class IamCenterUiTest extends TestCase
             ->call('selectRole', $this->adminRole->id)
             ->call('togglePermission', $this->testPerm->name)
             ->call('savePermissions')
-            ->assertDispatched('sweet-alert')
-            ->assertDispatched('toastMagic');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertTrue($this->adminRole->hasPermissionTo($this->testPerm->name));
     }
@@ -89,7 +88,7 @@ class IamCenterUiTest extends TestCase
         Livewire::test(IamAccessManager::class)
             ->call('selectRole', $this->userRole->id)
             ->call('togglePermission', $this->signaturePerm->name)
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'warning');
 
         $this->assertFalse($this->userRole->hasPermissionTo($this->signaturePerm->name));
     }
@@ -107,8 +106,7 @@ class IamCenterUiTest extends TestCase
         // Test client-side batch array submission
         $test->call('savePermissions', [$this->testPerm->name])
             ->assertDispatched('permissions-saved')
-            ->assertDispatched('sweet-alert')
-            ->assertDispatched('toastMagic');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertTrue($this->adminRole->fresh()->hasPermissionTo($this->testPerm->name));
     }
@@ -145,7 +143,7 @@ class IamCenterUiTest extends TestCase
             ->call('openManageModal', $this->targetUser->id)
             ->set("denyReasons.{$this->testPerm->id}", 'Testing Deny Override UI')
             ->call('toggleDenyOverride', $this->testPerm->id)
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'success');
 
         // Verifikasi database dan engine
         $this->assertDatabaseHas('iam_user_overrides', [
@@ -160,7 +158,7 @@ class IamCenterUiTest extends TestCase
         Livewire::test(IamUserOverrideManager::class)
             ->call('openManageModal', $this->targetUser->id)
             ->call('toggleDenyOverride', $this->testPerm->id)
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertDatabaseMissing('iam_user_overrides', [
             'user_id' => $this->targetUser->id,
@@ -225,7 +223,7 @@ class IamCenterUiTest extends TestCase
             ->assertSee('test_feature_key_modern')
             ->assertSee('ON (Aktif)')
             ->call('toggleFlag', $flag->id)
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertFalse($flag->fresh()->is_enabled);
     }
@@ -255,7 +253,7 @@ class IamCenterUiTest extends TestCase
             ->set('targetIsEnabled', true)
             ->set('targetReason', 'Beta override for administrator')
             ->call('addTarget')
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertDatabaseHas('iam_feature_flag_targets', [
             'feature_flag_id' => $flag->id,

@@ -65,10 +65,10 @@ Setiap ekstensi wajib mengimplementasikan `app/Platform/Contracts/PlatformExtens
 | 5 | `StorageProviderContract.php` | `LocalStorageProvider`, `S3CompatibleProvider`, `GoogleDriveProvider` | `CloudStorageManager`, `StorageFilesystemBridge` | **Active** |
 | 6 | `NotificationChannelContract.php` | `InAppChannel`, `MailChannel`, `WhatsAppChannel`, `BroadcastChannel` | `NotificationOrchestrator` | **Active** |
 | 7 | `DatabaseInspectorDriverContract.php` | `PostgresInspectorDriver`, `MySqlInspectorDriver`, `SqliteInspectorDriver` | `DatabaseMonitorService::resolveDriver()` | **Active** |
-| 8 | `CustomFieldTypeContract.php` | `AbstractCoreFieldType` (21 field types di `DynamicForms`) | `CoreFieldCatalog`, `FormValidationCompiler`, `FormBuilder` | **Active** |
-| 9 | `CustomFieldTypeRegistry.php` | `CoreFieldCatalog::registerAll()` | `FormValidationCompiler`, `FormBuilder` | **Active** |
+| 8 | `CustomFieldTypeContract.php` | `AbstractCoreFieldType` (21 field types di `DynamicForms`) | `CoreFieldCatalog`, `FormValidationCompiler`, `FormBuilderEditor` (`FormBuilder`, `ServiceSchemaBuilder`) | **Active** |
+| 9 | `CustomFieldTypeRegistry.php` | `CoreFieldCatalog::registerAll()` | `FormValidationCompiler`, `FormBuilderEditor` (`FormBuilder`, `ServiceSchemaBuilder`) | **Active** |
 | 10 | `ImportAdapterContract.php` | `AbstractImportAdapter`, `UserImportAdapter` | `ImportAdapterRegistry`, `PrepareImportStagingJob`, `ExecuteGenericImportJob` | **Active** |
-| 11 | `WorkflowSubjectContract.php` | `FormSubmission` (`app/Extensions/DynamicForms/Models/FormSubmission.php`) | `WorkflowEngineService` & `WorkflowStudio` (`app/Extensions/Workflow/`) | **Active (Stage 4)** |
+| 11 | `WorkflowSubjectContract.php` | `FormSubmission` (`app/Extensions/DynamicForms/Models/FormSubmission.php`) | `WorkflowEngineService`, `ServiceStatusManager` (SOP builder), & `FormSubmissions` (transisi approval) | **Active (Stage 4 + SOP Consolidation)** |
 | 12 | `FileScannerContract.php` | `DefaultFileScanner` (`PlatformCoreServiceProvider`) | `FormHelper` & alur upload media aman | **Active (Stage 1)** |
 | 13 | `DashboardWidgetContract.php` | 4 Core Widgets (`UserStats`, `SecurityPosture`, `QueueHealth`, `AuditOverview`) + 2 Extension Widgets (`FormsActivity`, `VisitorTrend`) | `DashboardWidgetRegistry`, `Dashboard` | **Active (Stage 3)** |
 | 14 | `DashboardWidgetRegistry.php` | Singleton di `PlatformCoreServiceProvider` + ekstensi | `Dashboard::render()` | **Active (Stage 3)** |

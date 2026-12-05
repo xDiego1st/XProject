@@ -1,7 +1,13 @@
 # Testing Strategy & Coverage Inventory
 
+> [!NOTE]
+> **Pembaruan Status Pengujian Pasca Stage 1–5 & Campaign M9 (5 Desember 2026):** Seluruh blind spot kritis pada Bagian 4 di bawah telah ditutup dan dieksekusi aktif pada SQLite `:memory:` (`RefreshDatabase`/`DatabaseTransactions` + `UsesIsolatedStoragePath`, `0` mutasi password/DB PG):
+> - **Total Suite Terverifikasi (`php artisan test --do-not-record-test-run-history --compact`):** **`616 passed, 6 skipped, 0 failed` (`9,408` assertions)** lintas **`129` file test** (`7` file regresi baru M9 dengan `25` method uji mencakup M1–M8 + Repair Wave 1).
+> - **Cakupan Terpenuhi:** 100% endpoint REST API (`Stage1RestApiHardeningTest`, `Stage2ApiEnvelopeAndEndpointsTest`), 31/31 Eloquent Policies (`AllPoliciesCoverageTest`), SOP IDOR & ReDoS (`M5SopAndAuthHardeningTest`), Memoization & Bulk Authz (`M6MemoizationAndBulkAuthzTest`), `SystemBootstrapSeeder`/`DemoSeeder`/16 Factory (`SeederIsolationAndFactoriesTest`), CLI/Jobs/Scheduler (`CommandsJobsAndSchedulerHardeningTest`), Gate 6/M8 invariants (`M7M8UiUxAndCdnSriInvariantsTest`), serta Live Browser & Responsive QA (`320px–1440px`, Light & Dark Mode, ID/EN) via Chrome DevTools MCP.
+> *(Catatan: `6` test skipped adalah kondisi lingkungan/toggle fitur bawaan: `5` di `DeleteAccountTest`/`EmailVerificationTest` karena fitur Fortify nonaktif & `1` di `SecurityCenterTest` karena Redis session test tidak tersedia.)*
+
 ## 1. Tujuan & Ruang Lingkup
-Dokumen ini menginventarisasi seluruh **101 file pengujian (~507 test methods)**, konfigurasi isolasi `phpunit.xml`, 12 seeder, dan 4 factory di **xProject**, menilai keamanan isolasi test suite, serta memetakan area kritis yang belum memiliki pengujian (*coverage blind spots*).
+Dokumen ini menginventarisasi strategi pengujian, konfigurasi isolasi `phpunit.xml`, serta catatan baseline audit awal **101 file pengujian (~507 test methods)** sebelum ekspansi Stage 1–5 dan M9 (**129 file**, **616 passed**).
 
 > **Catatan Keterbatasan Read-Only Audit:** Sesuai Phase 0.1 & Phase 7.3, suite PHPUnit **tidak dieksekusi** selama audit ini karena inspeksi statis menemukan **7 file test yang menulis berkas sementara ke direktori `storage/` riil workspace** (termasuk symlink sementara ke `.env` di dalam `try/finally`). Seluruh temuan di bawah ini 100% terverifikasi melalui inspeksi statis penuh terhadap 101 file test.
 
@@ -36,9 +42,9 @@ Dokumen ini menginventarisasi seluruh **101 file pengujian (~507 test methods)**
 
 ---
 
-## 4. Critical Testing Blind Spots (Area Penting Tanpa Pengujian)
+## 4. Jejak Critical Testing Blind Spots Baseline (Telah Ditutup di Stage 1–5 & M9)
 
-Celah berikut secara langsung menjelaskan mengapa bug kritis pada audit ini lolos ke repositori:
+Seluruh blind spot di bawah merupakan temuan audit awal yang kini telah ditutup melalui test suite PHPUnit & Chrome DevTools QA (catatan: `IamAccessRequestDetail` telah sengaja dihapus dari aplikasi):
 1. **REST API Controllers (0% test untuk 6 controller):** `Api\UserController`, `Api\RoleController`, `Api\NotificationController`, `Api\GeocodeController`, `Api\DashboardController`, dan `Api\BaseController` **tidak memiliki satu pun test**.
 2. **Negative Authorization Tests pada IAM & Bulk Mutations:** Tidak ada test yang memastikan user dengan read-only `iam.view` ditolak (`403`) oleh `IamAccessManager::savePermissions`, `IamUserOverrideManager::toggleDenyOverride`, `IamPermissionList::saveCategory`, serta non-SUPER-ADMIN ditolak menaikkan role ke level 100 di `IamRoleDetail` / `IamAccessRequestDetail`.
 3. **11 dari 23 Policies Tanpa Unit Test Langsung:** `AuditTrailPolicy`, `FormSubmissionPolicy`, `HealthPolicy`, `MaintenancePolicy`, `MediaPolicy`, `NotificationCenterPolicy`, `PagePolicy`, `QueueMonitorPolicy`, `SchedulerMonitorPolicy`, `StoragePolicy`, `SystemSettingPolicy`.

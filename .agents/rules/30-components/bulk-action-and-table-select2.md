@@ -84,22 +84,24 @@ Every bulk action toolbar **MUST** adhere to this exact blueprint:
         <select id="selectBulkAction_{{ $this->getId() }}"
             class="form-select js-select2" data-search="off"
             data-placeholder="Pilih Aksi Massal..."
-            wire:model.live="bulkAction"
-            onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction', false);">
+            wire:model.live="bulkAction">
             <option value="">Pilih Aksi Massal...</option>
-            <option value="delete">🗑️ Hapus Data Terpilih</option>
+            <option value="delete">Hapus Data Terpilih</option>
         </select>
     </div>
 
-    <!-- Terapkan Button: Dynamic Alpine Object Syntax (NEVER static disabled class) -->
+    <!-- Terapkan Button: Mandatory SweetAlert2 Confirmation + Dynamic Alpine Object Syntax (NEVER static disabled class, ZERO inline onchange) -->
     <button type="button"
         class="btn btn-sm btn-primary rounded-3"
-        wire:click.prevent="bulkButton"
+        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses seluruh data yang dipilih?')"
         wire:loading.attr="disabled"
         wire:target="bulkButton"
         :disabled="!bulkActionVal || ({{ (empty($selected) && !$selectAllMatching) ? 'true' : 'false' }})"
         :class="{ 'disabled': !bulkActionVal || ({{ (empty($selected) && !$selectAllMatching) ? 'true' : 'false' }}) }">
-        <span>Terapkan</span>
+        <span wire:loading.remove wire:target="bulkButton">Terapkan</span>
+        <span wire:loading wire:target="bulkButton" style="display: none;">
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...
+        </span>
     </button>
 </div>
 ```
@@ -115,6 +117,7 @@ Every bulk action toolbar **MUST** adhere to this exact blueprint:
 - [ ] **No `Livewire.hook` inside Alpine template**: Never register global hooks that reference Alpine `$refs` or internal methods.
 - [ ] **Synchronous Model & Alpine Update**: Update both `this.bulkActionVal = val` and `$wire.set('bulkAction', val)` on Select2 change.
 - [ ] **Always reset on events**: Listen to `resetSelect` and `reset-select2` to clear both Select2 UI and `this.bulkActionVal = ''`.
+- [ ] **MANDATORY SweetAlert2 Confirmation & Strict CSP**: Trigger bulk execution through `@click.prevent="$confirmBulkAction($wire, '...')"`, NEVER unconfirmed `wire:click="bulkButton"` and NEVER inline `onchange="..."` attributes.
 - [ ] **MANDATORY Scheduler Task V.1.0 Execution**: All bulk actions triggered by the "Terapkan" button MUST execute asynchronously in the background via `TrackedJob` (`WithJobProgress`) with `<x-custom.job-progress-overlay />` and log to `ScheduledTaskLog`. See [`bulk-action-scheduler-task-standard.md`](file:///.agents/rules/30-components/bulk-action-scheduler-task-standard.md).
 
 ---

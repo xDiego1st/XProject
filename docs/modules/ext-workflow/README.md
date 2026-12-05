@@ -1,7 +1,7 @@
 # Extension Module — Workflow (`workflow`)
 
-> **Status Implementasi Terverifikasi: `Implemented` (Stage 4 — `EXT_WORKFLOW_ENABLED=true` default)**
-> Menggantikan status historis *phantom* pada baseline audit. Seluruh mesin state-machine polimorfik, 5 model Eloquent, transisi transaksional + SLA, integrasi `DynamicForms`, audit `STREAM_WORKFLOW`, policy, dan UI studio telah dibangun penuh dan diverifikasi test + live Chrome Dev.
+> **Status Implementasi Terverifikasi: `Implemented` (Stage 4 + SOP Consolidation — `EXT_WORKFLOW_ENABLED=true` default)**
+> Menggantikan status historis *phantom* pada baseline audit. Seluruh mesin state-machine polimorfik, 5 model Eloquent, transisi transaksional + SLA, integrasi `DynamicForms` & `ServiceCatalog` SOP (`ServiceStatusManager` + `FormSubmissions`), audit `STREAM_WORKFLOW`, dan policy telah dibangun penuh dan diverifikasi test + live Chrome DevTools QA. *(Catatan: komponen standalone `WorkflowStudio` di `/system/workflows` telah sengaja dihapus dan dikonsolidasikan langsung ke `ServiceStatusManager` & `WorkflowEngineService`.)*
 
 ---
 
@@ -9,7 +9,7 @@
 - **Extension Class:** `app/Extensions/Workflow/WorkflowExtension.php` (`key = 'workflow'`, `featureFlagKey = 'module.workflow'`).
 - **Tier 1 Toggle:** `EXT_WORKFLOW_ENABLED=true` di `config/platform.php`.
 - **Tier 2 Feature Flag:** `module.workflow` di `iam_feature_flags`.
-- **Migrasi:** `database/migrations/extensions/workflow/0001_01_11_000000_create_workflow_tables.php` & `database/migrations/extensions/workflow/2026_12_05_000011_add_sla_columns_to_workflow_tables.php` (**5 tabel:** `workflow_definitions`, `workflow_statuses`, `workflow_transitions`, `workflow_states`, `workflow_histories`).
+- **Migrasi:** `database/migrations/extensions/workflow/0001_01_11_000000_create_workflow_tables.php`, `2026_12_05_000011_add_sla_columns_to_workflow_tables.php`, `2026_12_05_000012_add_sop_flags_to_workflow_tables.php`, serta indeks komposit hot-path di `2026_12_05_000022_add_hot_path_composite_indexes.php` (**5 tabel:** `workflow_definitions`, `workflow_statuses`, `workflow_transitions`, `workflow_states`, `workflow_histories`).
 
 ---
 
@@ -25,12 +25,13 @@
   - `app/Extensions/Workflow/Events/WorkflowTransitioned.php` — event domain pasca-transisi untuk notifikasi & webhook.
 - **Integrasi Kontrak:** mengonsumsi `app/Platform/Contracts/WorkflowSubjectContract.php` (terhubung ke `FormSubmission` dan `FormReportingService::aggregateWorkflowStatuses()`).
 - **Policy & Permissions:** `app/Policies/WorkflowPolicy.php` (`workflow.view`, `workflow.manage`, `workflow.transition`).
-- **Livewire UI:** `app/Livewire/Extensions/Workflow/WorkflowStudio.php` (`GET /system/workflows`, deferred shimmer, Dual-Theme Light & Dark Mode).
+- **Livewire UI (SOP Consolidation):** Tata kelola definisi SOP & transisi terintegrasi langsung di `app/Livewire/System/DinamisForm/Service/ServiceStatusManager.php` (`/system/dinamis-form/layanan/status-sop`) dan eksekusi transisi persetujuan pada `app/Livewire/Extensions/DynamicForms/FormSubmissions.php` (`/system/forms/{id}/submissions`) via `WorkflowEngineService::syncFormSopDefinition()` & `transition()`. *(Standalone `WorkflowStudio` dihapus sengaja dan diverifikasi oleh `Step5WorkflowEngineAndStudioTest`.)*
 
 ---
 
 ## 3. Pengujian & Verifikasi
-- `tests/Feature/Stage4/Step5WorkflowEngineAndStudioTest.php` — mencakup siklus hidup polimorfik, guard otorisasi, mandatory rejection note, SLA overdue, audit `STREAM_WORKFLOW`, isolasi Tier-1, dan UI Livewire.
+- `tests/Feature/Stage4/Step5WorkflowEngineAndStudioTest.php` — mencakup siklus hidup polimorfik, guard otorisasi, mandatory rejection note, SLA overdue, audit `STREAM_WORKFLOW`, isolasi Tier-1, dan penghapusan standalone `WorkflowStudio`.
+- `tests/Feature/Security/M5SopAndAuthHardeningTest.php` & `tests/Feature/Database/SopMigrationsAndHotPathIndexesTest.php` — memverifikasi scoping `form_id` / `#[Locked]` dan migrasi SOP + indeks komposit.
 
 ---
 

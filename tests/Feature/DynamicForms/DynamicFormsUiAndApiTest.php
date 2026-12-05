@@ -10,6 +10,7 @@ use App\Extensions\DynamicForms\Models\FormSubmission;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
 use App\Extensions\DynamicForms\Services\FormSubmissionService;
 use App\Http\Controllers\Controller;
+use App\Livewire\Components\FormBuilderEditor;
 use App\Livewire\Extensions\DynamicForms\FormBuilder;
 use App\Livewire\Extensions\DynamicForms\FormIndex;
 use App\Livewire\Extensions\DynamicForms\FormReport;
@@ -213,7 +214,7 @@ class DynamicFormsUiAndApiTest extends TestCase
         $originalUuid = $originalScoreField->field_uuid;
 
         $component = Livewire::actingAs($admin)
-            ->test(FormBuilder::class, ['id' => $form->id])
+            ->test(FormBuilderEditor::class, ['formId' => $form->id, 'canManage' => true, 'canPublish' => true])
             ->assertOk();
 
         // Ensure all 21+ core field types are available in catalog

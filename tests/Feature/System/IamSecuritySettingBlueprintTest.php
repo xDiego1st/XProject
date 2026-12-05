@@ -52,10 +52,10 @@ class IamSecuritySettingBlueprintTest extends TestCase
             ->call('applyPreset', 'enterprise')
             ->assertSet('minPasswordLength', 10)
             ->assertSet('require2fa', true)
-            ->assertDispatched('sweet-alert')
+            ->assertDispatched('toastMagic', status: 'info')
             ->call('applyPreset', 'flexible')
             ->assertSet('minPasswordLength', 8)
             ->assertSet('require2fa', false)
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'info');
     }
 }

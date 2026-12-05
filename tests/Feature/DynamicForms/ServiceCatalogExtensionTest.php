@@ -7,7 +7,9 @@ namespace Tests\Feature\DynamicForms;
 use App\Extensions\DynamicForms\DynamicFormsExtension;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
 use App\Extensions\ServiceCatalog\ServiceCatalogExtension;
+use App\Helpers\StatusHelper;
 use App\Jobs\Tracked\BulkDeleteServiceCatalogJob;
+use App\Livewire\Components\FormBuilderEditor;
 use App\Livewire\System\DinamisForm\Service\ServiceForm;
 use App\Livewire\System\DinamisForm\Service\ServiceIndex;
 use App\Livewire\System\DinamisForm\Service\ServiceSchemaBuilder;
@@ -227,9 +229,18 @@ class ServiceCatalogExtensionTest extends TestCase
             'is_active' => true,
         ]);
 
-        Livewire::test(ServiceStatusManager::class, ['id' => $service->id])
+        $superAdmin = User::factory()->create(['status_account' => 1]);
+        $superAdmin->syncRoles(['SUPER-ADMIN']);
+
+        $component = Livewire::test(ServiceStatusManager::class, ['id' => $service->id])
             ->assertOk()
-            ->assertSet('formId', $form->id)
+            ->assertSet('formId', $form->id);
+
+        // SUPER-ADMIN must never appear in selectable roleOptions (always authorized by default)
+        $roleValues = array_column($component->get('roleOptions'), 'value');
+        $this->assertNotContains('SUPER-ADMIN', $roleValues);
+
+        $component
             ->call('createStatus')
             ->set('statusKey', 'MENUNGGU_TTD')
             ->set('statusCategory', 'diproses')
@@ -238,6 +249,13 @@ class ServiceCatalogExtensionTest extends TestCase
             ->set('statusColor', 'info')
             ->set('statusIcon', 'fas fa-signature')
             ->set('statusOrder', 7)
+            ->set('statusSlaHours', 36)
+            ->set('statusAllowedRoles', ['SUPER-ADMIN', 'ADMIN'])
+            ->set('statusAllowedFromKeys', ['DIVERIFIKASI', 'MENUNGGU_TTD'])
+            ->set('statusAllowRequester', false)
+            ->set('statusAllowRevision', true)
+            ->set('statusNotifyApplicant', false)
+            ->set('statusRequiresNote', true)
             ->call('saveStatus')
             ->assertHasNoErrors();
 
@@ -245,7 +263,22 @@ class ServiceCatalogExtensionTest extends TestCase
             'form_id' => $form->id,
             'key' => 'MENUNGGU_TTD',
             'label' => 'Menunggu Tanda Tangan',
+            'sla_hours' => 36,
+            'requires_note' => true,
+            'allow_requester' => false,
+            'allow_revision' => true,
+            'notify_applicant' => false,
         ]);
+
+        $this->assertSame(36, StatusHelper::getSlaHours('MENUNGGU_TTD', $form->id));
+        $this->assertTrue(StatusHelper::requiresNote('MENUNGGU_TTD', $form->id));
+        $this->assertSame(['ADMIN'], StatusHelper::getAllowedRoles('MENUNGGU_TTD', $form->id));
+        $this->assertSame(['DIVERIFIKASI'], StatusHelper::getAllowedFromKeys('MENUNGGU_TTD', $form->id));
+        $this->assertFalse(StatusHelper::allowsRequester('MENUNGGU_TTD', $form->id));
+        $this->assertTrue(StatusHelper::allowsRevision('MENUNGGU_TTD', $form->id));
+        $this->assertFalse(StatusHelper::shouldNotifyApplicant('MENUNGGU_TTD', $form->id));
+        $this->assertTrue(StatusHelper::canActorTransitionTo($admin, 'MENUNGGU_TTD', $form->id));
+        $this->assertTrue(StatusHelper::canActorTransitionTo($superAdmin, 'MENUNGGU_TTD', $form->id));
 
         Livewire::test(ServiceStatusManager::class, ['id' => $service->id])
             ->call('resetToDefaultWorkflow')
@@ -256,6 +289,82 @@ class ServiceCatalogExtensionTest extends TestCase
             'key' => 'MENUNGGU_TTD',
         ]);
         $this->assertGreaterThanOrEqual(4, FormStatus::where('form_id', $form->id)->count());
+    }
+
+    public function test_service_status_manager_can_clone_sop_workflow_from_another_service(): void
+    {
+        $admin = User::factory()->create(['status_account' => 1]);
+        $admin->syncRoles(['ADMIN']);
+        $this->actingAs($admin);
+
+        $sourceForm = Form::create([
+            'name' => 'Formulir Sumber SOP',
+            'slug' => 'formulir-sumber-sop',
+            'status' => Form::STATUS_DRAFT,
+            'is_active' => true,
+            'created_by' => $admin->id,
+        ]);
+        $targetForm = Form::create([
+            'name' => 'Formulir Target SOP',
+            'slug' => 'formulir-target-sop',
+            'status' => Form::STATUS_DRAFT,
+            'is_active' => true,
+            'created_by' => $admin->id,
+        ]);
+
+        StatusHelper::seedDefaultStatusesForForm($sourceForm->id);
+        FormStatus::create([
+            'form_id' => $sourceForm->id,
+            'key' => 'PERLU_REVISI',
+            'category' => 'cancel',
+            'label' => 'Perlu Revisi Berkas',
+            'desc' => 'Pemohon wajib melengkapi lampiran.',
+            'color' => 'warning',
+            'icon' => 'fas fa-edit',
+            'order' => 5,
+            'sla_hours' => 48,
+            'allowed_roles' => ['ADMIN'],
+            'requires_note' => true,
+            'allowed_from_keys' => ['DIAJUKAN', 'DIVERIFIKASI'],
+            'allow_requester' => false,
+            'allow_revision' => true,
+            'notify_applicant' => true,
+        ]);
+
+        $sourceService = ServiceCatalog::create([
+            'name' => 'Layanan Sumber SOP',
+            'type' => 'sub_layanan',
+            'form_id' => $sourceForm->id,
+            'is_active' => true,
+        ]);
+        $targetService = ServiceCatalog::create([
+            'name' => 'Layanan Target SOP',
+            'type' => 'sub_layanan',
+            'form_id' => $targetForm->id,
+            'is_active' => true,
+        ]);
+
+        $component = Livewire::test(ServiceStatusManager::class, ['id' => $targetService->id])
+            ->assertOk()
+            ->call('openCloneModal')
+            ->assertSet('showCloneModal', true);
+
+        $cloneValues = array_column($component->get('cloneSourceOptions'), 'value');
+        $this->assertContains((string) $sourceService->id, $cloneValues);
+
+        $component
+            ->set('cloneSourceServiceId', (string) $sourceService->id)
+            ->call('cloneFromService')
+            ->assertHasNoErrors()
+            ->assertSet('showCloneModal', false)
+            ->assertDispatched('toastMagic');
+
+        $cloned = FormStatus::where('form_id', $targetForm->id)->where('key', 'PERLU_REVISI')->first();
+        $this->assertNotNull($cloned);
+        $this->assertSame(['DIAJUKAN', 'DIVERIFIKASI'], $cloned->allowed_from_keys);
+        $this->assertTrue((bool) $cloned->allow_revision);
+        $this->assertTrue((bool) $cloned->notify_applicant);
+        $this->assertSame(['ADMIN'], $cloned->allowed_roles);
     }
 
     public function test_service_schema_builder_saves_non_destructively_via_form_schema_service(): void
@@ -339,16 +448,15 @@ class ServiceCatalogExtensionTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Edit only the first field label and add a new field via ServiceSchemaBuilder
-        Livewire::test(ServiceSchemaBuilder::class, ['id' => $service->id])
+        // Edit only the first field label and add a new field via unified FormBuilderEditor in service context
+        Livewire::test(FormBuilderEditor::class, ['formId' => $form->id, 'canManage' => true, 'context' => 'service'])
             ->assertOk()
-            ->set('sections.0.fields.0.label', 'Kategori Pemohon')
-            ->call('addField', 0)
-            ->set('sections.0.fields.2.name', 'catatan_tambahan')
-            ->set('sections.0.fields.2.label', 'Catatan Tambahan')
-            ->set('sections.0.fields.2.type', 'textarea')
-            ->call('saveSchema')
-            ->assertRedirect(route('admin.forms.services.index'));
+            ->set('sections.0.fields.0.input_name', 'Kategori Pemohon')
+            ->call('addField', 0, 'textarea')
+            ->set('sections.0.fields.2.field_key', 'catatan_tambahan')
+            ->set('sections.0.fields.2.input_name', 'Catatan Tambahan')
+            ->call('saveDraftSchema')
+            ->assertDispatched('form-builder-saved');
 
         $section->refresh();
         $protectedField->refresh();
@@ -592,12 +700,9 @@ class ServiceCatalogExtensionTest extends TestCase
             ->set('selectedFormId', '')
             ->assertSet('selectedFormId', null)
             ->assertSet('isUnlinked', true)
-            ->assertSet('formTitle', '')
-            ->assertSet('formDescription', '')
-            ->assertSet('sections', [])
-            ->assertSet('formdata', [])
+            ->assertSet('creatingCustomForm', false)
             ->assertDontSee('Seksi Lama')
-            ->assertSee('Tambahkan pertanyaan di form builder untuk melihat');
+            ->assertSee('Tautan Formulir Dilepas');
 
         // Clicking save must persist form_id = null on service_catalogs
         $component

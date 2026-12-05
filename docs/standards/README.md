@@ -1,95 +1,70 @@
-# 📏 Standards — README
+# 📏 Standards — Index Standar Pengembangan xProject (`ProjectStarter v2.1`)
 
-## Standar Pengembangan SURVEYOR
-
-> **Versi**: 2.0.0 | **Tanggal**: 26 Juni 2026
+> **Status:** **MANDATORY** untuk seluruh AI Coding Agent & Developer **xProject**  
+> **Single Source of Truth (SSOT):** [`AGENTS.md`](../../AGENTS.md) | [`.agents/rules/index.md`](../../.agents/rules/index.md)
 
 ---
 
 ## Prinsip Utama
 
-Semua pengembangan SURVEYOR **WAJIB** mengikuti standar berikut untuk menjaga konsistensi, kualitas, dan maintainability kode.
+**PRD mendefinisikan kebutuhan bisnis. Global project rules mendefinisikan standar implementasi. Keduanya WAJIB dipenuhi secara otomatis melalui 7-Gate PRD Compliance Protocol.**
 
 ---
 
-## Standar yang Berlaku
+## Daftar Dokumen Standar Aktif (`docs/standards/`)
 
-| No | Standar | Deskripsi | Prioritas |
-|----|---------|-----------|-----------|
-| 01 | [Coding Standard](./01-Coding-Standard.md) | PSR-12, Laravel conventions, PHP 8.3 features | Must |
-| 02 | [Naming Convention](./02-Naming-Convention.md) | Penamaan file, class, method, variable, table | Must |
-| 03 | [Livewire Standard](./03-Livewire-Standard.md) | Pola pembuatan Livewire component | Must |
-| 04 | [UI/UX Standard](./04-UI-UX-Standard.md) | Design system, warna, layout, responsivitas | Must |
-| 05 | [Table Standard](./05-Table-Standard.md) | Standar table list menggunakan `WithCustomPagination` | Must |
-| 06 | [Filter Standard](./06-Filter-Standard.md) | Standar filter panel menggunakan `WithTableFilter` | Must |
-| 07 | [Pagination Standard](./07-Pagination-Standard.md) | Paging, sorting, per-page options | Must |
-| 08 | [Validation Standard](./08-Validation-Standard.md) | Server-side dan client-side validation | Must |
-| 09 | [Logging Standard](./09-Logging-Standard.md) | Log level, format, retention | Must |
-| 10 | [Exception Handling](./10-Exception-Handling.md) | Error handling dan user-facing messages | Must |
-| 11 | [Notification Standard](./11-Notification-Standard.md) | SweetAlert, toast, WA, email patterns | Must |
-| 12 | [Activity Log Standard](./12-Activity-Log-Standard.md) | Apa yang di-log, format, retention | Must |
-| 13 | [Audit Trail Standard](./13-Audit-Trail-Standard.md) | Data change tracking requirements | Must |
-| 14 | [Permission Standard](./14-Permission-Standard.md) | Spatie Permission, Policy, Gate patterns | Must |
-| 15 | [Sidebar Configuration](./15-Sidebar-Configuration.md) | Cara menambah menu di sidebar config | Must |
-| 16 | [Performance Standard](./16-Performance-Standard.md) | Response time, query optimization, caching | Must |
+| Dokumen Standar | Cakupan Utama | Prioritas |
+| :--- | :--- | :---: |
+| [**09 — Mandatory UI/UX & PRD Governance Standard**](./09-Mandatory-UI-UX-And-PRD-Governance-Standard.md) | **Standar Induk UI/UX**: Rule 1 SweetAlert2, Rule 2 ToastMagic, Rule 3 Searchable Select2 + Clear (`X`), Modal Standar, **Reusable Component Registry (98 Blade + 30 Traits)**, **Mandatory 7-Gate PRD Protocol**, & Master Checklist | **CRITICAL / MUST** |
+| [**10 — Responsive UI/UX & Cross-Viewport Standard**](./10-Responsive-UI-UX-And-Cross-Viewport-Standard.md) | **Standar Responsif Lintas-Viewport**: Unified Breakpoint Strategy (BS5/DashLite/Tailwind), Viewport Meta, Single-Gutter Container, Flexbox Footer, Executive Header Grid, Metric Cards, Sticky-Left Empty State, Select2 Clear (`X`), Modal/SweetAlert2/ToastMagic Mobile Containment & Acceptance Criteria | **CRITICAL / MUST** |
+| [**Custom Table Pagination Standard**](./custom-table-pagination.md) | `<x-custom.table.pagination>` (`layouts.pagination-custom`), `WithCustomPagination`, `$show = [10,25,50,100,250]`, Dual-Theme & mobile touch targets | **MUST** |
+| [**05 — Table & Cross-Page Bulk Standard**](./05-Table-Standard.md) | Anatomi tabel 7-bagian, `WithBulkAction` (Gmail Exclusion Model), `<x-custom.table.{toolbar,filter-panel,selection-banner,trash-banner}>`, bulk action SweetAlert2 | **MUST** |
+| [**06 — Smooth Page Transition & Anti-FOUC PRD**](./06-Smooth-Page-Transition-PRD.md) | Anti-FOUC head CSS, dimensi stabil (`CLS < 0.02`), Livewire morphing halus & micro-progress bar | **MUST** |
+| [**07 — Progressive Shimmer & Admin Performance PRD**](./07-Progressive-Shimmer-And-Admin-Performance-PRD.md) | App-Shell First (`< 50ms`, `<= 5` query), `WithProgressiveDeferredLoad`, `HasShimmerPlaceholder`, `<x-custom.shimmer.*>`, & optimasi SQL | **MUST** |
+| [**08 — Database Slow Query Audit & Optimization PRD**](./08-Database-Slow-Query-Audit-And-Optimization-PRD.md) | Predikat SARGable, indeks FK/parsial PostgreSQL, eliminasi N+1 & single-pass SQL aggregation | **MUST** |
+
+### Dokumen Aturan & Konvensi Terkait
+- **Root AI Agent SSOT:** [`AGENTS.md`](../../AGENTS.md) (`CLAUDE.md`, `.cursor/rules/00-xproject-mandatory-standards.mdc`, `.github/copilot-instructions.md`)
+- **Domain Rules Index (`.agents/rules/`):** [`.agents/rules/index.md`](../../.agents/rules/index.md) — termasuk [`sweetalert-dialogs.md`](../../.agents/rules/30-components/sweetalert-dialogs.md), [`toastmagic-notifications.md`](../../.agents/rules/30-components/toastmagic-notifications.md), dan [`select2-standards.md`](../../.agents/rules/30-components/select2-standards.md)
+- **Coding Conventions & Module Dev:** [`docs/development/coding-conventions.md`](../development/coding-conventions.md) | [`docs/development/module-development.md`](../development/module-development.md)
+- **Laporan Audit Forensik UI/UX & Governance:** [`docs/audit/ui-ux-standards-and-agent-governance-audit.md`](../audit/ui-ux-standards-and-agent-governance-audit.md) | [`docs/audit/responsive-ui-ux-audit-and-viewport-qa.md`](../audit/responsive-ui-ux-audit-and-viewport-qa.md)
 
 ---
 
-## Quick Reference: Table & Filter Standard
-
-### Setiap Table List Component HARUS:
+## Quick Reference: Table, Filter, Confirmation & Toast Standard
 
 ```php
-class NamaTableList extends Component
-{
-    // ✅ WAJIB: Gunakan kedua trait ini
-    use WithCustomPagination, WithTableFilter;
+use App\Platform\UI\Traits\WithCustomPagination;
+use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use App\Platform\UI\Traits\WithTableFilter;
+use App\Traits\WithSweetAlert;
+use Livewire\Component;
 
-    // ✅ WAJIB: Implementasi filterDefinitions()
+class ExampleTableList extends Component
+{
+    use WithCustomPagination, WithProgressiveDeferredLoad, WithTableFilter, WithSweetAlert;
+
     protected function filterDefinitions(): array { ... }
 
-    // ✅ WAJIB: Implementasi filterFields() untuk UI FilterPanel
+    // Gunakan 'type' => 'select2' (BUKAN 'select' native!) dan kirim via :filterFields="$this->filterFields()"
     public function filterFields(): array { ... }
 
-    // ✅ WAJIB: Method search() yang memanggil applyFilters() dan applyTextSearchFilter()
+    // WAJIB mengembalikan Query Builder (bukan Paginator)
     public function search() { ... }
 
-    // ✅ WAJIB: Render menggunakan paginate
     public function render()
     {
-        return view('livewire.data.nama-table-list', [
-            'data' => $this->search()->paginate($this->perPage, ['*'], 'page'),
-        ])->layout('layouts.base')->layoutData(['title' => '...']);
+        $paginator = $this->readyToLoad
+            ? $this->search()->paginate($this->perPage, ['*'], 'page')
+            : null;
+
+        if ($paginator) {
+            $this->totalData = $paginator->total();
+        }
+
+        return view('livewire.modules.example-table-list', [
+            'data' => $paginator,
+        ])->layout('layouts.base')->layoutData(['title' => 'Judul Halaman']);
     }
 }
-```
-
-### Contoh Referensi UI: `TableUserList`
-
-Lihat [TableUserList.php](file:///Users/rasyidabdulhalim/Herd/Survayer/app/Livewire/Data/TableUserList.php) sebagai template/contoh implementasi standar.
-
----
-
-## Sidebar Configuration Standard
-
-Untuk menambah menu baru di sidebar, tambahkan entry di `config/sidebar.php`:
-
-```php
-[
-    'label'          => 'Label Menu',
-    'icon'           => 'ni ni-icon-name',
-    'route'          => 'route.name',
-    'min_role_level' => 8,         // Minimum role level yang bisa akses
-    'max_role_level' => 8,         // Optional: max role level
-    'desc'           => 'Deskripsi singkat',
-    'desc_color'     => 'primary', // primary, success, danger, info, warning
-    'permissions'    => ['permission.name'], // Optional: Spatie permissions
-    'children'       => [ ... ],   // Optional: sub-menu items
-    'counter'        => [          // Optional: badge counter
-        'model'      => Model::class,
-        'filters'    => [...],
-        'scope'      => 'wilayah',
-        'role_map'   => [...],
-    ],
-]
 ```

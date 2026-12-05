@@ -1,5 +1,8 @@
 # User Lifecycle Mechanism
 
+> [!NOTE]
+> **Pembaruan Pasca Stage 1–5 & Campaign M3/M5/M7 (5 Desember 2026):** Tombol Web UI suspend/activate `status_account` (`TableUserList` & `PageUserDetail` via `UserPolicy::toggleStatus`), penegakan `SecurityPolicyEnforcer` & `AuthSessionInvalidator` di seluruh jalur ubah sandi (`PageSetProfile`, `UserFormModal`, `Api/UserController`), `AuthenticateAttemptGuard` constant-time dummy `Hash::check()` (`SEC-L04`), registrasi `MediaObserver`, serta pencabutan penuh sesi/PAT/remember_token di `IamSecuritySetting::revokeAllSessions()` telah selesai. `IamAccessRequestDetail` telah dihapus (*retired*) dari codebase.
+
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini memetakan seluruh siklus hidup akun pengguna (`App\Models\User`) pada **xProject**: pembuatan akun, aktivasi, penguncian brute-force, suspensi/deaktivasi, penetapan role & permission override, manajemen kata sandi, penghapusan lunak (*soft delete*), pemulihan (*restore*), penghapusan permanen (*force delete*), dan pencabutan sesi/perangkat.
 
@@ -20,7 +23,7 @@ stateDiagram-v2
     ForcePasswordChange --> Active : POST /force-change-password
     Active --> BruteForceLocked : >= max_login_attempts (sets locked_until)
     BruteForceLocked --> Active : locked_until lewat atau SecurityCenter unlockAccount()
-    Active --> Suspended : status_account != 1 (API toggle-status / Import - tidak ada tombol Web UI!)
+    Active --> Suspended : status_account != 1 (Web UI toggle-status / API / Import)
     Suspended --> Active : status_account = 1
     Active --> SoftDeleted : User::delete() (sets deleted_at)
     Suspended --> SoftDeleted : User::delete()
@@ -46,7 +49,7 @@ stateDiagram-v2
 - **Brute-Force Lock (`locked_until`):** diset otomatis oleh `AuthenticateAttemptGuard::recordFailedAttempt()` (`:187-191`) dan dibuka oleh admin melalui `SecurityCenter` tab `locked_accounts` -> `SecurityCenterService::unlockAccount()` (memerlukan `security.center.manage` atau `SUPER-ADMIN`, mencatat audit `account.unlocked`).
 
 ### 3.3 Penetapan Role & Permission
-- Aplikasi menerapkan **single-role model** via `syncRoles([$newRole])` pada `TableUserList::saveChangeRole` (`SUPER-ADMIN` + Sudo Mode + `UserPolicy::changeRole` + anti-self-demotion), `UserFormModal`, dan `IamAccessRequestDetail::approve`.
+- Aplikasi menerapkan **single-role model** via `syncRoles([$newRole])` pada `TableUserList::saveChangeRole` (`SUPER-ADMIN` + Sudo Mode + `UserPolicy::changeRole` + anti-self-demotion, menggunakan Select2 `#selectNewRole` di modal sejak M7) dan `UserFormModal`. *(Komponen legacy `IamAccessRequestDetail` telah dihapus dari codebase.)*
 - `User::syncRoles()` / `assignRole()` / `removeRole()` (`User.php:135-157`) otomatis menginvalidasi cache `UnifiedAuthorizationService`.
 - Penambahan/pencabutan izin per pengguna dilakukan melalui `IamUserOverride` (UI `IamUserOverrideManager` saat ini hanya mengelola efek `deny`).
 

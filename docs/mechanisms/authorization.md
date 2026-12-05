@@ -1,13 +1,16 @@
 # Authorization Mechanism (Unified IAM, Policies, Gates & Route Protection)
 
+> [!NOTE]
+> **Pembaruan Status Pasca Stage 1–5 & Campaign M1–M9 (5 Desember 2026):** Seluruh celah otorisasi pada Tabel Bagian 4 (`SEC-C01`..`SEC-C12`, `SEC-H01`..`SEC-H16`, `SEC-M07`) telah ditutup dan diuji di PHPUnit (**31 Policies**, `Stage1IamAndLivewireHardeningTest`, `AllPoliciesCoverageTest`, `M5SopAndAuthHardeningTest`, `M6MemoizationAndBulkAuthzTest`). Komponen `IamAccessRequest*` / `MyAccessRequests` telah sengaja dihapus (*retired*), sementara `ServiceStatusManager` (SOP), `FormBuilderEditor`, dan `FormSubmissions` (bulk authz) menerapkan `Gate::authorize(...)` + `#[Locked]`. Tabel Bagian 4 tetap dipertahankan sebagai dokumentasi forensik baseline.
+
 ## 1. Tujuan & Ruang Lingkup
-Dokumen ini memaparkan arsitektur internal otorisasi **xProject**, mulai dari mesin evaluasi 6-tahap `UnifiedAuthorizationService`, hierarki role `0–100`, 23 Eloquent Policy, `Gate::before`, proteksi menu/route, Sudo Mode, hingga audit menyeluruh kesenjangan proteksi antara **UI vs Backend**.
+Dokumen ini memaparkan arsitektur internal otorisasi **xProject**, mulai dari mesin evaluasi 6-tahap `UnifiedAuthorizationService`, hierarki role `0–100`, **31 Eloquent Policy** (17 core + 14 ekstensi), `Gate::before`, proteksi menu/route, Sudo Mode, hingga catatan kesenjangan proteksi baseline yang telah diremediasi.
 
 **Referensi Implementasi Utama:**
 - `app/Platform/Iam/{UnifiedAuthorizationService,IamCacheManager,FeatureFlagService,IamSimulatorService,SudoModeService,EnforceMenuRouteAccess,IamAccessMiddleware,FeatureFlagMiddleware,MenuAccessRegistry,SidebarMenuRegistry}.php`
-- `app/Providers/PlatformCoreServiceProvider.php:57-75,129-150`
-- `app/Policies/*` (23 policy)
-- `app/Models/User.php:109-157,490-513`
+- `app/Providers/PlatformCoreServiceProvider.php`
+- `app/Policies/*` (31 policy)
+- `app/Models/User.php` (`highestRoleLevel()` dengan request-level memoization M6)
 - `config/{platform,permission,roles,page-access}.php`
 
 ---
@@ -62,9 +65,9 @@ flowchart TD
 
 ---
 
-## 4. Audit Pembatasan UI vs. Backend (Celah Terverifikasi)
+## 4. Audit Pembatasan UI vs. Backend (Jejak Baseline — Telah Diremediasi di Stage 1 & M5/M6)
 
-Audit membuktikan bahwa beberapa pembatasan kritis **hanya ada di sisi UI atau tidak lengkap di backend**, yang menciptakan risiko eskalasi hak akses langsung via panggilan Livewire atau HTTP API:
+Audit awal membuktikan beberapa pembatasan kritis hanya ada di sisi UI atau belum lengkap di backend. **Seluruh temuan pada tabel di bawah telah ditutup** melalui `Gate::authorize(...)`, `#[Locked]`, allowlist method, persistent Livewire middleware, fail-closed `WithBulkAction` (`FormSubmissions::authorizeBulkAction()`), serta scoping `form_id` pada `ServiceStatusManager` (`M5`). *(Catatan: `IamAccessRequestDetail` yang tercantum pada baris historis `SEC-C02` telah dihapus secara permanen dari aplikasi.)*
 
 | Komponen / Endpoint | Proteksi UI / Route | Celah Backend Terverifikasi | Severitas |
 | :--- | :--- | :--- | :---: |

@@ -1,7 +1,14 @@
 # Performance Audit — Masalah Terbukti vs. Potensi Risiko
 
 > [!NOTE]
-> **Pembaruan Pasca Stage 2 (`P1` — 5 Desember 2026):** Seluruh bottleneck terbukti pada Bagian 2A & 2B di bawah telah **DISELESAIKAN**: `User::highestRoleLevel()` bebas query berulang, `IamSetting::get()` di-cache 300 dtk dengan auto-invalidation, `WithBulkAction` + `BulkLogicActionJob` spill JSONL (>500 IDs), `StorageFilesystemBridge` streaming 64 KB + `O(1)` size, `StorageService::scanUnusedTemplateAssets()` streaming chunk 500, `AuditArchiveService` streaming gzip + partition-pruned chunk delete, `CleanUserRolesCommand` chunk 200, **26 indeks FK/query** ditambahkan (`2026_12_05_000003`), auto-partisi PG bulanan & `MassPrunable` aktif, `per_page <= 100` pada API, `vendor.css` turun `1,7 MB -> 1,22 MB`, 18 JS mati (~2,44 MB) dihapus, `/login` bebas `vendor.css`, global `wire:poll.15s` diganti kondisional Echo / `wire:poll.visible.60s` + `.visible` di 6 monitor, tooltip supervisor dideduplikasi, `?v=time()` diganti `filemtime()`, dan adopsi `WithProgressiveDeferredLoad` mencapai **92,0% (46/50)**.
+> **Pembaruan Pasca Stage 2 & Campaign M6/M8 (5 Desember 2026):** Seluruh bottleneck terbukti pada Bagian 2A & 2B di bawah telah **DISELESAIKAN & DIUKUR ULANG**:
+> - **M6 Backend Memoization & Query Optimization (SQLite `:memory:` Benchmark):**
+>   - `User::highestRoleLevel()` + `isAdministrativeUser()` (`50×` loop): SQL query **`54 -> 4` (`-92.6%`)**, median latency **`9.592 -> 5.041 ms` (`-47.4%`)**, alloc mem `-89.2%`.
+>   - `StatusRegistry::getConfig()` (`100×` lookup): SQL query **`200 -> 1` (`-99.5%`)**, median latency **`20.266 -> 0.939 ms` (`-95.4%`, `21.6×` lebih cepat)**.
+>   - `FormSubmissionService::submit()` (`10` submissions + SOP): SQL query **`661 -> 201` (`-69.6%`)**, median latency **`70.330 -> 24.857 ms` (`-64.7%`)** via `ensureSyncedSopDefinition()` versi-keyed.
+>   - `FormSubmissions` & `UnifiedAuditExplorer`: single-pass `GROUP BY` / ANSI SQL `CASE WHEN`, penghapusan `with('actor')` tak terpakai, serta **`0` DB query** saat initial shell `!$this->readyToLoad` pada `UnifiedAuditExplorer`.
+> - **M8 Frontend Bundle & Dead Asset Optimization (`npm run build` Vite `v8.4.1`):**
+>   - `public/build/assets/` turun dari **`41` file / `8.06 MB`** ke **`26` file / `3.64 MB` (`3,818,523` bytes, `-54.8%` / `-4.42 MB`)**; `manifest.json` `7.70 kB -> 4.99 kB`; `vendor-*.css` **`1,246.44 kB`** (`gzip: 195.90 kB`, bebas Trezo & `themify-icons`, `0` warning `lightningcss`); `app-*.css` **`245.46 kB`** (`gzip: 38.18 kB`); `app-*.js` **`205.93 kB`** (`gzip: 55.59 kB`); dan **857 berkas statis/legacy mati** (`-73.23 MB` incl. `public/assets/`) telah dibersihkan aman dengan `0` referensi tersisa.
 
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini membedakan secara tegas antara **masalah performa yang terbukti dari analisis kode/aset aktual** dengan **potensi risiko yang memerlukan profiling beban produksi** (karena audit ini tidak mengakses server/DB produksi).

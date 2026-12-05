@@ -577,7 +577,7 @@ class UnifiedIamEngineTest extends TestCase
             ->set('sudoPassword', 'RoleSudo123!')
             ->call('updateRole')
             ->assertHasNoErrors()
-            ->assertDispatched('sweet-alert');
+            ->assertDispatched('toastMagic', status: 'success');
 
         $this->assertTrue(app(SudoModeService::class)->isActive());
 

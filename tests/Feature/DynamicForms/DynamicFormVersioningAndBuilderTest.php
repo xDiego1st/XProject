@@ -8,13 +8,11 @@ use App\Extensions\DynamicForms\DynamicFormsExtension;
 use App\Extensions\DynamicForms\Models\FormSubmissionValue;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
 use App\Extensions\DynamicForms\Services\FormSubmissionService;
-use App\Livewire\Extensions\DynamicForms\FormBuilder;
+use App\Livewire\Components\FormBuilderEditor;
 use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\DynamicForms\Jobs\ExportFormSubmissionsJob;
-use App\Livewire\System\DinamisForm\Service\ServiceSchemaBuilder;
 use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormField;
-use App\Models\ServiceCatalog;
 use App\Models\User;
 use App\Platform\Contracts\CustomFieldTypeRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -163,9 +161,9 @@ class DynamicFormVersioningAndBuilderTest extends TestCase
         $originalUuid = $kodeField->field_uuid;
         $this->assertNotEmpty($originalUuid);
 
-        // Reload in FormBuilder, edit first field label, reorder kode_registrasi before kategori_pemohon, and re-save
+        // Reload in FormBuilderEditor, edit first field label, reorder kode_registrasi before kategori_pemohon, and re-save
         Livewire::actingAs($this->admin)
-            ->test(FormBuilder::class, ['id' => $form->id])
+            ->test(FormBuilderEditor::class, ['formId' => $form->id, 'canManage' => true, 'canPublish' => true])
             ->assertOk()
             ->set('sections.0.fields.0.input_name', 'Jenis Pemohon Diperbarui')
             ->call('moveField', 0, 1, -1)
@@ -215,36 +213,30 @@ class DynamicFormVersioningAndBuilderTest extends TestCase
 
         $field = FormField::where('field_key', 'kode_berpola')->firstOrFail();
 
-        // Bug 1: FormBuilder validationEditor drops non-editor tokens like `string` when updating `min`
+        // Bug 1: FormBuilderEditor validationEditor preserves non-editor tokens like `string` when updating `min`
         Livewire::actingAs($this->admin)
-            ->test(FormBuilder::class, ['id' => $form->id])
+            ->test(FormBuilderEditor::class, ['formId' => $form->id, 'canManage' => true, 'canPublish' => true])
             ->call('selectTarget', '0.fields.0')
             ->set('validationEditor.min', '5')
             ->call('saveDraftSchema');
 
         $afterFormBuilder = FormField::findOrFail($field->id)->rules;
-        $this->assertStringContainsString('string', (string) $afterFormBuilder, 'FormBuilder validationEditor tidak boleh menghapus token rule lain seperti `string`.');
+        $this->assertStringContainsString('string', (string) $afterFormBuilder, 'FormBuilderEditor validationEditor tidak boleh menghapus token rule lain seperti `string`.');
         $this->assertStringContainsString('regex:/^(a|required|b)$/', (string) $afterFormBuilder);
 
-        // Reset exact rule to test ServiceSchemaBuilder required toggle
+        // Reset exact rule to test required toggle in service context
         $field->update(['rules' => 'nullable|min:4|max:20|regex:/^(a|required|b)$/']);
 
-        $service = ServiceCatalog::create([
-            'name' => 'Layanan Rules Integrity',
-            'type' => 'sub_layanan',
-            'form_id' => $form->id,
-            'is_active' => true,
-        ]);
-
-        // Bug 2: ServiceSchemaBuilder misdetects `required` inside regex via str_contains() and corrupts pipe-regex via explode('|')
+        // Bug 2: Service context FormBuilderEditor toggles required cleanly without corrupting pipe-regex
         Livewire::actingAs($this->admin)
-            ->test(ServiceSchemaBuilder::class, ['id' => $service->id])
-            ->set('sections.0.fields.0.required', true)
-            ->call('saveSchema');
+            ->test(FormBuilderEditor::class, ['formId' => $form->id, 'canManage' => true, 'context' => 'service'])
+            ->call('selectTarget', '0.fields.0')
+            ->set('validationEditor.required', true)
+            ->call('saveDraftSchema');
 
         $afterServiceBuilder = FormField::findOrFail($field->id)->rules;
-        $this->assertStringStartsWith('required|', (string) $afterServiceBuilder, 'Toggle required di ServiceSchemaBuilder harus mengubah nullable menjadi required meski regex mengandung kata required.');
-        $this->assertStringContainsString('regex:/^(a|required|b)$/', (string) $afterServiceBuilder, 'ServiceSchemaBuilder tidak boleh merusak pola regex yang mengandung |.');
+        $this->assertStringStartsWith('required|', (string) $afterServiceBuilder, 'Toggle required harus mengubah nullable menjadi required meski regex mengandung kata required.');
+        $this->assertStringContainsString('regex:/^(a|required|b)$/', (string) $afterServiceBuilder, 'Builder tidak boleh merusak pola regex yang mengandung |.');
     }
 
     public function test_immutable_v1_submission_survives_v2_field_removal_and_export_preserves_v1_columns(): void

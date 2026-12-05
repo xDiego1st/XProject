@@ -1,4 +1,7 @@
-# Security Remediation Recommendations
+# Security Remediation Recommendations (Status: Completed)
+
+> [!NOTE]
+> **Status Eksekusi (Pasca Stage 1–5 & Campaign M5/M7/M8 — 5 Desember 2026):** Seluruh gelombang remediasi `P0`, `P1`, dan `P2` pada playbook ini telah **selesai dieksekusi & terverifikasi** (`M5SopAndAuthHardeningTest`, `Stage1IamAndLivewireHardeningTest`, `AllPoliciesCoverageTest`, `M7M8UiUxAndCdnSriInvariantsTest`, `composer audit --locked` = 0, `npm audit` = 0). Catatan implementasi aktual: `IamAccessRequestDetail` telah dihapus (*retired*); `config/session.php` memakai `'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://'))` (agar kompatibel HTTP lokal sekaligus aman di HTTPS) dan `'serialization' => env('SESSION_SERIALIZATION', 'php')` dengan `SESSION_ENCRYPT=true` (menjaga `ViewErrorBag`); serta `ServiceStatusManager` & `FormBuilderEditor` telah dikunci dari IDOR & ReDoS.
 
 Dokumen ini menyusun rencana perbaikan keamanan terstruktur berdasarkan temuan di [Security Audit Findings Register](audit-findings.md), diurutkan dari tindakan darurat *pre-production blocker* (**P0**) hingga penguatan arsitektur jangka menengah (**P1–P2**).
 

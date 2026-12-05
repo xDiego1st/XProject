@@ -7,7 +7,6 @@ namespace Tests\Feature\Security;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
 use App\Livewire\Form\PageDinamisForm;
 use App\Livewire\System\Iam\IamAccessManager;
-use App\Livewire\System\Iam\IamAccessRequestDetail;
 use App\Livewire\System\Iam\IamFeatureFlagDetail;
 use App\Livewire\System\Iam\IamPermissionList;
 use App\Livewire\System\Iam\IamRoleDetail;
@@ -15,7 +14,6 @@ use App\Livewire\System\Iam\IamRoleList;
 use App\Livewire\System\Iam\IamSimulator;
 use App\Livewire\System\Iam\IamUserOverrideManager;
 use App\Models\DinamisForm\Form;
-use App\Models\Iam\IamAccessRequest;
 use App\Models\Iam\IamFeatureFlag;
 use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
@@ -74,15 +72,6 @@ class Stage1IamAndLivewireHardeningTest extends TestCase
             'is_enabled' => true,
             'rollout_percentage' => 100,
         ]);
-        $accessRequest = IamAccessRequest::create([
-            'requester_id' => $this->admin->id,
-            'request_type' => 'role_assignment',
-            'target_type' => 'role',
-            'target_id' => $role->id,
-            'target_name' => 'USER',
-            'reason' => 'Need extra access',
-            'status' => 'pending',
-        ]);
 
         $this->actingAs($this->regularUser);
 
@@ -92,36 +81,20 @@ class Stage1IamAndLivewireHardeningTest extends TestCase
         Livewire::test(IamPermissionList::class)->assertForbidden();
         Livewire::test(IamUserOverrideManager::class, ['userId' => $this->regularUser->id])->assertForbidden();
         Livewire::test(IamFeatureFlagDetail::class, ['id' => $flag->id])->assertForbidden();
-        Livewire::test(IamAccessRequestDetail::class, ['id' => $accessRequest->id])->assertForbidden();
         Livewire::test(IamSimulator::class)->assertForbidden();
     }
 
-    public function test_admin_cannot_self_approve_access_request_or_escalate_to_super_admin_role(): void
+    public function test_admin_cannot_escalate_to_super_admin_role_or_access_removed_self_service_routes(): void
     {
         $this->admin->givePermissionTo('iam.manage');
 
         $superAdminRole = Role::where('name', 'SUPER-ADMIN')->firstOrFail();
-        $userRole = Role::where('name', 'USER')->firstOrFail();
-
-        $selfRequest = IamAccessRequest::create([
-            'requester_id' => $this->admin->id,
-            'request_type' => 'role_assignment',
-            'target_type' => 'role',
-            'target_id' => $userRole->id,
-            'target_name' => 'USER',
-            'reason' => 'Self approval attempt',
-            'status' => 'pending',
-        ]);
 
         $this->actingAs($this->admin);
 
-        // Self-approval MUST be blocked even if actor has iam.manage
-        Livewire::test(IamAccessRequestDetail::class, ['id' => $selfRequest->id])
-            ->call('approve')
-            ->assertForbidden();
-
-        $selfRequest->refresh();
-        $this->assertSame('pending', $selfRequest->status);
+        // Self-service access request routes are completely removed (404)
+        $this->get('/account/access-requests')->assertNotFound();
+        $this->get('/system/iam/access-requests')->assertNotFound();
 
         // ADMIN cannot mount or edit SUPER-ADMIN role (strict hierarchy)
         Livewire::test(IamRoleDetail::class, ['id' => $superAdminRole->id])

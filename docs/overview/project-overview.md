@@ -1,4 +1,7 @@
-# Project Overview — xProject (`ProjectStarter v2.0`)
+# Project Overview — xProject (`ProjectStarter v2.1`)
+
+> [!NOTE]
+> **Status Terkini (Pasca Stage 1–5 & Campaign M0–M11):** Seluruh temuan transisi pada baseline awal di bawah (14 model orphan, paket unused, `workflow` engine, `IamAccessRequest*` retired, `FormBuilderEditor` & SOP `ServiceStatusManager`, Strict CSP, `SystemBootstrapSeeder`/`DemoSeeder`, dan Vite `3.64 MB` / `3,818,523` bytes) telah tuntas. Bagian di bawah menjaga catatan forensik evolusi & `DEC-01..16` terhadap kondisi terkini.
 
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini menjelaskan identitas aktual **xProject**, sejarah evolusinya berdasarkan bukti repositori dan dokumen desain yang diaudit, 16 Keputusan Arsitektur Terkunci (*Locked Architecture Decisions*, `DEC-01` s.d. `DEC-16`), serta batas ruang lingkup platform saat ini.
@@ -7,12 +10,11 @@ Dokumen ini menjelaskan identitas aktual **xProject**, sejarah evolusinya berdas
 
 ## 2. Apa Sebenarnya xProject?
 
-**xProject** (secara internal juga dinamai **ProjectStarter v2.0** di `config/platform.php`, `README.md`, dan `scripts/create-project.sh`) adalah **fondasi platform aplikasi enterprise berbasis Laravel 13 dan Livewire 4** yang dirancang sebagai *starter platform* modular dan netral-merek (*brand-neutral*) untuk membangun aplikasi operasional, back-office, dan sistem manajemen instansi/korporasi tanpa membangun ulang fondasi autentikasi, IAM, audit trail, keamanan, antrean massal, manajemen penyimpanan, maupun formulir dinamis dari nol.
+**xProject** (secara internal juga dinamai **ProjectStarter v2.1** di `config/platform.php`, `README.md`, dan `scripts/create-project.sh`) adalah **fondasi platform aplikasi enterprise berbasis Laravel 13 dan Livewire 4** yang dirancang sebagai *starter platform* modular dan netral-merek (*brand-neutral*) untuk membangun aplikasi operasional, back-office, dan sistem manajemen instansi/korporasi tanpa membangun ulang fondasi autentikasi, IAM, audit trail, keamanan, antrean massal, manajemen penyimpanan, maupun formulir dinamis dari nol.
 
-### Pembedaan Penting: Niat Arsitektur vs. Kondisi Aktual
-Berdasarkan audit menyeluruh terhadap 580 file PHP di `app/`, 16 migrasi, 38 konfigurasi, 270 view, dan 101 file test:
-1. **Fondasi Inti Platform (`app/Platform/`) sudah terbentuk sangat substansial**, meliputi Unified IAM (`0–100` role scale, feature flags, simulator, sudo mode), Append-Only Audit Ledger (HMAC-SHA-256 + partisi bulanan PostgreSQL + PII redactor), Field Encryption (AES-256-GCM + blind index), Scheduler Task V.1.0 (`TrackedJob` + `JobProgress`), Multi-Driver DB Monitor (PG/MySQL/SQLite + AST EXPLAIN sandbox), Cloud Storage Multi-Provider (Local/S3/GDrive), Media Vault privat, Notification Orchestrator 4 kanal, serta CLI provisioning (`platform:init` dan `scripts/create-project.sh`).
-2. **Transisi dari proyek pendahulu (SURVEYOR -> SIDAK / SELARAS / PATEN) belum 100% tuntas di semua lapisan.** Masih ditemukan koeksistensi lapisan lama (`app/Services/*`, `app/Models/*`, `app/Traits/DinamisForm/*`), 14 model *orphan* yang tabelnya sudah dihapus/tidak ada, beberapa endpoint REST API legacy yang rusak atau rentan, ekstensi phantom `workflow` yang diklaim ada di dokumentasi/skrip namun belum memiliki kode PHP/UI, serta konflik konfigurasi CSP produksi (`livewire.csp_safe = false` vs strict CSP).
+### Ringkasan Kondisi Terverifikasi (`627` PHP `app/`, `30` migrasi, `129` file test)
+1. **Fondasi Inti Platform (`app/Platform/`) sangat matang:** Unified IAM (`0–100` role scale, feature flags, simulator, sudo mode), Append-Only Audit Ledger (HMAC-SHA-256 + auto-partisi bulanan PG + PII redactor), Field Encryption (AES-256-GCM + blind index), Scheduler Task V.1.0 (`TrackedJob` + `JobProgress`), Multi-Driver DB Monitor (PG/MySQL/SQLite + AST EXPLAIN sandbox), Cloud Storage Multi-Provider (Local/S3/GDrive), Media Vault privat, Notification Orchestrator 4 kanal, Command Palette (`Ctrl+K`), Observability (`/metrics`, `platform:doctor`), serta CLI provisioning (`platform:init` dan `scripts/create-project.sh` untuk 16 ekstensi).
+2. **Konsolidasi Arsitektur & Keamanan Selesai:** `FormBuilderEditor` reusable (`FormBuilder` + `ServiceSchemaBuilder`), integrasi SOP `ServiceStatusManager` + `WorkflowEngineService` (standalone `WorkflowStudio` & legacy `IamAccessRequest*` dihapus), `SystemBootstrapSeeder` vs `DemoSeeder`, `livewire.csp_safe = true` dengan Strict CSP & 7-Gate UI/UX PASS (`616 passed, 6 skipped, 0 failed`).
 
 ---
 

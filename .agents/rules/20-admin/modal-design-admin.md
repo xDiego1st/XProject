@@ -67,12 +67,12 @@ Header menggunakan gradien royal blue yang elegan, ikon avatar kaca transparan (
             </span>
         </div>
     </div>
-    <!-- Circular Glass Close Button -->
-    <a href="#" class="close btn btn-sm btn-icon rounded-circle text-white"
-        wire:click.prevent="closeModal"
+    <!-- Circular Glass Close Button (Client-Side 0ms Dismiss — NEVER wire:click="closeModal") -->
+    <button type="button" class="close btn btn-sm btn-icon rounded-circle text-white border-0"
+        data-bs-dismiss="modal" aria-label="Tutup"
         style="background: rgba(255, 255, 255, 0.15); width: 32px; height: 32px;">
         <em class="icon ni ni-cross"></em>
-    </a>
+    </button>
 </div>
 ```
 
@@ -110,10 +110,11 @@ Setiap input wajib memiliki pembungkus ikon di sisi kiri (`.form-icon-left`) dan
 - Kategori / Jenis / Status: `text-info` atau `text-warning` (`ni-layers`, `ni-calendar`)
 - Koordinat / GPS: `text-azure` (`ni-crosshair`)
 
-### C. Pola Kotak Switch Status Aktif
+### C. Pola Kotak Switch Status Aktif (Dual-Theme Safe — Zero Inline Light Background)
 ```blade
 <div class="col-12 pt-1">
-    <div class="card rounded-3 p-3 shadow-none border" style="background: #f8fafc; border-color: #e2e8f0;">
+    {{-- Gunakan class semantik Dual-Theme (didefinisikan di resources/css/ dengan 5 Quad-Ancestor Dark Mode, BUKAN style="background: #f8fafc") --}}
+    <div class="card rounded-3 p-3 shadow-none border modal-status-switch-card">
         <div class="d-flex align-items-center justify-content-between">
             <div>
                 <div class="d-flex align-items-center gap-2 mb-1">
@@ -144,20 +145,21 @@ Tombol di bagian bawah modal dibuat dengan sudut membulat penuh (*pill*), kontra
 
 ```blade
 <div class="col-12 text-end pt-3 border-top d-flex align-items-center justify-content-end gap-2">
-    <!-- Tombol Batal -->
-    <button type="button" class="btn btn-light rounded-pill px-4 text-muted border shadow-none"
-        wire:click="closeModal">
+    <!-- Tombol Batal (Client-Side 0ms Dismiss; server hanya dispatch close-modal saat submit sukses) -->
+    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 shadow-none"
+        data-bs-dismiss="modal">
         Batal
     </button>
     <!-- Tombol Simpan Bergradien -->
     <button type="submit"
         class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-2"
         style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); border: none;"
-        wire:loading.attr="disabled">
-        <span wire:loading.remove>
+        wire:loading.attr="disabled"
+        wire:target="save">
+        <span wire:loading.remove wire:target="save">
             <em class="icon ni ni-save me-1"></em>Simpan Data
         </span>
-        <span wire:loading>
+        <span wire:loading wire:target="save" style="display: none;">
             <em class="spinner-border spinner-border-sm me-1"></em>Menyimpan...
         </span>
     </button>

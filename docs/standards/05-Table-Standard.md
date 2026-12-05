@@ -140,77 +140,53 @@ Komponen Blade Reusable: `<x-custom.table.selection-banner :selected="$selected"
 
 ---
 
-## 5. Spesifikasi Toolbar Bulk Action (Select2 dengan Pencarian)
+## 5. Spesifikasi Toolbar Bulk Action (Select2 Anti-Stretch & Wajib Konfirmasi SweetAlert2)
 
-Toolbar dropdown aksi massal diletakkan di sisi kiri toolbar card dan **WAJIB** menggunakan **Select2 dengan fitur pencarian aktif** (`data-search="on"`):
+Toolbar dropdown aksi massal diletakkan di sisi kiri toolbar card dan **WAJIB** mengikuti standar terpadu [`bulk-action-and-table-select2.md`](../../.agents/rules/30-components/bulk-action-and-table-select2.md) dan [`sweetalert-dialogs.md`](../../.agents/rules/30-components/sweetalert-dialogs.md) (**pengecualian teknis terdokumentasi**: `dropdownAutoWidth: false`, `data-search="off"`, `minimumResultsForSearch: Infinity`, `allowClear: false`, **ZERO inline `onchange`**, dan tombol **"Terapkan" WAJIB memicu konfirmasi SweetAlert2** via `$confirmBulkAction`):
 
 ```blade
-<div class="bulk-select-wrap" style="min-width: 220px;"
-    wire:key="bulk-select-wrap-{{ $withTrash ? 'trash' : 'active' }}"
-    x-data="{
-        initSelect2() {
-            let el = $(this.$refs.bulkSelect);
-            if (!el.length || !$.fn.select2) return;
-            if (el.hasClass('select2-hidden-accessible')) {
-                el.select2('destroy');
-            }
-            el.select2({
-                placeholder: el.data('placeholder') || 'Pilih Aksi Massal...',
-                allowClear: true,
-                width: '100%',
-                dropdownAutoWidth: true,
-                minimumResultsForSearch: 0
-            });
-            el.off('change.bulkSelect2').on('change.bulkSelect2', function () {
-                $wire.set('bulkAction', $(this).val());
-            });
-        }
-    }"
-    x-init="
-        initSelect2();
-        $wire.on('reset-select2', () => {
-            let el = $(this.$refs.bulkSelect);
-            if (el.length && $.fn.select2) {
-                el.val('').trigger('change.select2');
-            }
-        });
-        $wire.on('resetSelect', () => {
-            let el = $(this.$refs.bulkSelect);
-            if (el.length && $.fn.select2) {
-                el.val('').trigger('change.select2');
-            }
-        });
-    ">
-    <select x-ref="bulkSelect" id="selectBulkAction_{{ $this->getId() }}"
-        class="form-select js-select2" data-search="on"
-        data-placeholder="Pilih Aksi Massal..."
-        wire:model="bulkAction"
-        onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction');">
-        <option value="">Pilih Aksi Massal...</option>
-        @if ($withTrash)
-            {{-- MODE SAMPAH: HANYA ADA SATU OPSI YAITU PULIHKAN --}}
-            <option value="restore">Pulihkan Data Terpilih</option>
-        @else
-            {{-- MODE NORMAL: AKSI DOMAIN + HAPUS KE SAMPAH --}}
-            <option value="verify_all">Verifikasi Terpilih</option>
-            <option value="delete">Pindah ke Sampah</option>
-        @endif
-    </select>
-</div>
+<div class="d-flex align-items-center gap-2 flex-wrap"
+    x-data="userBulkSelect('selectBulkAction_{{ $this->getId() }}')">
+    <div class="bulk-select-wrap" style="min-width: 220px;"
+        wire:ignore
+        wire:key="bulk-select-wrap-{{ $this->getId() }}-{{ $withTrash ? 'trash' : 'active' }}">
+        <select id="selectBulkAction_{{ $this->getId() }}"
+            class="form-select js-select2"
+            data-search="off"
+            data-placeholder="Pilih Aksi Massal..."
+            wire:model.live="bulkAction">
+            <option value="">Pilih Aksi Massal...</option>
+            @if ($withTrash)
+                {{-- MODE SAMPAH: HANYA ADA SATU OPSI YAITU PULIHKAN --}}
+                <option value="restore">Pulihkan Data Terpilih</option>
+            @else
+                {{-- MODE NORMAL: AKSI DOMAIN + HAPUS KE SAMPAH --}}
+                <option value="verify_all">Verifikasi Terpilih</option>
+                <option value="delete">Pindah ke Sampah</option>
+            @endif
+        </select>
+    </div>
 
-<button type="button"
-    class="btn btn-sm btn-primary rounded-3 {{ (!empty($selected) || $selectAllMatching) && !empty($bulkAction) ? '' : 'disabled' }}"
-    wire:click.prevent="bulkButton" wire:loading.attr="disabled"
-    wire:target="bulkButton"
-    {{ (empty($selected) && !$selectAllMatching) || empty($bulkAction) ? 'disabled' : '' }}>
-    <span>Terapkan</span>
-</button>
+    <button type="button"
+        class="btn btn-sm btn-primary rounded-3"
+        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses seluruh data yang dipilih?')"
+        wire:loading.attr="disabled"
+        wire:target="bulkButton"
+        :disabled="!bulkActionVal || ({{ (empty($selected) && !$selectAllMatching) ? 'true' : 'false' }})"
+        :class="{ 'disabled': !bulkActionVal || ({{ (empty($selected) && !$selectAllMatching) ? 'true' : 'false' }}) }">
+        <span wire:loading.remove wire:target="bulkButton">Terapkan</span>
+        <span wire:loading wire:target="bulkButton" style="display: none;">
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...
+        </span>
+    </button>
+</div>
 ```
 
 > **PENTING**:
-> 1. Wajib mengaktifkan pencarian (`data-search="on"` & `minimumResultsForSearch: 0`) pada Select2 bulk action.
-> 2. Dilarang menempatkan teks jumlah terpilih maupun tombol batal di samping tombol `Terapkan`. Seluruh status dan pembatalan dipusatkan pada `selection-banner`.
-> 3. Integrasi Alpine `x-init` dan listener event `reset-select2` serta `resetSelect` memastikan dropdown Select2 langsung kembali ke placeholder kosong saat aksi selesai atau dibatalkan.
+> 1. **DILARANG** memakai `dropdownAutoWidth: true` (memicu bug dropdown melebar `100vw`) dan **DILARANG** atribut inline `onchange="..."` (melanggar strict CSP `script-src-attr`).
+> 2. **WAJIB** memicu konfirmasi SweetAlert2 (`$confirmBulkAction($wire, '...')`) sebelum mengeksekusi `bulkButton`, serta menjalankan prosesnya secara asinkron via Scheduler Task V.1.0 (`TrackedJob` + `<x-custom.job-progress-overlay />`).
+> 3. Dilarang menempatkan teks jumlah terpilih maupun tombol batal di samping tombol `Terapkan`. Seluruh status dan pembatalan dipusatkan pada `<x-custom.table.selection-banner>`.
+> 4. Listener `reset-select2` dan `resetSelect` memastikan dropdown bulk action otomatis kembali ke placeholder kosong saat aksi selesai atau dibatalkan.
 
 ---
 

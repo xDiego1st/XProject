@@ -11,7 +11,6 @@ use App\Livewire\Page\Login\WebSettings;
 use App\Livewire\System\AccessKeyManagement\AccessKeyList;
 use App\Livewire\System\CloudStorage\Browser\CloudFileBrowser;
 use App\Livewire\System\Iam\IamAccessManager;
-use App\Livewire\System\Iam\IamAccessRequestList;
 use App\Livewire\System\Iam\IamFeatureFlagList;
 use App\Livewire\System\Iam\IamPermissionGroupManager;
 use App\Livewire\System\Iam\IamPermissionList;
@@ -62,7 +61,6 @@ class Stage2ProgressiveDeferredLoadTest extends TestCase
             IamPermissionGroupManager::class,
             IamUserOverrideManager::class,
             IamFeatureFlagList::class,
-            IamAccessRequestList::class,
             IamSimulator::class,
             IamSecuritySetting::class,
             AccessKeyList::class,

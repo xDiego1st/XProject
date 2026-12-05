@@ -1,6 +1,6 @@
 # Glossary — Glosarium Teknis xProject
 
-Dokumen ini mendefinisikan istilah baku yang digunakan secara konsisten di seluruh dokumentasi teknis dan produk **xProject (`ProjectStarter v2.0`)**.
+Dokumen ini mendefinisikan istilah baku yang digunakan secara konsisten di seluruh dokumentasi teknis dan produk **xProject (`ProjectStarter v2.1`)**.
 
 ---
 
@@ -20,13 +20,13 @@ Dokumen ini mendefinisikan istilah baku yang digunakan secara konsisten di selur
 - **Fail-Closed**: Prinsip keamanan di mana ketiadaan konfigurasi, policy, izin, atau scope secara default menghasilkan penolakan akses (`DENY` / `403` / empty result), bukan mengizinkan akses.
 - **Gmail Exclusion Model (Cross-Page Selection)**: Pola seleksi massal lintas halaman pada `WithCustomPagination` + `WithBulkAction` yang menyimpan bendera `$selectAllMatching = true` beserta daftar pengecualian `$excludedIds` alih-alih memuat seluruh ID tabel ke memori.
 - **Hybrid Form Storage (`DEC-07`)**: Penyimpanan hasil formulir dinamis secara bersamaan dalam JSON bersarang (`form_submissions.answers`) dan proyeksi kolom terindeks (`form_submission_values`) agar query filter dan pelaporan tetap cepat lintas PostgreSQL, MySQL, dan SQLite.
-- **IAM (Identity & Access Management)**: Subsistem otorisasi terpusat di `App\Platform\Iam\*` yang menyatukan Spatie RBAC (`roles`/`permissions`), skala hierarki `0–100`, `iam_user_overrides` (allow/deny), `iam_role_menu_permissions`, `iam_feature_flags`, `iam_user_scopes`, `iam_access_requests`, dan `IamSimulator`.
+- **IAM (Identity & Access Management)**: Subsistem otorisasi terpusat di `App\Platform\Iam\*` yang menyatukan Spatie RBAC (`roles`/`permissions`), skala hierarki `0–100`, `iam_user_overrides` (allow/deny), `iam_role_menu_permissions`, `iam_feature_flags`, `iam_user_scopes`, dan `IamSimulator` *(legacy `IamAccessRequest*` telah dihapus secara permanen)*.
 - **Modular Monolith (4-Layer)**: Arsitektur aplikasi tunggal dengan batas namespace tegas: Layer 1 `App\Platform\` (Core), Layer 2 `App\Platform\Contracts\` (IoC Contracts/Registries), Layer 3 `App\Extensions\` (Ekstensi opsional), dan Layer 4 `App\Modules\` (Modul bisnis turunan).
 
 ## N–S
 
 - **PathJail**: Utilitas keamanan di `App\Platform\Storage\Support\PathJail` yang menormalkan path, memblokir null-byte dan `..`, serta memverifikasi containment via `realpath()` agar akses berkas tidak keluar dari direktori root.
-- **Phantom Extension (`workflow`)**: Ekstensi yang masih tercantum di `README.md`, `scripts/`, `PlatformInitCommand`, dan memiliki 1 folder migrasi + 1 kontrak interface, tetapi tidak terdaftar di `config/platform.php` dan tidak memiliki kode implementasi PHP maupun UI.
+- **Phantom Extension (`workflow` — Historis Baseline):** Istilah audit awal saat `workflow` belum terdaftar di `config/platform.php`; kini telah **diimplementasikan penuh** (`EXT_WORKFLOW_ENABLED=true`) dan tata kelola SOP-nya terintegrasi ke `ServiceStatusManager` + `WorkflowEngineService`.
 - **Platform Extension (`PlatformExtensionContract`)**: Modul fitur opsional di `app/Extensions/*` yang dikendalikan melalui Kontrol Ekstensi 2-Lapis: Tier 1 (`config/platform.php` / `EXT_*_ENABLED`) dan Tier 2 (`iam_feature_flags` / middleware `feature:module.<key>`).
 - **RegisteredFileManifestRegistry**: Registri IoC tempat Core dan setiap Extension mendaftarkan daftar path berkas aktif di database agar pemindai *orphan files* (`StorageService`) tidak mengkarantina berkas yang masih digunakan.
 - **Scheduler Task V.1.0**: Arsitektur pemrosesan latar belakang xProject berbasis `TrackedJob`, `JobProgress`, `WithJobProgress`, `AbortIfTaskCancelled`, `SchedulerTaskRecoveryService`, `GlobalSchedulerTaskDock`, dan `scheduled_task_logs`.

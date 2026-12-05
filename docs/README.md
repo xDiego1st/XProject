@@ -5,7 +5,7 @@
 </p>
 
 > **Single Source of Truth untuk pemahaman teknis, arsitektur, mekanisme internal, postur keamanan, kualitas kode, dan roadmap evolusi platform xProject.**
-> Diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only Baseline + **Seluruh 5 Tahap Evolusi Platform Stage 1 `P0` s.d. Stage 5 `P3`** selesai & terverifikasi 5 Desember 2026: **16 Ekstensi [14 default-aktif + 2 opt-in ketat]**, **19 Kontrak IoC 100% aktif**, **31 Policies teruji**, **575 passed / 0 failed (6.546 assertions)**, **Pint 100% PASS**, **`0` Composer/NPM advisories**, **OpenAPI 3.1 v2.1.0**, **`platform:doctor` 0 fail**, **CI/Docker**, dan **Strict CSP + Light/Dark Mode lulus uji browser live Google Chrome Dev**).
+> Diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only Baseline + **Stage 1–5** + **Engineering Excellence Campaign M0–M11** terverifikasi 5 Desember 2026: **16 Ekstensi [14 default-aktif + 2 opt-in ketat]**, **19 Kontrak IoC 100% aktif**, **31 Policies teruji**, **616 passed, 6 skipped, 0 failed (9,408 assertions)**, **Pint 100% PASS**, **`0` Composer/NPM advisories**, **OpenAPI 3.1 v2.1.0**, **`platform:doctor` 0 fail**, **CI/Docker**, dan **7-Gate UI/UX + Strict CSP + Light/Dark Mode lulus Chrome DevTools QA**).
 
 ---
 
@@ -15,11 +15,11 @@
 | :--- | :--- | :--- |
 | **Identitas Platform** | **ProjectStarter v2.1 (`xProject`)** — Fondasi *Enterprise Application Platform* modular berbasis PHP & Laravel | [Project Overview](overview/project-overview.md) |
 | **Runtime & Framework** | PHP **8.5.13** (`^8.3`), Laravel **13.45.0**, Livewire **4.4.8** (`csp_safe=true`), Jetstream **5.5.3**, Sanctum **4.3.3**, Spatie Permission **6.25.0**, Reverb **1.12.0**, Vite **8.4.1** | [Technology Stack](overview/technology-stack.md) |
-| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan Matang** (`Platform`, `Contracts`, `Extensions`, `Modules`): **19 kontrak IoC 100% aktif**, seluruh 5 dual-stack dikonsolidasi, `0` `env()` di luar `config/`, batas lapisan dijaga `PlatformBoundaryTest` & `platform:doctor` | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
+| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan Matang** (`Platform`, `Contracts`, `Extensions`, `Modules`): **19 kontrak IoC 100% aktif**, konsolidasi `FormBuilderEditor` (dipakai `FormBuilder` & `ServiceSchemaBuilder`), konsolidasi SOP approval ke `ServiceStatusManager` + `WorkflowEngineService` (standalone `WorkflowStudio` & legacy `IamAccessRequest*` dihapus), `0` `env()` di luar `config/`, batas lapisan dijaga `PlatformBoundaryTest` & `platform:doctor` | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
 | **Modul & Ekstensi** | **10 Core Platform Subsystems** (+ Command Palette `Ctrl+K`, Locale/Preferences `id`/`en`, Announcements, Modular Widgets, Observability Pack), **16 Ekstensi Terdaftar** (**14 default-aktif** termasuk `workflow`, `webhooks`, `document_generation`, `reporting` + **2 opt-in ketat** `sso_oidc` & `ai_assistant`), serta Scaffolder CLI (`make:platform-extension` / `make:platform-module`) | [Module Catalog](modules/module-catalog.md) |
-| **REST API & Policies** | Endpoint `/api/*` + `/metrics` + `/documents/verify/{hash}` terstandarisasi dengan amplop error JSON seragam (`401/403/404/405/422/429/500/503`), `per_page <= 100`, spesifikasi **[OpenAPI 3.1 v2.1.0](api/openapi.yaml)**, dan cakupan uji untuk seluruh **31 Policy** | [API Architecture](api/README.md), [API Endpoints](api/endpoints.md) |
-| **Basis Data & Performa** | **26 migrasi non-destruktif** (+ 26 indeks FK/query, auto-partisi PG bulanan `audit:ensure-partitions`, `MassPrunable` penuh), 4 hotspot OOM & N+1 teratasi, **`vendor.css` 1,22 MB** (bebas Trezo), `/login` bebas `vendor.css`, konsolidasi SQL 1-query untuk 4 widget core (`Dashboard` `this_year` <= 45 query) | [Database Overview](database/README.md), [Performance Audit](quality/performance-audit.md) |
-| **Keamanan, CI & Pengujian** | **12/12 Critical** & **16/16 High** selesai, **0 Composer/NPM advisories**, **Strict CSP + Light/Dark Mode** lulus live Chrome Dev lintas seluruh rute inti & Stage 3–5, **575 passed, 6 skipped, 0 failed (6.546 assertions)**, **Pint PASS 100%**, `platform:doctor` (`0` fail), CI `.github/workflows/ci.yml` + `Dockerfile` + `compose.yaml` | [Security Audit Findings](security/audit-findings.md), [Maturity Assessment](roadmap/current-state.md) |
+| **REST API & Policies** | **32 route `/api/*`** (`31` endpoint + `fallback`) + `/metrics` + `/documents/verify/{hash}` terstandarisasi dengan amplop error JSON seragam (`401/403/404/405/422/429/500/503`), `per_page <= 100`, spesifikasi **[OpenAPI 3.1 v2.1.0](api/openapi.yaml)**, dan cakupan uji untuk seluruh **31 Policy** | [API Architecture](api/README.md), [API Endpoints](api/endpoints.md) |
+| **Basis Data & Performa** | **30 migrasi non-destruktif** (`14` core + `16` ekstensi, `83` tabel terdefinisi, +13 hot-path composite indexes `2026_12_05_000022`, auto-partisi PG bulanan `audit:ensure-partitions`, `MassPrunable` penuh), pemisahan **`SystemBootstrapSeeder`** (aman di produksi, non-overwriting) vs **`DemoSeeder`** (guarded non-prod), **Vite build `public/build/assets` = `3.64 MB` (`3,818,523` bytes)** (`26` file, `vendor.css` **`1,246.44 kB`**, `app.css` `245.46 kB`, `0` warning), memoization `User::highestRoleLevel()` & `StatusRegistry` | [Database Overview](database/README.md), [Performance Audit](quality/performance-audit.md) |
+| **Keamanan, CI & Pengujian** | **12/12 Critical**, **16/16 High**, dan seluruh temuan lanjutan (`SEC-M14`, `SEC-L02`..`SEC-L06`, `SEC-I02`, SOP IDOR/ReDoS) selesai, **0 Composer/NPM advisories**, **7-Gate UI/UX (SweetAlert2, ToastMagic, Select2+Clear X, Dual-Theme Modals) + Strict CSP + Light/Dark Mode** lulus live Chrome DevTools (`320px–1440px`), **616 passed, 6 skipped, 0 failed (9,408 assertions)**, **Pint PASS 100%**, `platform:doctor` (`0` fail), CI `.github/workflows/ci.yml` + `Dockerfile` + `compose.yaml` | [Security Audit Findings](security/audit-findings.md), [Maturity Assessment](roadmap/current-state.md) |
 
 ---
 
@@ -45,7 +45,7 @@
 - [System Architecture](architecture/system-architecture.md) — Arsitektur 4 lapisan, pemisahan domain, dan diagram topologi sistem.
 - [Modular Monolith Assessment](architecture/modular-monolith.md) — Penilaian mendalam berbasis bukti atas batas modul, *upward imports*, dan koeksistensi legacy.
 - [Application Lifecycle](architecture/application-lifecycle.md) — Alur request Web/API, ServiceProvider, middleware stack, console, queue, broadcasting, dan frontend.
-- [Module Architecture](architecture/module-architecture.md) — Kontrol Ekstensi 2-Lapis (`config/platform.php` + Feature Flags) dan katalog 16 kontrak IoC (`app/Platform/Contracts/`).
+- [Architecture Module Control](architecture/module-architecture.md) — Kontrol Ekstensi 2-Lapis (`config/platform.php` + Feature Flags) dan katalog 19 kontrak IoC (`app/Platform/Contracts/`).
 - [Dependency Map](architecture/dependency-map.md) — Diagram ketergantungan antar-modul, *shared services*, coupling, serta pemisahan Core vs Optional.
 
 ### 3. Katalog & Dossier Modul (`modules/`)
@@ -63,7 +63,7 @@
   - [Smart Navigation Confirmation](modules/smart-navigation-confirmation/README.md)
 - **Configurable Extensions (14 Default-Aktif + 2 Opt-In Ketat):**
   - [Dynamic Forms (`dynamic_forms`)](modules/ext-dynamic-forms/README.md)
-  - [Workflow & Approval Studio (`workflow`)](modules/ext-workflow/README.md)
+  - [Workflow & Approval Engine (`workflow` — terintegrasi SOP Layanan)](modules/ext-workflow/README.md)
   - [Service Catalog (`service_catalog`)](modules/ext-service-catalog/README.md)
   - [Import / Export (`import_export`)](modules/ext-import-export/README.md)
   - [Campaigns (`campaigns`)](modules/ext-campaigns/README.md)
@@ -90,14 +90,14 @@
 - [File Storage & Media Vault](mechanisms/file-storage.md) — Upload, `PathJail`, `MediaPolicy`, signed URL, 3 cloud provider, dan orphan quarantine.
 - [Notifications](mechanisms/notifications.md) — `NotificationOrchestrator`, 4 kanal (In-App, Mail, WAKU WA, Reverb), preferensi, dan read tracking.
 - [Logging & Audit Trail](mechanisms/logging-audit.md) — `CorrelationContextMiddleware`, `AuditPiiRedactor`, rantai HMAC-SHA-256, partisi, dan arsip.
-- [Queue & Background Jobs](mechanisms/queue-jobs.md) — Scheduler Task V.1.0, `TrackedJob`, `JobProgress`, recovery, allowlist scheduler, 21 job, 15 command.
+- [Queue & Background Jobs](mechanisms/queue-jobs.md) — Scheduler Task V.1.0, `TrackedJob`, `JobProgress`, recovery, allowlist scheduler, 21 job (`app/Jobs`), 20 command, 14 jadwal.
 - [Error Handling](mechanisms/error-handling.md) — Penanganan exception Web vs API di `bootstrap/app.php` dan `ErrorExperienceCatalog` (15 kode HTTP).
 
 ### 6. Basis Data & Model Data (`database/`)
 - [Database Overview](database/README.md)
 - [Schema Overview & Migrations](database/schema-overview.md)
 - [Entity Relationship Diagrams (ERD)](database/entity-relationship.md)
-- [Complete Table Catalog (72 Tables)](database/table-catalog.md)
+- [Complete Table Catalog (83 Tables)](database/table-catalog.md)
 - [Data Integrity & Schema Quality](database/data-integrity.md)
 
 ### 7. Keamanan (`security/`)
@@ -118,7 +118,7 @@
 - [Coding Conventions](development/coding-conventions.md)
 - [Module & Extension Development](development/module-development.md)
 - [Troubleshooting](development/troubleshooting.md)
-- **Standar UI & Performa Terpelihara (`standards/`):** [Custom Table Pagination](standards/custom-table-pagination.md), [Table Standard](standards/05-Table-Standard.md), [Smooth Page Transition](standards/06-Smooth-Page-Transition-PRD.md), [Progressive Shimmer & Query Performance](standards/07-Progressive-Shimmer-And-Admin-Performance-PRD.md).
+- **Standar UI & Performa Terpelihara (`standards/`):** [**Mandatory UI/UX & 7-Gate PRD Governance Standard**](standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md), [**Responsive UI/UX & Cross-Viewport Standard**](standards/10-Responsive-UI-UX-And-Cross-Viewport-Standard.md), [Standards Index](standards/README.md), [Custom Table Pagination](standards/custom-table-pagination.md), [Table Standard](standards/05-Table-Standard.md), [Smooth Page Transition](standards/06-Smooth-Page-Transition-PRD.md), [Progressive Shimmer & Query Performance](standards/07-Progressive-Shimmer-And-Admin-Performance-PRD.md).
 
 ### 10. Operasional & API (`operations/` & `api/`)
 - [Configuration Management](operations/configuration.md) | [Deployment Overview](operations/deployment-overview.md) | [Queue Management](operations/queue-management.md)
@@ -135,6 +135,8 @@
 ### 12. Laporan Audit & Arsip (`audit/` & `archive/`)
 - [Final Executive Audit Report](audit/audit-summary.md) — Laporan ringkas 12 poin + baseline & completion checklist.
 - [Repository Inventory](audit/repository-inventory.md) | [Technology Inventory](audit/technology-inventory.md) | [Feature Inventory Summary](audit/feature-inventory.md) | [Module Inventory Summary](audit/module-inventory.md)
+- [UI/UX Engineering Standards & AI Agent Rule Governance Audit](audit/ui-ux-standards-and-agent-governance-audit.md) — Audit forensik rules, halaman, 68 modal, SweetAlert2, ToastMagic, 101 `<select>` + tombol Clear `X`, dan 98 komponen reusable.
+- [Responsive UI/UX Audit & Cross-Viewport QA Report](audit/responsive-ui-ux-audit-and-viewport-qa.md) — Inventaris 219 route, audit 31 kategori komponen bersama, optimasi mobile/lintas-viewport, matriks QA 61 halaman × 8 Core Viewports (`488/488` PASS) + extended/boundary/landscape/zoom, serta bukti visual Before/After.
 - [Documentation Forensic Audit & Reconstruction Report](audit/documentation-audit.md)
 - [Documentation Validation Report](audit/documentation-validation.md)
 - [Audit Limitations](audit/audit-limitations.md)

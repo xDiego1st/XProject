@@ -30,10 +30,12 @@ php artisan migrate --seed
 php artisan storage:link
 ```
 
-> **Peringatan Konfigurasi Lokal Penting:**
-> - Periksa `CACHE_DRIVER` di `.env` karena `config/cache.php:18` saat ini membaca `CACHE_DRIVER` (bukan `CACHE_STORE`).
+> **Catatan Konfigurasi Lokal Penting (Terverifikasi):**
+> - `config/cache.php` membaca `CACHE_STORE` (standar Laravel 13); pastikan `.env` sinkron dengan `CACHE_STORE` & `SESSION_ENCRYPT=true`.
+> - `config/session.php` mengatur `'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://'))` — aman untuk HTTP lokal (`http://localhost:8000`) sekaligus otomatis secure pada `https://`.
 > - Atur `AUDIT_HMAC_SECRET` terpisah dari `APP_KEY` dan isi `BACKUP_ARCHIVE_PASSWORD` untuk backup terenkripsi.
-> - Flag `EXT_WORKFLOW_ENABLED` yang ditulis oleh `platform:init` saat ini tidak aktif karena `workflow` belum terdaftar di `config/platform.php`.
+> - Seluruh **16 ekstensi** (`14` default-aktif termasuk `EXT_WORKFLOW_ENABLED=true` + `2` opt-in `EXT_SSO_OIDC_ENABLED=false` & `EXT_AI_ASSISTANT_ENABLED=false`) didukung oleh `config/platform.php`, `platform:init`, dan `scripts/create-project.sh`.
+> - `DatabaseSeeder` memisahkan `SystemBootstrapSeeder` (aman idempoten di produksi) dan `DemoSeeder` (dilewati otomatis di produksi).
 
 ---
 
@@ -46,7 +48,7 @@ php artisan serve
 # Queue worker sesuai 9 antrean prioritas (QueueRegistryService::PRIORITY_DEFAULTS)
 php artisan queue:work --queue=critical,otp,notifications,exports,imports,bulk,backups,audit,default
 
-# Scheduler lokal (menjalankan 10 task di routes/console.php)
+# Scheduler lokal (menjalankan 14 task di routes/console.php)
 php artisan schedule:work
 
 # WebSocket server (opsional jika BROADCAST_CONNECTION=reverb)
@@ -83,26 +85,28 @@ Skrip 10-tahap `scripts/create-project.sh` (beserta pustaka `scripts/lib/{valida
     --yes
 ```
 
-**Catatan Audit Penting pada Skrip Provisioning:**
-- Setelah provisioning selesai, **segera ganti `REVERB_APP_KEY` & `REVERB_APP_SECRET`** di `.env` karena `scripts/lib/identity_replacer.py:127-129` masih menulis nilai terprediksi `{slug}-key` / `{slug}-secret`.
-- Hindari memakai flag `--resume` pada folder eksisting non-Laravel karena `scripts/lib/github.sh:196-199` menjalankan `rm -rf "$dest_dir"` bila `composer.json` tidak ditemukan.
+**Catatan Operasional Skrip Provisioning (`ProjectStarter v2.1`):**
+- `scripts/lib/identity_replacer.py` menghasilkan `REVERB_APP_KEY` & `REVERB_APP_SECRET` acak kriptografis saat provisioning (dan mendukung seluruh 16 ekstensi modular).
+- Hindari memakai flag `--resume` pada folder eksisting non-Laravel karena `scripts/lib/github.sh` menjalankan `rm -rf "$dest_dir"` bila `composer.json` tidak ditemukan.
 
 ---
 
 ## 5. Pengujian & Kualitas Kode
 
 ```bash
-# Jalankan test suite pada SQLite :memory: (tanpa mengubah .phpunit.result.cache)
-php artisan test --do-not-cache-result
+# Jalankan test suite pada SQLite :memory: (tanpa mengubah riwayat/cache)
+php artisan test --do-not-record-test-run-history --compact
 
-# Cek gaya kode PSR-12 / Laravel Pint
+# Cek gaya kode PSR-12 / Laravel Pint & Strict CSP
 ./vendor/bin/pint --test
+php artisan csp:refactor --dry-run
+php artisan platform:doctor --json
 
 # Verifikasi rantai integritas HMAC Unified Audit Ledger
 php artisan audit:verify-integrity
 ```
 
-*(Catatan: 7 file test di `tests/Feature/` membuat berkas sementara di `storage/` lalu membersihkannya di `finally` — pastikan test berjalan selesai tanpa `SIGKILL`.)*
+*(Seluruh test suite berjalan terisolasi pada SQLite `:memory:` menggunakan `UsesIsolatedStoragePath` dan `User::factory()->create()`, tanpa menyentuh `storage/` riil maupun database PostgreSQL lokal.)*
 
 ---
 

@@ -23,17 +23,16 @@ class StickyFooterAndLayoutIntegrityTest extends TestCase
         $this->assertStringContainsString('class="nk-wrap d-flex flex-column min-vh-100"', $baseContent);
         $this->assertStringContainsString('class="nk-content flex-grow-1 d-flex flex-column"', $baseContent);
 
-        // Check footer partial has sticky positioning
-        $this->assertStringContainsString('nk-footer mt-auto sticky-bottom', $footerContent);
-        $this->assertStringContainsString('position: sticky;', $footerContent);
-        $this->assertStringContainsString('bottom: 0;', $footerContent);
-        $this->assertStringContainsString('z-index: 990;', $footerContent);
+        // Check footer partial uses responsive Flexbox bottom-footer layout (never obstructs mobile viewports)
+        $this->assertStringContainsString('nk-footer mt-auto app-admin-footer', $footerContent);
+        $this->assertStringNotContainsString('position: sticky;', $footerContent);
 
-        // Check app.css rules
+        // Check app.css rules enforce Flexbox bottom positioning + 5 Quad-Ancestor Dark Mode
         $this->assertStringContainsString('.nk-footer', $cssContent);
         $this->assertStringContainsString('margin-top: auto !important;', $cssContent);
-        $this->assertStringContainsString('position: sticky !important;', $cssContent);
-        $this->assertStringContainsString('bottom: 0 !important;', $cssContent);
+        $this->assertStringContainsString('position: relative !important;', $cssContent);
+        $this->assertStringContainsString('[data-theme="dark"] .nk-footer', $cssContent);
+        $this->assertStringContainsString('[data-bs-theme="dark"] .nk-footer', $cssContent);
     }
 
     public function test_key_system_views_have_balanced_div_tags(): void

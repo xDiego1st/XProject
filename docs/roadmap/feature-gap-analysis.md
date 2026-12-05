@@ -1,5 +1,8 @@
 # Feature Gap Analysis (Phase 12)
 
+> [!NOTE]
+> **Pembaruan Status Pasca Stage 1–5 & Campaign M0–M11 (5 Desember 2026):** Seluruh gap kritis & operasional (`GAP-001`..`GAP-018`, `GAP-020`) telah ditutup. Secara khusus: `IamAccessRequest*` / `MyAccessRequests` telah sengaja dihapus (*retired*) dari UI/model/rute; `workflow` telah diimplementasikan penuh dan dikonsolidasikan langsung ke `ServiceStatusManager` + `WorkflowEngineService` (menggantikan standalone `WorkflowStudio`); `FormBuilderEditor` mengonsolidasikan builder form & layanan; `SystemBootstrapSeeder` vs `DemoSeeder` dipisahkan aman; `public/build/assets` dipangkas ke `3.64 MB` (`3,818,523` bytes, `vendor.css` `1,246.44 kB`); dan `GAP-019` (`sso_oidc`) diimplementasikan sebagai ekstensi opt-in (`EXT_SSO_OIDC_ENABLED=false`). Tabel di bawah dipertahankan sebagai arsip baseline analisis awal.
+
 Dokumen ini membandingkan kapabilitas aktual **xProject** terhadap kebutuhan ideal sebuah *Reusable Enterprise Application Platform*, dikelompokkan ke dalam **9 kategori gap** dan dibedakan secara tegas antara: (a) fitur belum ada, (b) fitur belum lengkap, (c) mekanisme rusak/perlu diperbaiki, dan (d) fitur yang **sudah ditangani baik** sehingga tidak perlu dibangun ulang.
 
 ---

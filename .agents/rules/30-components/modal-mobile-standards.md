@@ -85,22 +85,24 @@ Aplikasi menggunakan library smooth-scrolling. Konten modal harus bebas dari int
 
 ## 4. Scrollable Tabs Strip Navigation Standard
 
-Modal kompleks dengan navigasi multistep/multitab:
+Modal kompleks dengan navigasi multistep/multitab **WAJIB** menggunakan komponen tab kanonis `<x-custom.tabs.scrollable-nav>` + `<x-custom.tabs.tab-pill>` (sesuai `.agents/rules/30-components/responsive-tabs.md` — **DILARANG** membuat `.modal-tabs-wrapper` atau tombol tab custom terpisah):
 
-1. **Container Scrollable Sejajar**:
-   ```html
-   <div class="modal-tabs-wrapper px-3 py-2 bg-light border-bottom overflow-x-auto flex-nowrap"
-        style="-webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory;">
-       <div class="d-flex align-items-center gap-2" style="width: max-content;">
-           <button type="button" 
-                   class="btn btn-sm rounded-pill px-3 py-2 text-nowrap d-inline-flex align-items-center gap-2"
-                   style="scroll-snap-align: start;"
-                   :class="activeTab === 'account' ? 'btn-primary' : 'btn-white text-muted border'">
-               <em class="icon ni ni-user-circle"></em>
-               <span>1. Akun Operator</span>
-           </button>
-       </div>
-   </div>
+1. **Container Scrollable Kanonis**:
+   ```blade
+   <x-custom.tabs.scrollable-nav id="modalWorkflowTabs" card-class="mb-0 rounded-0 border-bottom shadow-none">
+       <x-custom.tabs.tab-pill
+           alpine-active="activeTab === 'account'"
+           @click="activeTab = 'account'"
+           icon="ni-user-circle"
+           title="1. Akun"
+           theme="primary" />
+       <x-custom.tabs.tab-pill
+           alpine-active="activeTab === 'details'"
+           @click="activeTab = 'details'"
+           icon="ni-layers"
+           title="2. Detail"
+           theme="indigo" />
+   </x-custom.tabs.scrollable-nav>
    ```
 2. **Indikator Titik Error (Validation Indicator)**:
    - Jika tab memuat kesalahan validasi, letakkan badge titik merah di dalam teks tab (`<span class="dot dot-danger ms-1"></span>`), bukan posisi absolute yang menimpa border.
@@ -123,8 +125,8 @@ Saat pengguna mengisi form pada perangkat mobile, virtual keyboard akan muncul d
        }
    });
    ```
-3. **Sticky Footer Dynamic Padding**:
-   Modal footer tetap terlihat di atas keyboard berkat CSS `position: sticky; bottom: 0; background: #ffffff; z-index: 10;`.
+3. **Sticky Footer Dynamic Padding (Dual-Theme Safe)**:
+   Modal footer tetap terlihat di atas keyboard berkat CSS `position: sticky; bottom: 0; z-index: 10;` menggunakan class semantik Dual-Theme (Light `#ffffff`, dan 5 Quad-Ancestor Dark Mode `#141c26` dengan border `#203247` — **DILARANG** hardcode inline `background: #ffffff;`).
 
 ---
 

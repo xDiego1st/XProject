@@ -1,7 +1,16 @@
 # Technical Debt Register — xProject
 
 > [!NOTE]
-> **Status Penyelesaian Pasca Stage 1 & Stage 2 (5 Desember 2026):** Item `TD-02` (konsolidasi 5 dual-stack; 50 thin shims dipertahankan sesuai A2), `TD-03` (14 model orphan & dead files dihapus), `TD-04` (Trezo `style.css` + 18 JS mati dibersihkan, `sidebar.blade.php` inline CSS diekstrak ke Vite, `/login` bebas `vendor.css`), `TD-06` (14 paket unused dicabut + upgrade Vite 8 / Laravel 13.45 -> 0 CVE), `TD-07` (26 indeks FK/query, `mbtiles` dihapus, seeder/factory dibersihkan), `TD-08` (CI/Docker/`pint.json`/`.env.example`/0 `env()` luar-config), dan sebagian besar `TD-09` (`FileScannerContract` aktif, `MediaObserver` terdaftar, `WithProgressiveDeferredLoad` **92% / 46 dari 50** halaman) telah **SELESAI**. Sisa item `P2` (`TD-01` workflow engine, `TD-05` dekomposisi God classes, `DashboardWidgetRegistry`, `HasDataScope`) dijadwalkan pada **Stage 3–4**.
+> **Status Penyelesaian Pasca Stage 1–5 & Campaign M0–M11 (5 Desember 2026):** Seluruh item utang teknis `TD-01` s.d. `TD-09` telah **SELESAI** atau direduksi ke kondisi terkendali:
+> - `TD-01` (**Workflow Engine & SOP**): Dibangun penuh di Stage 4 (`WorkflowExtension`, 5 tabel, SLA, audit `STREAM_WORKFLOW`) dan dikonsolidasikan langsung ke `ServiceStatusManager` + `FormSubmissions` (standalone `WorkflowStudio` dihapus).
+> - `TD-02` (**Dual-Stack**): 5 dual-stack dikonsolidasi; `WithCustomTraits` didepresiasi & 4 pemakainya dimigrasikan ke `WithSweetAlert` (M1); proxy `app/Models/*` dipertahankan terkendali untuk integritas morph.
+> - `TD-03` (**Orphan Models & Legacy**): 14 model orphan dihapus (Stage 2); `IamAccessRequest*`/`MyAccessRequests` dihapus (retired).
+> - `TD-04` (**Frontend Bloat & 7-Gate UI/UX**): Trezo + 24 CSS mati + 48 JS mati + 808 aset statis mati dibersihkan (`public/build/assets` turun `8.06 MB -> 3.64 MB`, `vendor.css` `1,246.44 kB`, `0` warning); seluruh `wire:confirm`/dead `sweet-alert`/native `<select>` dimigrasikan (M7).
+> - `TD-05` (**God Classes**): Builder diekstrak ke `FormBuilderEditor` reusable, dan duplikasi/silent catch pada `DashboardService`, `StorageService`, `UniversalImportWizard`, `StorageCenter`, `PageDinamisForm`, & `ServiceSchemaBuilder` dirapikan (M1).
+> - `TD-06` (**Packages**): 14 paket unused dicabut + `laravel/framework 13.45.0` & `vite 8.4.1` -> `0` Composer/NPM CVE.
+> - `TD-07` (**DB & Seeders**): `39` indeks baru (`2026_12_05_000003` + `000022`), `mbtiles` dihapus, `SystemBootstrapSeeder` vs `DemoSeeder` dipisah aman, `FormSeeder` dibersihkan, `16` factories valid (M2/M3).
+> - `TD-08` (**DevOps & CLI**): CI/Docker/`pint.json`, `0` `env()` luar-config, `platform:doctor`, sinkronisasi `16` ekstensi di `scripts/` & `.env.example`, guard `--dry-run`/`--force` pada command destruktif (M4/M5).
+> - `TD-09` (**IoC Contracts & Traits**): `19/19` kontrak IoC aktif; `HasDataScope` aktif di `OrganizationUnit`; `DashboardWidgetRegistry` aktif; `MediaObserver` terdaftar; `WithProgressiveDeferredLoad` diadopsi luas.
 
 Dokumen ini mengkonsolidasikan seluruh utang teknis struktural, residu domain warisan, duplikasi arsitektur, dan ketidaksinkronan tooling yang ditemukan selama audit menyeluruh repositori **xProject**.
 

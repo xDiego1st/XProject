@@ -30,8 +30,8 @@
 ### 🚨 Aturan Utama AI Agent (Mandatory Rules):
 1. **Wajib Loading Feedback pada SETIAP Tombol Aksi**:
    Setiap tombol aksi (`type="submit"`, `wire:click`, trigger form) **WAJIB** memiliki state loading (`wire:loading`, `wire:loading.remove`, `wire:loading.attr="disabled"`) dengan indikator spinner atau teks proses agar jelas bagi pengguna bahwa tombol telah diklik.
-2. **Client-Side Modal Opening (Dilarang Roundtrip Hanya untuk Buka Modal)**:
-   Setiap tombol pemicu modal konfirmasi/form yang tidak membutuhkan komputasi server sebelum dibuka **WAJIB** dibuka langsung di sisi klien (*Client-Side*) menggunakan atribut Bootstrap `data-bs-toggle="modal" data-bs-target="#<idModal>"` atau event Alpine.js. DILARANG KERAS memicu pembukaan modal via server roundtrip `wire:click="openModal"` yang menyebabkan keterlambatan (lag) munculnya modal. Modal ditutup setelah aksi selesai dengan dispatch event dari backend (misal `$this->dispatch('close-modal')`).
+2. **Client-Side Modal Opening (Dilarang Roundtrip Hanya untuk Buka Modal Form/Detail)**:
+   Setiap tombol pemicu modal formulir/detail yang tidak membutuhkan komputasi server sebelum dibuka **WAJIB** dibuka langsung di sisi klien (*Client-Side*) menggunakan atribut Bootstrap `data-bs-toggle="modal" data-bs-target="#<idModal>"` atau event Alpine.js. DILARANG KERAS memicu pembukaan modal via server roundtrip `wire:click="openModal"` yang menyebabkan keterlambatan (lag) munculnya modal. Modal ditutup setelah aksi selesai dengan dispatch event dari backend (misal `$this->dispatch('close-modal')`). *(Catatan: Untuk **dialog konfirmasi** tanpa form input tambahan, WAJIB gunakan **SweetAlert2** sesuai `.agents/rules/30-components/sweetalert-dialogs.md`, bukan modal Bootstrap Yes/No).*
 
 ### ❌ Dilarang Keras:
 1. **DILARANG** menaruh `.d-flex`, `.d-inline-flex`, `.d-block`, `.d-inline-block` langsung pada elemen yang memiliki atribut `wire:loading` atau `wire:loading.remove`.
@@ -65,18 +65,18 @@
 ```
 
 ```html
-<!-- CONTOH BENAR (GOLD STANDARD MODAL PEMICU CLIENT-SIDE) -->
-<!-- Tombol pemicu: langsung client-side, 0 latency -->
+<!-- CONTOH BENAR (GOLD STANDARD MODAL FORM PEMICU CLIENT-SIDE) -->
+<!-- Tombol pemicu: langsung client-side, 0 latency (catatan: konfirmasi sederhana wajib pakai SweetAlert2) -->
 <button type="button" 
-    class="btn btn-outline-danger d-inline-flex align-items-center gap-1.5"
+    class="btn btn-primary d-inline-flex align-items-center gap-2"
     data-bs-toggle="modal" 
-    data-bs-target="#modalConfirmAction">
-    <em class="icon ni ni-power"></em>
-    <span>Set Offline</span>
+    data-bs-target="#modalFormAction">
+    <em class="icon ni ni-plus-circle"></em>
+    <span>Tambah Data</span>
 </button>
 
 <!-- Modal: Elemen permanen di DOM dengan wire:ignore.self -->
-<div class="modal fade" id="modalConfirmAction" tabindex="-1" aria-hidden="true" wire:ignore.self>
+<div class="modal fade" id="modalFormAction" tabindex="-1" aria-hidden="true" wire:ignore.self>
     ...
 </div>
 ```
@@ -90,5 +90,5 @@ Sebelum memfinalisasi perubahan pada tombol atau halaman yang menggunakan Livewi
 - [ ] Apakah ada `.d-inline-flex` atau `.d-flex` yang menempel langsung pada elemen `wire:loading`? *(Jika ya, hapus segera).*
 - [ ] Apakah atribut `wire:target` sudah ada dan cocok persis dengan `wire:click` atau method submit-nya?
 - [ ] Apakah elemen `wire:loading` memiliki fallback inline style `style="display: none;"`?
-- [ ] Apakah modal konfirmasi dibuka secara client-side (`data-bs-toggle="modal"`) tanpa roundtrip server lag?
+- [ ] Apakah modal form/detail dibuka secara client-side (`data-bs-toggle="modal"`) tanpa roundtrip server lag, dan apakah konfirmasi tindakan memakai SweetAlert2 (`sweetalert-dialogs.md`)?
 

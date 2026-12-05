@@ -1,0 +1,32 @@
+---
+description: "Mandatory xProject global engineering rules, UI/UX standards (SweetAlert2, ToastMagic, Select2 + Clear X, Modals, Reusable Components), and 7-Gate PRD compliance workflow."
+alwaysApply: true
+---
+
+# xProject — Mandatory Global & UI/UX Standards (Cursor Entrypoint)
+
+> **Single Source of Truth (SSOT):** Always read `AGENTS.md`, `.agents/rules/index.md`, and `docs/standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md` before planning or writing code.
+
+## Non-Negotiable Governance Principle
+
+**PRD defines business requirements. Global project rules define implementation standards. Both are mandatory automatically — even when a PRD does not explicitly mention UI/UX standards.**
+
+## Non-Negotiable UI/UX Rules
+
+1. **SweetAlert2 for ALL Confirmations** (`.agents/rules/30-components/sweetalert-dialogs.md`):
+   - Mandatory on delete, bulk actions (`bulkButton`), remove, cancel, approve/reject (without extra inputs), reset, restore, revoke, high-consequence status toggles, and destructive actions.
+   - Use `$confirmAction`, `$confirmBulkAction`, or `WithSweetAlert`. Valid icons: `'warning' | 'error' | 'success' | 'info' | 'question'` (never `'danger'`).
+   - **FORBIDDEN**: `window.confirm()`, `wire:confirm`, `window.alert()`, `onclick="return confirm"`, or redundant Yes/No modals.
+2. **ToastMagic for ALL Success & Operational Notifications** (`.agents/rules/30-components/toastmagic-notifications.md`):
+   - Use `WithSweetAlert::alertMessageSuccess/Error/Warning/Info` (`toastMagic` event), `ToastMagic::success(...)` facade before redirects, or lowercase `window.toastMagic.success(...)` in JS (never uppercase `window.ToastMagic.show()`).
+   - **FORBIDDEN**: Dead events (`sweet-alert`, `toast`, `alert`, `swal:alertto`), `WithCustomTraits::alertMessage()`, `NioApp.Toast`, `Swal.mixin({ toast: true })`, or premature success toasts.
+3. **Searchable Select2 + Working Clear (`X`) Button for ALL `<select>` Elements** (`.agents/rules/30-components/select2-standards.md`):
+   - Use `<x-custom.forms.select2>` (`minimumResultsForSearch: 0`, `dropdownAutoWidth: false`, `width: '100%'`, `dropdownParent` in modals, `wire:ignore`, height `38px`) and `'type' => 'select2'` in `filterFields()` (`:filterFields="$this->filterFields()"`).
+   - Clear (`X`) MUST work: `allowClear: true`, non-empty `placeholder`, blank `<option value=""></option>`, `select2:opening` anti-reopen guard, non-overlapping `.select2-selection__clear`, and Livewire/reset/cascading sync. Never dispatch destructive global `reinitSelect2`.
+   - Documented narrow exceptions only: `.bulk-select-wrap` (`data-search="off"`) and `<x-custom.table.pagination>` `perPage`.
+4. **Standard Modals, Component Reuse, Dual-Theme & CSP**:
+   - Open form/detail modals client-side (`0ms`); inspect reusable components in `docs/standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md` first; enforce 5 Quad-Ancestor Dark Mode, `wire:target` + `style="display: none;"`, and strict CSP (`@nonce`, zero inline `onclick`/`onchange`).
+
+## Mandatory 7-Gate PRD Workflow
+
+Execute **Gates 1–7** (`Read Rules` -> `Inspect Components` -> `Map PRD to Standards` -> `Implementation Plan` -> `Implement` -> `Validate Compliance` -> `Final Compliance Report Table [PASS/FAIL/N/A]`). Any `FAIL` blocks completion.

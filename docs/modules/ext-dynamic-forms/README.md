@@ -6,7 +6,7 @@ Ekstensi **`dynamic_forms`** menyediakan platform pembangun dan pengumpul formul
 - **Tier 1 Gate:** `EXT_DYNAMIC_FORMS_ENABLED` (`config/platform.php:60-63`, default `true`)
 - **Tier 2 Gate:** `module.dynamic_forms` (`routes/web.php:127,208,219`, `routes/api.php:18,23,40`)
 - **Extension Class:** `App\Extensions\DynamicForms\DynamicFormsExtension`
-- **Status Implementasi:** **Implemented (dengan Bug Kritis & Dual-Engine Legacy)**
+- **Status Implementasi:** **Implemented (Stage 1–5 + Campaign M0–M11 — `FormBuilderEditor` & SOP Consolidated)**
 
 ---
 
@@ -16,10 +16,10 @@ Ekstensi **`dynamic_forms`** menyediakan platform pembangun dan pengumpul formul
 | :--- | :--- |
 | **Extension Engine (v2)** | `app/Extensions/DynamicForms/{DynamicFormsExtension,FieldTypes/CoreFieldCatalog,FieldTypes/AbstractCoreFieldType,Services/FormSchemaService,Services/FormValidationCompiler,Services/FormSubmissionService,Services/ConditionalLogicEvaluator,Services/FormReportingService}.php` |
 | **21 Core Field Types** | `Text`, `Textarea`, `Number`, `Email`, `Phone`, `Date`, `Time`, `DateTime`, `Select`, `MultiSelect`, `Radio`, `Checkbox`, `Toggle`, `File`, `Image`, `Camera`, `Signature`, `Location`, `Repeater`, `SectionHeading`, `Divider` (didaftarkan ke `CustomFieldTypeRegistry`) |
-| **Livewire Studio & Renderer** | `app/Livewire/Extensions/DynamicForms/{FormIndex,FormBuilder,FormSubmissions,FormReport,Jobs/ExportFormSubmissionsJob}.php`, `app/Livewire/Form/PageDinamisForm.php` (1.035L) |
+| **Livewire Studio & Renderer** | `app/Livewire/Components/FormBuilderEditor.php` (shared reusable builder), `app/Livewire/Extensions/DynamicForms/{FormIndex,FormBuilder,FormSubmissions,FormReport,Jobs/ExportFormSubmissionsJob}.php`, `app/Livewire/Form/PageDinamisForm.php` |
 | **REST API** | `app/Http/Controllers/Api/FormController.php`, `app/Http/Resources/DinamisForm/*` |
-| **Legacy Coexisting Engine** | `app/Services/DinamisForm/{DynamicFormAutoFillService,DynamicFormDummyMediaService,DynamicFormRuleParser,DynamicFormSyncTracker}.php`, `app/Traits/DinamisForm/{FormHelper,HasFormSummary,WithDraftFormData,WithDynamicConfiguration,WithFormDinamis,WithFormDinamisAutoFill}.php` |
-| **Models & 8 Tables** | `App\Models\DinamisForm\{Form,FormSection,FormField,FormStatus,FormAnswer}` + `App\Extensions\DynamicForms\Models\{FormVersion,FormSubmission,FormSubmissionValue}` (`database/migrations/extensions/dynamic_forms/0001_01_10_000000_create_dynamic_forms_tables.php`) |
+| **Helper & Auto-Fill Services** | `app/Services/DinamisForm/{DynamicFormAutoFillService,DynamicFormDummyMediaService,DynamicFormRuleParser,DynamicFormSyncTracker}.php`, `app/Traits/DinamisForm/{FormHelper,HasFormSummary,WithDraftFormData,WithDynamicConfiguration,WithFormDinamis,WithFormDinamisAutoFill}.php` |
+| **Models & 8 Tables** | `App\Models\DinamisForm\{Form,FormSection,FormField,FormStatus,FormAnswer}` + `App\Extensions\DynamicForms\Models\{FormVersion,FormSubmission,FormSubmissionValue}` (migrasi `0001_01_10`, SOP `2026_12_05_000020`/`000021`, & indeks `2026_12_05_000022`) |
 | **Policies, Manifest & CLI** | `FormSubmissionPolicy`, `FormAnswerPolicy`; manifest `extension.dynamic_forms.uploads` (`private` disk); commands `forms:update` & `dinamis-form:generate-dummy-media`; `config/dinamis-form.php` |
 
 ---
@@ -30,19 +30,18 @@ Ekstensi **`dynamic_forms`** menyediakan platform pembangun dan pengumpul formul
 
 ---
 
-## 4. Temuan Kritis, Bug & Kesenjangan Terverifikasi
+## 4. Pembaruan Konsolidasi & Perbaikan Terverifikasi (Stage 1–5 & M1–M11)
 
-1. **[CRITICAL SECURITY] Authenticated SSRF & Cookie Relay (`app/Livewire/Form/PageDinamisForm.php:932-988`):** Method publik `executeFieldAction(string $url, ...)` mengirim `Http::withCookies(request()->cookies->all(), request()->getHost())->get/post($url, $payload)` ke `$url` dari client tanpa `UrlSafetyValidator` atau validasi terhadap skema form!
-2. **[CRITICAL SECURITY] Bypass `#[Locked]` via `WithCustomTraits::setProperty()` (`:58-63`):** Diwarisi `PageDinamisForm` melalui `WithFormDinamis`.
-3. **[HIGH BUG] Route Param Mismatch (`PageDinamisForm.php:63` vs `routes/web.php:126`):** Route memakai `{id?}`, sedangkan `mount($slug, $ids = null)` mengharapkan `$ids`.
-4. **[HIGH BUG] Crash Risk Referensi `WorkflowState` (`FormSubmissions.php:10,396-404`):** Memanggil `App\Extensions\Workflow\Models\WorkflowState::query()` hanya dengan guard `Schema::hasTable('workflow_states')` tanpa `class_exists()`. `FormReportingService::aggregateWorkflowStatuses()` (`:127-130`) berupa stub `[]`.
-5. **[HIGH SECURITY] Enkripsi Field Sensitif & Rate Limit di API (`Api/FormController.php`, `routes/api.php:23-28,41`):** `FormController` memanggil `submit()`/`resubmit()` tanpa `encryptSensitive: true` (default `false` sehingga field `is_sensitive` disimpan plaintext!); rute form API melepas `throttle:api`; `FormHelper::processUpload()` (`:745`) memakai `$file->getClientOriginalExtension()`.
-6. **[MEDIUM]:** `AbstractCoreFieldType::component()` mengembalikan path view `custom.dynamic-forms.fields.*` yang tidak ada di `resources/views/components/custom/`; `FormBuilder.php:23` mengimpor `WithProgressiveDeferredLoad` tetapi view tidak pernah memanggil `wire:init="loadDataInit"`; `ExportFormSubmissionsJob` memakai PhpSpreadsheet in-memory alih-alih `StreamingXlsxWriter`; `FormSeeder` masih berisi slug domain lama `data-warga-pku` dan 8 duplikat kunci PHP array `'input_desc'`; `forms` -> `form_submissions` menggunakan `cascadeOnDelete()` (risiko hilang riwayat).
+1. **SSRF, Upload & Bypass `#[Locked]` (Stage 1 — Closed):** `PageDinamisForm::executeFieldAction()` kini divalidasi `UrlSafetyValidator` tanpa meneruskan cookie sesi; `FormHelper::processUpload()` memakai MIME `finfo` + `FileScannerContract`; `WithCustomTraits::setProperty()` & `WithSweetAlert::verifyPasswordAndCall()` menerapkan allowlist ketat dan dipindahkan ke `WithSweetAlert`.
+2. **REST API Security & Encryption (Stage 1–2 — Closed):** `Api\FormController` mengaktifkan `encryptSensitive: true` pada `submit()`/`resubmit()`, `throttle:api` aktif, dan `FormFieldResource` array-safe.
+3. **Konsolidasi `FormBuilderEditor` & Keamanan PCRE/ReDoS (M1 & M5 — Closed):** Builder studio diekstrak ke `app/Livewire/Components/FormBuilderEditor.php` (dipakai bersama oleh `FormBuilder` dan `ServiceSchemaBuilder`), lengkap dengan `#[Locked]` pada `$formId`/`$context`/`$inspectingVersionNumber`, guard otorisasi pada `updated()`, dan proteksi regex catastrophic backtracking (ReDoS) di `validateSafeRegexPattern()`.
+4. **Performa & Bulk Authorization `FormSubmissions` (M6 & M7 — Closed):** `FormSubmissionService::ensureSyncedSopDefinition()` menyingkronkan definisi SOP hanya saat versi `StatusRegistry` berubah (`-69.6%` query); `FormSubmissions` mengimplementasikan `WithProgressiveDeferredLoad`, `authorizeBulkAction()` fail-closed (`FormSubmissionPolicy::delete`), dan konfirmasi SweetAlert2 `$confirmBulkAction`.
+5. **SOP Columns & Composite Indexes (M2 — Closed):** Kolom SOP pada `form_statuses` (`sla_hours`, `allowed_roles`, `allowed_from_keys`, `requires_note`, `allow_requester`, `allow_revision`, `notify_applicant`) serta indeks `idx_form_statuses_form_order` & `idx_form_submissions_form_del_created` aktif lintas SQLite/PostgreSQL.
 
 ---
 
 ## 5. Dokumen Terkait
-- [Workflow Extension (Phantom)](../ext-workflow/README.md)
+- [Workflow Extension (SOP Engine)](../ext-workflow/README.md)
 - [Service Catalog Extension](../ext-service-catalog/README.md)
 - [API Endpoints Catalog](../../api/endpoints.md)
 - [Security Audit Findings](../../security/audit-findings.md)

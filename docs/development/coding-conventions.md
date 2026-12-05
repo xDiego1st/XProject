@@ -21,11 +21,13 @@ Dokumen ini menyatukan standar penulisan kode PHP, Laravel 13, Livewire 4, Blade
 ## 2. Standar Livewire 4, Blade & Pemisahan Frontend
 
 1. **Pemisahan Ketat Blade vs Asset (`resources/js/` & `resources/css/`):**
-   - File Blade hanya untuk markup presentasi, direktif Livewire, dan interaksi Alpine ringan. Jangan menambah blok `<style>`/`<script>` besar ke dalam Blade (audit menemukan 11.710 baris inline yang sedang menjadi target refactoring `TD-04`).
+   - File Blade hanya untuk markup presentasi, direktif Livewire, dan interaksi Alpine ringan. Hindari menambah blok `<style>`/`<script>` besar ke dalam Blade (ekstrak ke `resources/css/` & `resources/js/`).
    - Setiap `<script>` wajib memakai `@nonce`, dan **DILARANG** memakai atribut event HTML inline (`onclick`, `onchange`, `onsubmit`, `onerror`) agar kompatibel dengan strict CSP produksi (`script-src-attr`).
-2. **Client vs Server State Boundary:**
-   - Modal konfirmasi/form yang tidak membutuhkan komputasi server dibuka **0ms sisi client** (`data-bs-toggle="modal"` atau Alpine event / `<x-ui.modal>`), ditutup dari server via `$this->dispatch('close-modal')`.
-   - Setiap tombol aksi Livewire wajib memiliki `wire:loading`, `wire:loading.remove`, `wire:loading.attr="disabled"` dengan **`wire:target="methodName"` spesifik** dan `style="display: none;"`. DILARANG memasang `.d-flex`/`.d-inline-flex`/`.d-block` langsung pada elemen ber-`wire:loading`.
+2. **Client vs Server State Boundary, Confirmations & Notifications:**
+   - **Konfirmasi Tindakan (RULE 1):** SELURUH konfirmasi (hapus, bulk action `bulkButton`, batal, reset, restore, revoke, ubah status kritis, tindakan destruktif) **WAJIB** memakai **SweetAlert2** (`$confirmAction` / `$confirmBulkAction` / `WithSweetAlert`). **DILARANG** `window.confirm()`, `wire:confirm`, `window.alert()`, atau modal konfirmasi Yes/No custom duplikat.
+   - **Notifikasi Keberhasilan & Operasional (RULE 2):** SELURUH notifikasi sukses **WAJIB** memakai **ToastMagic** (`WithSweetAlert::alertMessageSuccess()` -> `toastMagic`, `ToastMagic::success()` sebelum redirect, atau `window.toastMagic.success()` di JS). **DILARANG** event mati (`sweet-alert`, `toast`, `alert`, `swal:alertto`), `WithCustomTraits::alertMessage()`, `NioApp.Toast`, atau `window.ToastMagic.show()` (`TypeError`).
+   - **Modal Form/Detail (RULE 4):** Modal formulir/detail yang tidak membutuhkan komputasi server dibuka **0ms sisi client** (`data-bs-toggle="modal"` atau Alpine event), tetap terbuka saat validasi gagal, dan ditutup dari server via `$this->dispatch('close-...-modal')` setelah sukses. Modal server-prepared (`@if($show...)`) hanya dipakai bila membutuhkan komputasi/load state server (mis. `ServiceStatusManager`) dengan `dropdownParent` Select2 & `select2:sync-values`.
+   - **Loading States:** Setiap tombol aksi Livewire wajib memiliki `wire:loading`, `wire:loading.remove`, `wire:loading.attr="disabled"` dengan **`wire:target="methodName"` spesifik** dan `style="display: none;"`. DILARANG memasang `.d-flex`/`.d-inline-flex`/`.d-block` langsung pada elemen ber-`wire:loading`.
 3. **App-Shell First & Shimmer Loading:**
    - Halaman admin baru wajib menggunakan `App\Platform\UI\Traits\WithProgressiveDeferredLoad` (`$readyToLoad` + `wire:init="loadDataInit"`) dan `<x-custom.shimmer.*>` agar *initial mount* `<50ms` & `<=5` query ringan.
    - Jangan gunakan `wire:poll` sebelum `$readyToLoad` dan selalu tambahkan modifier `.visible` pada polling non-kritis.
@@ -34,8 +36,8 @@ Dokumen ini menyatukan standar penulisan kode PHP, Laravel 13, Livewire 4, Blade
    - **Pagination Kanonis:** **WAJIB** `<x-custom.table.pagination :paginator="$records" />` (`layouts.pagination-custom`) + `WithCustomPagination` (`$show = [10, 25, 50, 100, 250]`). DILARANG `$paginator->links()` polos.
    - **Tab Horizontal Scrollable:** **WAJIB** `<x-custom.tabs.scrollable-nav>` + `<x-custom.tabs.tab-pill>`. DILARANG `.nav-tabs` / `.nav-pills` legacy.
    - **Status Badges:** **WAJIB** `<x-custom.badge.live-status>` atau compound selector `.badge.<custom>` dengan `--bs-badge-color` + `!important` (mengatasi cascade `vendor.css` yang dimuat setelah `app.css`).
-   - **Select2:** Setiap `<select>` pada form/filter/modal wajib memakai `<x-custom.forms.select2>` (`data-search="on"`, `minimumResultsForSearch: 0`, `dropdownParent` di modal, terbungkus `wire:ignore`).
-   - **Bulk Action Asinkron:** Wajib memakai **Scheduler Task V.1.0** (`TrackedJob` + `WithJobProgress` + `<x-custom.job-progress-overlay />`) dan **Gmail Exclusion Model** (`wire:model.live="selected"`, meneruskan `excluded_ids`, TANPA `->pluck('id')` seluruh tabel ke RAM!).
+   - **Select2 + Working Clear (`X`) Button (RULE 3):** Setiap `<select>` pada form, filter (`'type' => 'select2'` di `filterFields()` dengan `:filterFields="$this->filterFields()"`), dan modal wajib memakai `<x-custom.forms.select2>` (`data-search="on"`, `minimumResultsForSearch: 0`, `dropdownAutoWidth: false`, `width: '100%'`, tinggi `38px`, `dropdownParent` di modal, terbungkus `wire:ignore`). Tombol Clear (`X`) wajib berfungsi penuh (`allowClear: true`, `placeholder` non-kosong, `<option value=""></option>` kosong, anti-reopen guard, non-overlapping hitbox, dan sinkronisasi penuh Livewire/reset/cascading tanpa global `reinitSelect2`).
+   - **Bulk Action Asinkron:** Wajib dikonfirmasi SweetAlert2 (`$confirmBulkAction`), memakai **Scheduler Task V.1.0** (`TrackedJob` + `WithJobProgress` + `<x-custom.job-progress-overlay />`), dan **Gmail Exclusion Model** (`wire:model.live="selected"`, meneruskan `excluded_ids`, TANPA `->pluck('id')` seluruh tabel ke RAM!).
 5. **Dual-Theme (5 Quad-Ancestor Dark Mode Selectors):**
    Setiap aturan CSS dark mode wajib mencakup kelima selector:
    `.dark-mode`, `[data-theme="dark"]`, `[data-bs-theme="dark"]`, `html.dark-mode`, `body.dark-mode`. Hindari inline `background: #fff` statis.
@@ -45,6 +47,7 @@ Dokumen ini menyatukan standar penulisan kode PHP, Laravel 13, Livewire 4, Blade
 ## 3. Referensi Standar Terpelihara (`docs/standards/`)
 
 Dokumen berikut dipertahankan di lokasi aslinya karena masih dirujuk langsung oleh `AGENTS.md` *(catatan: beberapa contoh modul di dalamnya masih mencantumkan nama proyek warisan SIDAK/SELARAS, namun aturan teknis UI/performa intinya tetap berlaku)*:
+- [**Mandatory UI/UX Standards, Component Registry & 7-Gate PRD Compliance Protocol**](../standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md)
 - [Custom Table Pagination Standard](../standards/custom-table-pagination.md)
 - [Table & Cross-Page Bulk Standard](../standards/05-Table-Standard.md)
 - [Smooth Page Transition & Anti-FOUC PRD](../standards/06-Smooth-Page-Transition-PRD.md)

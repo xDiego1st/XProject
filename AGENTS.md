@@ -1,61 +1,87 @@
 <laravel-boost-guidelines>
 === foundation rules ===
 
-# Laravel Boost Guidelines
+# Laravel Boost & xProject Governance Guidelines
 
 ## Foundational Context
 
-This application is a Laravel application running on PHP 8.5. Always use the APIs that match the installed major version of each package — do not assume a version.
-
-Before relying on a package's API, confirm its installed version:
-- PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
-- JS packages: check `package.json` for the installed versions.
+This application (**xProject / ProjectStarter v2.1**) is a Laravel 13 + Livewire 4 application running on PHP 8.5. Always use APIs matching the installed major version of each package — never assume versions. Confirm installed versions first via `composer show --direct` / `composer show <vendor/package>` and `package.json`.
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills in `.agents/skills/**`. You MUST activate the relevant skill whenever working in that domain—don't wait until stuck.
 
-## Conventions
+## Non-Negotiable UI/UX Engineering Baseline (MANDATORY FOR ALL PRDs & TASKS)
 
-- You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, and naming.
-- Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
-- Check for existing components to reuse before writing a new one.
-- **Account Credentials & Password Protection**: Jangan pernah mengubah, menimpa, atau mereset password akun pengguna/admin di database, seeders, factories, test fixtures, maupun kode aplikasi tanpa instruksi eksplisit dari user.
-- **Strict Testing Password & Account Protection**: Saat membuat, memodifikasi, atau menjalankan pengujian (testing), DILARANG KERAS mengubah, meng-overwrite, mereset, atau memodifikasi password akun pengguna/admin yang sudah ada di database. Semua test wajib menggunakan database transaction terisolasi (`Illuminate\Foundation\Testing\DatabaseTransactions` atau `RefreshDatabase`) atau membuat akun pengujian dummy terisolasi via Factory (`User::factory()->create()`) dengan kredensial spesifik test, tanpa pernah memanipulasi atau mereset password akun-akun yang ada di database.
-- **Frontend Code Organization & Separation Rules**: Blade templates are strictly for presentation (HTML, rendering components, Livewire directives, simple local Alpine interactions). Never place large JavaScript applications or large CSS blocks inside Blade files. Substantial scripts must reside in `resources/js/` (ES modules in `components/`, `modules/`, `utils/`) and styles in `resources/css/` compiled via Vite. Third-party integrations must be isolated into dedicated JS modules. See @.agents/rules/00-global/frontend-code-organization.md.
-- **Status Badges, Anti-Invisible Cascade Contrast & Indicator Dots Centering Rule**: Jangan pernah menaruh `.dot` di dalam badge tanpa `inline-flex align-items-center justify-content: center; gap: 6px; line-height: 1;`. Gunakan selalu komponen reusable `<x-custom.badge.live-status>` atau sertakan `d-inline-flex align-items-center gap-1.5` dengan `.align-self-center` pada dot. **Anti-Invisible Badge (`app.css` vs `vendor.css`)**: Karena `vendor.css` (Bootstrap `.badge { --bs-badge-color: #fff; color: var(--bs-badge-color); }`) dimuat SETELAH `app.css`, DILARANG KERAS mendefinisikan class badge lunak kustom di `app.css`/`resources/css/components/*.css` dengan selector 1-class tanpa `!important` (karena teks akan tertimpa menjadi putih di atas latar putih/terang). Selalu gunakan compound selector `.badge.<custom-class>` + `--bs-badge-color` + `color: ... !important` + `background-color: ... !important` untuk Light Mode dan 5 Quad-Ancestor Dark Mode. Lihat @.agents/rules/30-components/badges-and-steppers.md.
-- **Livewire Loading States, Mandatory Button Feedback & Client-Side Modals Rule**: 
-  1. **Mandatory Interactive Loading Feedback**: SETIAP tombol aksi Livewire (`wire:click`, `type="submit"`, trigger formulir) WAJIB memiliki state loading (`wire:loading`, `wire:loading.remove`, `wire:loading.attr="disabled"`) dengan indikator spinner atau teks proses yang jelas agar pengguna langsung mengetahui bahwa tombol telah diklik dan aksi sedang diproses.
-  2. **Client-Side Trigger for Confirmation & Form Modals**: Setiap tombol pemicu modal konfirmasi/formulir yang tidak membutuhkan komputasi server sebelum dibuka WAJIB dibuka langsung di sisi client (Client-Side) menggunakan atribut Bootstrap `data-bs-toggle="modal" data-bs-target="#<idModal>"` atau event Alpine.js. DILARANG KERAS membuka modal dengan roundtrip server `wire:click="openModal"` yang membuat modal terasa lambat atau ada jeda loading sebelum muncul. Modal ditutup dari server menggunakan dispatch event (misal `$this->dispatch('close-modal')`).
-  3. **Anti-Premature Loading Protection**: DILARANG KERAS menempatkan utility class display Bootstrap (`.d-flex`, `.d-inline-flex`, `.d-block`, `.d-inline-block`) langsung pada elemen dengan atribut `wire:loading` atau `wire:loading.remove`, karena class Bootstrap tersebut memiliki properti `!important` (misal `.d-inline-flex { display: inline-flex !important; }`) yang menimpa mekanisme `display: none` milik Livewire dan menyebabkan indikator loading/spinner/teks 'Memproses...' muncul secara prematur saat halaman pertama kali dimuat. SETIAP penggunaan `wire:loading`, `wire:loading.remove`, dan `wire:loading.attr="disabled"` WAJIB menyertakan atribut `wire:target="<methodName>"` yang spesifik (misal `wire:target="goToStep(2)"`) agar tidak terpancing oleh request Livewire lain (seperti perubahan dropdown kecamatan, pencarian, dsb.). Tambahkan `style="display: none;"` pada elemen `wire:loading` untuk perlindungan total sebelum hidrasi Livewire selesai. Lihat @.agents/rules/30-components/livewire-loading-states.md.
-- **Dual-Theme (Dark & Light Mode) Mandatory Verification Protocol**: Setiap kali membuat atau memodifikasi halaman/komponen/tabel/modal, Agent AI WAJIB memastikan kompatibilitas penuh di Light Mode dan Dark Mode. Dilarang keras menggunakan inline background statis putih/terang (`#ffffff`, `#f8fafc`, gradient pastel) tanpa penanganan dark mode. Setiap penambahan rule CSS dark mode WAJIB menggunakan 5 Quad-Ancestor Selectors (`.dark-mode`, `[data-theme="dark"]`, `[data-bs-theme="dark"]`, `html.dark-mode`, `body.dark-mode`). Selalu verifikasi bahwa card, tabel, thead, badge, dropdown Select2, search input, dan modal tidak bocor putih di Dark Mode. Lihat @.agents/rules/20-admin/dark-mode-standard.md.
-- **Mandatory Scrollable Tabs, Unified Tab-Pill UI, Card Container & Tab-Switch Loading Standard**: Setiap baris tab / switch navigasi horizontal di seluruh aplikasi (Livewire tab, Alpine client-side tab, Bootstrap tab, maupun navigasi antar-rute) **WAJIB** menggunakan pasangan komponen kanonis `<x-custom.tabs.scrollable-nav>` + `<x-custom.tabs.tab-pill>` (standar UI `/system/audit`, mendukung tema `primary`, `indigo`, `emerald`, `purple`, `amber`, `rose`, `cyan`, serta prop `alpine-active` untuk Alpine.js). **DILARANG KERAS** membuat atau memakai ulang tab legacy (`nav-tabs`, `nav-pills`, `.storage-nav-tabs`, `.profile-nav-pills`, `.cockpit-nav-pills`, `.sec-nav-pills`, `.qm-tab-btn`, `.nav-tab-pill`) atau membiarkan tab mengambang tanpa permukaan **Card** dual-theme (`app-tabs-card`). Setiap tab WAJIB bersifat horizontal scrollable tanpa line-wrapping (`flex-nowrap`, `white-space: nowrap`, `flex-shrink: 0`) dengan tombol Prev (`<`) & Next (`>`), serta pada perpindahan tab Livewire WAJIB menyertakan **loading indicator per-tab** (otomatis disediakan oleh `<x-custom.tabs.tab-pill>` dengan `wireTarget` spesifik + `style="display: none;"`) dan **loading progress bar / overlay** pada kontainer konten tab (tanpa menaruh `.d-flex` langsung pada elemen `wire:loading`). Lihat @.agents/rules/30-components/responsive-tabs.md.
-- **Modular & Parameterized Reusable Table Component Standard**: Dalam merancang atau memodernisasi antarmuka tabel data/list view di seluruh aplikasi, Agent AI WAJIB mengutamakan pemanggilan komponen reusable berbasis parameter daripada menulis ulang template boilerplate yang panjang. Komponen baku mencakup: (1) Executive Header: `<x-custom.table.executive-header title="..." badge="..." icon="..." description="...">`, (2) Metric Cards Deck: `<x-custom.cards.metric-card title="..." value="..." subtitle="..." theme="..." icon="..." />`, (3) Scrollable Navigation Tabs: `<x-custom.tabs.scrollable-nav :items="$tabs" :active="$tab" ... />`, (4) Table Card Container: `<x-custom.table.card>`, (5) Table Toolbar: `<x-custom.table.toolbar :show-search="true" :show-filter="true" :show-display="true" :per-page="$perPage" :show-options="$show" :order="$order" ...>`, (6) Filter Panel Modular: `<x-custom.table.filter-panel :filterFields="$this->filterFields()" ...>`, (7) Centered Status Badge: `<x-custom.badge.live-status status="..." label="..." />`, (8) Empty State: `<x-custom.table.empty-state colspan="..." title="..." description="..." />`, dan (9) Canonical Custom Table Pagination: `<x-custom.table.pagination :paginator="$records" />`. Pada backend Livewire, tabel WAJIB menggunakan trait `WithCustomPagination` dan `WithTableFilter` serta WAJIB mengimplementasikan method `public function search()` yang mengembalikan Query Builder (bukan paginator) agar method `updatedSelected()` dan paginasi `WithCustomPagination` berjalan lancar tanpa `BadMethodCallException`. Lihat @.agents/rules/30-components/standard-table-and-grid-template.md.
-- **Mandatory Executive Header Action Tools, More Button & Mobile Icon-Only Tooltip Standard**: Pada sisi kanan `<x-custom.table.executive-header>` (`<!-- Sisi Kanan: Action Tools (Slot) -->`), tampilkan maksimal 1–2 tombol aksi utama di `<x-slot:actions>` menggunakan `<x-custom.table.header-action-button>` dan kelompokkan seluruh aksi sekunder (Import, Riwayat, Export, Buka/Tutup Semua, dsb.) ke dalam **More Button** (`ni-more-v`) melalui `<x-slot:moreActions>` + `<x-custom.table.header-more-item>` (dengan anti-clipping `z-index: 1050` / `data-bs-display="static"` / `z-index: 1065` dan 5 Quad-Ancestor Dark Mode). Pada tampilan mobile (`< 576px`), tombol aksi header WAJIB tampil **hanya ikon (icon-only)** dengan **tooltip** aktif (`data-bs-toggle="tooltip"`, `data-bs-placement="bottom"`, `title`, `aria-label`). Lihat @.agents/rules/30-components/executive-header-actions.md.
-- **Mandatory Canonical Custom Table Pagination System Standard**: Setiap AI Agent yang membuat, memperbaiki, atau mengembangkan halaman admin yang memiliki tabel dengan pagination WAJIB menggunakan Custom Table Pagination System SIDAK via `<x-custom.table.pagination :paginator="$records" />` atau canonical custom view `layouts.pagination-custom`. DILARANG KERAS: (1) Menggunakan `$paginator->links()` tanpa argumen view atau memanggil template Tailwind default yang menghasilkan SVG raksasa di UI Bootstrap DashLite, (2) Membuat markup HTML pagination manual atau tombol navigasi sendiri per halaman, (3) Membuat selector jumlah data per-page independen yang inkonsisten antar modul, (4) Menghapus informasi rentang data paginator, (5) Menambahkan inline background statis terang (`bg-white`, `bg-light-alt`) pada wrapper pagination tanpa penanganan quad-ancestor dark mode. KEWAJIBAN: (1) Gunakan komponen `<x-custom.table.pagination :paginator="$records" />`, (2) Gunakan trait `WithCustomPagination` dengan pilihan `$show = [10, 25, 50, 100, 250]`, (3) Dukung penuh Blue Super App Theme, Emerald Theme, Light Mode, dan Dark Mode secara otomatis, (4) Pastikan layout mobile responsif compact (touch target >= 44x44px) tanpa horizontal overflow. Lihat panduan lengkap di `docs/standards/custom-table-pagination.md`.
-- **Mandatory Dynamic Sidebar Smart Navigation Standard**: Setiap AI Agent yang menambah, mengubah, atau merefaktor menu sidebar di `config/sidebar.php`, `SidebarService`, atau komponen sidebar WAJIB mematuhi standar **Smart Navigation Confirmation**. DILARANG KERAS: (1) Menghubungkan menu yang mengarah ke layout berbeda (`layouts.cctv-fullscreen`, `layouts.map`, `layouts.public`, landing page, atau URL eksternal) langsung dengan `wire:navigate` atau navigasi instan tanpa modal konfirmasi, (2) Memasang trigger konfirmasi modal pada menu parent / header accordion (`has-sub`, `.nk-menu-toggle`) yang hanya bertugas membuka/menutup submenu, (3) Melakukan hardcoded per-rute di file Blade tanpa melalui konfigurasi deklaratif `config/sidebar.php` atau `SmartNavigationService`. KEWAJIBAN: (1) Daftarkan metadata `navigation_confirm` pada rute cross-layout (`enabled`, `layout`, `layout_name`, `desc`, `allow_new_tab`, `allow_same_tab`), (2) Gunakan komponen terpusat `<x-custom.modal.navigation-confirmation />`, (3) Pastikan opsi "Buka di Tab Baru" selalu tersedia untuk mencegah admin kehilangan sesi atau formulir yang sedang diisi, (4) Jalankan validasi keamanan `isSafeDestination()` untuk mencegah Open Redirect. Lihat panduan lengkap di `.agents/rules/00-global/dynamic-sidebar-navigation.md` dan `docs/modules/smart-navigation-confirmation/`.
-- **Hierarchical Region Cards Dashboard Standard for Master Wilayah**: Halaman Data Master Wilayah & Target Tagging RW (`/data/master/wilayah`) WAJIB menggunakan arsitektur **Hierarchical Region Cards** (`KOTA PEKANBARU` → `KECAMATAN` → `KELURAHAN` → `RW`). DILARANG mengembalikannya ke tabel datar konvensional. Setiap perubahan wajib mempertahankan: 6 Metric Cards summary deck, single SQL aggregation query tanpa N+1, auto-expanding search dengan text highlighting, kalkulasi target periode multi-hari proporsional terhadap hari kerja (`WorkingCalendarService::countWorkingDays()`), modal snapshot historis, proteksi hapus RW terhubung data survey/surveyor, serta kompatibilitas 5 Quad-Ancestor Dark Mode dan mobile responsive. Lihat `docs/modules/regional-tagging-target/hierarchical-cards-dashboard.md`.
-- **Mandatory Select2 with Search Standard (All Modals, Forms & Filters)**: SETIAP elemen `<select>` pada seluruh halaman, filter, formulir, dan **WAJIB di dalam setiap Modal** HARUS menggunakan **Select2 dengan kotak pencarian aktif** (`data-search="on"`, `minimumResultsForSearch: 0`, `dropdownAutoWidth: false`, `width: '100%'`). DILARANG KERAS menggunakan native `<select>` polos maupun menonaktifkan search (`data-search="off"` / `minimumResultsForSearch: Infinity`) pada modal/form/filter. Di dalam Bootstrap Modal, WAJIB menyertakan `dropdownParent: $('#<idModal>')`, membungkus `<select>` dengan `<div wire:ignore wire:key="...">`, serta menggunakan auto-retry mount hingga `window.jQuery.fn.select2` tersedia. Dilarang menaruh `ms-2` pada `<input>` di dalam `.form-control-wrap` dan pastikan tinggi input teks sejajar dengan Select2 (`38px`). Lihat @.agents/rules/30-components/select2-standards.md.
-- **Mandatory Bulk Action Scheduler Task V.1.0 & Cross-Page Selection (Gmail Model) Standard**: Setiap aksi massal (bulk action, bulk delete, bulk update, bulk sync, bulk export) pada seluruh tabel aplikasi WAJIB menggunakan arsitektur **Scheduler Task V.1.0** secara asinkron di latar belakang via `TrackedJob` (`app/Jobs/Tracked/*`) dan trait `WithJobProgress`, SERTA menerapkan **Cross-Page Selection (Gmail Exclusion Model)** dari `WithCustomPagination` + `WithBulkAction`. DILARANG KERAS: (1) mengeksekusi operasi massal secara sinkron di thread HTTP request Livewire, (2) memuat seluruh ID ke memory (`->pluck('id')->toArray()` atau `->get()`) di `selectAllMatchingRecords()` atau handler `ALL_MATCHING`, (3) memakai deferred `wire:model="selected"` (WAJIB `wire:model.live="selected"`), (4) melakukan hardcode `:selectAllMatching="false"` pada `<x-custom.table.selection-banner>`, atau (5) meng-override `updatedSelected()`/`updatedPaginators()` sehingga menghapus `$selectAllMatching` saat berpindah halaman (`?page=2..N`). WAJIB: (1) render `<x-custom.table.selection-banner :selected="$selected" :select-all-matching="$selectAllMatching" :excluded-ids="$excludedIds" :total="$data->total()" label="..." />` tanpa wrapper `@if(!empty($selected))`, (2) gunakan `$this->hasBulkSelection()` & `$this->effectiveSelectedCount()`, (3) teruskan `'excluded_ids'` ke setiap job/export `ALL_MATCHING` dan terapkan `whereNotIn`, (4) override `selectionPageName()` jika memakai custom paginator `pageName`, (5) panggil `$this->resetSelect()` sebelum `$this->resetPage()` saat filter berubah, (6) sertakan `<x-custom.job-progress-overlay />` dan catat log ke `scheduled_task_logs`. Lihat @.agents/rules/30-components/bulk-action-and-table-select2.md dan @.agents/rules/30-components/bulk-action-scheduler-task-standard.md.
-- **Mandatory Unified Import Wizard Standard (Import Integrasi OPD Architecture)**: Setiap fitur import wizard di seluruh aplikasi (termasuk Excel/CSV, GeoJSON, atau format data lainnya) WAJIB mengikuti standar visual dan mekanisme Import Integrasi OPD menggunakan komponen reusable `<x-custom.import.wizard-shell>`, `<x-custom.import.stepper>` (mendukung N tahapan dinamis), `<x-custom.import.dropzone>`, dan `<x-custom.import.step-footer>` beserta aset CSS terkompilasi `resources/css/components/import-wizard.css`. Eksekusi impor skala besar (> 500 baris/feature) WAJIB dijalankan secara asinkron via Scheduler Task V.1.0 (`TrackedJob` + `WithJobProgress` + `<x-custom.job-progress-overlay />`), kompatibel penuh Dual-Theme (5 Quad-Ancestor Dark Mode Selectors), Select2 pencarian aktif, dan dilengkapi Livewire loading states yang aman. Lihat @.agents/rules/30-components/import-wizard-standard.md.
-- **Mandatory Progressive App-Shell Shimmer, Lazy/Defer Loading & Query Budget Standard**: Setiap halaman dan komponen Livewire admin WAJIB menerapkan pola **App-Shell First** (`< 50ms`, `<= 5` query ringan saat initial mount) menggunakan trait `WithProgressiveDeferredLoad` (`$readyToLoad` + `wire:init="loadDataInit"`) atau `lazy` + `HasShimmerPlaceholder` (`placeholder()`) dengan komponen Dual-Theme `<x-custom.shimmer.*>` (mendukung Light Mode + 5 Quad-Ancestor Dark Mode Selectors, tanpa polling aktif sebelum `$readyToLoad`, dan modal tertutup = 0 query). Di lapisan backend/database, wajib menggunakan single-pass SQL conditional aggregation (`COUNT(*) FILTER`), menghindari `STRING_AGG(DISTINCT ...)` pada join besar, memakai predikat tanggal SARGable, menghapus double `COUNT(*)` sebelum `paginate()`, menerapkan eager loading/batch lookup bebas N+1, men-cache scan disk/hashing berat, serta mendeklarasikan seluruh property `WithTableFilter` secara eksplisit demi kepatuhan PHP 8.5. Lihat @.agents/rules/20-admin/progressive-shimmer-and-query-performance.md dan `docs/standards/07-Progressive-Shimmer-And-Admin-Performance-PRD.md`.
+> **GOVERNANCE RULE (ZERO EXCEPTIONS):** **PRD mendefinisikan kebutuhan bisnis. Global project rules mendefinisikan standar implementasi. Keduanya WAJIB dipenuhi secara otomatis meskipun PRD tidak menyebutkannya.**
+> Berlaku untuk: membuat/merevisi PRD, menyusun implementation plan, mengimplementasikan PRD, membuat halaman/modal/form/CRUD/filter/dashboard baru, bugfix, refactoring, dan UI enhancement.
 
-## Verification Scripts
+1. **RULE 1 — SweetAlert2 for ALL Confirmations** (`@.agents/rules/30-components/sweetalert-dialogs.md`):
+   - **WAJIB** menggunakan SweetAlert2 (`v9.17.2` in `bundle.js`) melalui mekanisme reusable kanonis: `$confirmAction($wire, 'method', arg, message, isDanger)` / `$confirmBulkAction($wire, message)` untuk aksi client-side 0ms, atau `WithSweetAlert::alertEvent(...)` / `confirmWithPassword(...)` saat butuh pra-validasi server.
+   - **WAJIB** pada: delete, **bulk action (`bulkButton`)**, remove, cancel, approve/reject (tanpa form input tambahan), reset, restore, revoke, perubahan status berkonsekuensi tinggi, tindakan destruktif, dan meninggalkan perubahan belum disimpan.
+   - **DILARANG KERAS**: `window.confirm()`, `wire:confirm`, `wire:confirm.prompt`, `window.alert()`, `onclick="return confirm"`, maupun modal konfirmasi Yes/No custom yang menduplikasi SweetAlert (`<x-confirmation-modal>`, `<x-ui.modal.confirm>`, `<x-shared.modals.confirmation>`). Pengecualian teknis yang sah hanya untuk modal ber-input/multi-pilihan terstruktur (`<x-custom.modal.navigation-confirmation />`, OTP 6-digit, Sudo password, atau modal review dengan catatan — tanpa menumpuk `wire:confirm` di dalamnya).
+   - **Desain & Perilaku**: Valid icons hanya `'warning' | 'error' | 'success' | 'info' | 'question'` (**DILARANG** `'danger'`). Gunakan `reverseButtons: true` (Cancel kiri, Primary/Danger kanan), dukungan 5 Quad-Ancestor Dark Mode (`.swal2-title` `#f1f5f9`, tombol cancel ramah dark mode, bukan `.btn-light`), proteksi double-submit, `onClose` + `purgeOrphanedBackdrops()`, dan singleton listener (`window.__swalConfirmListenersInstalled`) agar tidak muncul 2 dialog bertumpuk.
 
-- Do not create verification scripts or tinker when tests cover that functionality and prove they work. Unit and feature tests are more important.
+2. **RULE 2 — ToastMagic for ALL Success & Operational Notifications** (`@.agents/rules/30-components/toastmagic-notifications.md`):
+   - Setiap notifikasi keberhasilan (simpan, ubah, hapus, impor, ekspor, konfigurasi, perubahan status, proses selesai) **WAJIB** memakai **ToastMagic** (`devrabiul/laravel-toaster-magic` `v2.6.0`), hanya setelah backend benar-benar mengonfirmasi sukses.
+   - **Livewire (tanpa redirect)**: Gunakan `App\Traits\WithSweetAlert` -> `$this->alertMessageSuccess($title, $text)` / `alertMessageError` / `alertMessageWarning` / `alertMessageInfo` (atau `$this->dispatch('toastMagic', status: 'success', title: '...', message: '...', options: ['showCloseBtn' => true])`). **JANGAN** pakai `WithCustomTraits::alertMessage()` (itu memicu modal `swal:alert`).
+   - **Controller / Livewire Redirect (`navigate: true`)**: Antrekan via `Devrabiul\ToastMagic\Facades\ToastMagic::success($title, $desc)` sebelum redirect agar body swap `wire:navigate` tidak menghapus toast.
+   - **JavaScript / Alpine**: Panggil singleton huruf kecil `window.toastMagic.success(title, desc)` / `.error(...)` / `.warning(...)` / `.info(...)`. **DILARANG** `window.ToastMagic.show(...)` (huruf besar adalah constructor -> `TypeError`).
+   - **DILARANG KERAS**: Event mati tanpa listener (`$this->dispatch('sweet-alert', ...)`, `'toast'`, `'alert'`, `'swal:alertto'`), `NioApp.Toast`, `Swal.mixin({ toast: true })`, `window.alert()`, atau mengganti validasi field `@error` dengan toast semata. Pastikan layout memuat `ToastMagic::styles()` + `CspNonceService::renderWithNonce(ToastMagic::scripts())` dan dukung 5 Quad-Ancestor Dark Mode + lokalisasi ID/EN.
 
-## Application Structure & Architecture
+3. **RULE 3 — Searchable Select2 with Working Clear (`X`) Button for ALL `<select>` Elements** (`@.agents/rules/30-components/select2-standards.md`):
+   - **SETIAP** `<select>` pada form, filter tabel (`'type' => 'select2'` pada `filterFields()` — **BUKAN** `'select'`), modal, halaman pengaturan, dan form dinamis **WAJIB** memakai komponen kanonis `<x-custom.forms.select2>` (`data-search="on"`, `minimumResultsForSearch: 0`, `dropdownAutoWidth: false`, `width: '100%'`, tinggi seragam `38px`, `dropdownParent` di modal, terbungkus `wire:ignore` + `wire:key`, auto-retry jQuery/Select2). Dilarang membuat native `<select>` polos atau script Select2 ad-hoc per halaman.
+   - **Tombol Clear (`X` / `allowClear`) WAJIB Berfungsi Nyata**:
+     1. Sertakan `allowClear: true` **DAN** string `placeholder` non-kosong (mencegah `TypeError: placeholder.id` pada Select2 v4.0.x).
+     2. Single select wajib memiliki `<option value=""></option>` kosong sebagai child pertama (jangan duplikasi `['value' => '', 'label' => '...']` di `:data`).
+     3. Cegah dropdown terbuka otomatis saat `X` diklik (`select2:unselecting`/`select2:clearing` -> `select2:opening` `e.preventDefault()`).
+     4. CSS hitbox `.select2-selection__clear` (`right: 32px; z-index: 3`) tidak boleh tertimpa `.select2-selection__arrow` (`right: 6px; width: 24px`) dan `.select2-selection__rendered` wajib `width: 100%; padding-right: 48px`.
+     5. Saat `X` diklik, saat `resetFilter()`, atau saat `$this->reset()`: nilai native `<select>`, visual Select2, properti Livewire, state Alpine, dan dependent child select **WAJIB** tersinkron bersih tanpa stale value (`$wire.set` + `select2:sync-values` / `$wire.$watch`).
+     6. **DILARANG** memanggil global `reinitSelect2` yang menghancurkan seluruh `.js-select2` di halaman; gunakan `reinitselect2` / `select2:sync-values` / `refreshDynamicSelectbox2`.
+   - **Pengecualian Teknis Terdokumentasi (Hanya 2)**: (a) Dropdown Bulk Action ringkas `.bulk-select-wrap` (`data-search="off"`, `minimumResultsForSearch: Infinity`, `allowClear: false`, `dropdownAutoWidth: false` per `bulk-action-and-table-select2.md`), (b) Compact `perPage` pada `<x-custom.table.pagination>`.
 
-- Stick to existing directory structure; don't create new base folders without approval.
-- Do not change the application's dependencies without approval.
+4. **RULE 4 — Standard Modal Lifecycle & Design** (`@.agents/rules/20-admin/modal-design-admin.md`, `modal-mobile-standards.md`, `livewire-ui-rules.md`):
+   - Modal form/detail yang tidak butuh komputasi server sebelum tampil **WAJIB** dibuka client-side (`0ms`, `data-bs-toggle="modal"` atau Alpine `openModal(...)`) dan ditutup setelah backend sukses via `$this->dispatch('close-...-modal')`. Jangan gunakan `wire:click="openCreateModal"` / `wire:click="closeModal"` hanya untuk toggle visibilitas. Jangan tutup modal sebelum validasi server lulus. Pastikan Dual-Theme (tanpa inline `#ffffff`/`#f8fafc`), keyboard ESC/focus management, dan `dropdownParent` untuk Select2 di dalam modal.
 
-## Frontend Bundling
+5. **RULE 5 — Check Reusable Components First**:
+   - Sebelum menulis markup UI baru, **WAJIB** periksa Reusable Component Registry di `@docs/standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md` dan `resources/views/components/custom/`. Dilarang menduplikasi komponen yang sudah ada.
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev`.
+## Mandatory 7-Gate PRD Execution & Compliance Protocol
 
-## Documentation Files
+Setiap kali menerima PRD atau tugas fitur/UI baru, agent **WAJIB** menjalankan seluruh 7 gerbang berikut tanpa diminta ulang:
+- **Gate 1 — Read Project Rules**: Baca `AGENTS.md`, `@.agents/rules/index.md`, dan seluruh domain rules `.agents/rules/**` yang relevan dengan area kerja.
+- **Gate 2 — Inspect Existing Components**: Periksa komponen eksisting (SweetAlert, ToastMagic, `<x-custom.forms.select2>`, modal, `<x-custom.table.*>`, `<x-custom.tabs.*>`, `<x-custom.badge.live-status>`, `<x-custom.shimmer.*>`, JS modules).
+- **Gate 3 — Map PRD to UI/UX Standards**: Petakan setiap kebutuhan PRD ke standar wajib (`| PRD Requirement | Mandatory Standard | Existing Implementation |`).
+- **Gate 4 — Implementation Plan**: Rencana implementasi WAJIB mencantumkan rule files yang dibaca, komponen existing yang dipakai ulang, standar UI/UX relevan, file diubah, risiko integrasi, dan rencana pengujian.
+- **Gate 5 — Compliant Implementation**: Implementasikan sesuai seluruh global rules, strict CSP (`@nonce`, zero inline `onclick`/`onchange`), dan Dual-Theme.
+- **Gate 6 — UI/UX Compliance Validation**: Verifikasi sebelum klaim selesai: 0 `window.confirm`/`wire:confirm`/`alert`, SweetAlert pada semua konfirmasi & bulk action, ToastMagic pada semua operasi sukses (0 `sweet-alert`/`toast` dead dispatch), 0 native `<select>` baru, semua Select2 searchable + tombol `X` bekerja & reset sinkron, modal standar, 0 duplicate event listener, 0 duplikasi komponen, Light & 5 Quad-Ancestor Dark Mode bersih.
+- **Gate 7 — Final Compliance Report (WAJIB dalam respon akhir)**:
+  Laporkan tabel status `| Standard | Compliance (PASS/FAIL/N/A) | Evidence |` untuk: `SweetAlert`, `ToastMagic`, `Select2 Search`, `Select2 Clear (X)`, `Modal Standard`, `Reusable Components`, `Dual-Theme & Loading States`. **Jika ada `FAIL`, pekerjaan BELUM selesai; jika `N/A`, jelaskan alasannya.**
 
-- You must only create documentation files if explicitly requested by the user.
+## Core Architecture & Platform Conventions
+
+- Follow sibling file conventions, descriptive method/variable names, and check reusable components before writing new ones.
+- **Account Credentials & Password Protection (Strict & Testing)**: DILARANG KERAS mengubah, menimpa, atau mereset password akun pengguna/admin eksisting di database, seeders, factories, test fixtures, maupun kode aplikasi tanpa instruksi eksplisit. Semua test wajib memakai `DatabaseTransactions`/`RefreshDatabase` dan akun dummy terisolasi via `User::factory()->create()`.
+- **Frontend Code Organization & Strict CSP** (`@.agents/rules/00-global/frontend-code-organization.md`): Blade hanya untuk presentasi, komponen, Livewire, dan interaksi Alpine ringan. JS substansial wajib di `resources/js/` (ES modules), CSS di `resources/css/` via Vite. Setiap `<script>` wajib `@nonce`; dilarang atribut event HTML inline (`onclick`, `onchange`, `onsubmit`).
+- **Status Badges & Anti-Invisible Cascade Contrast** (`@.agents/rules/30-components/badges-and-steppers.md`): Gunakan `<x-custom.badge.live-status>` atau `d-inline-flex align-items-center gap-2` + `.align-self-center` pada `.dot`. Karena `vendor.css` dimuat SETELAH `app.css` (`.badge { --bs-badge-color: #fff }`), badge lunak kustom wajib pakai compound selector `.badge.<custom>` + `--bs-badge-color` + `color`/`background-color` `!important` untuk Light Mode & 5 Quad-Ancestor Dark Mode.
+- **Livewire Loading States & Anti-Premature Protection** (`@.agents/rules/30-components/livewire-loading-states.md`): Setiap tombol aksi server (`wire:click`, `type="submit"`) WAJIB punya `wire:loading`, `wire:loading.remove`, `wire:loading.attr="disabled"` dengan **`wire:target="<method>"` spesifik** dan `style="display: none;"`. **DILARANG** memasang `.d-flex`, `.d-inline-flex`, `.d-block`, `.d-inline-block` langsung pada elemen ber-`wire:loading` / `wire:loading.remove`.
+- **Dual-Theme (Light & 5 Quad-Ancestor Dark Mode)** (`@.agents/rules/20-admin/dark-mode-standard.md`): Dilarang inline background terang statis (`#ffffff`, `#f8fafc`, gradient pastel) tanpa dark mode. Setiap CSS dark mode WAJIB memakai 5 selector: `.dark-mode`, `[data-theme="dark"]`, `[data-bs-theme="dark"]`, `html.dark-mode`, `body.dark-mode`. Verifikasi card, tabel, `thead`, badge, Select2, SweetAlert, ToastMagic, dan modal di kedua tema.
+- **Scrollable Tabs & Tab-Switch Loading** (`@.agents/rules/30-components/responsive-tabs.md`): Semua tab horizontal WAJIB memakai `<x-custom.tabs.scrollable-nav>` + `<x-custom.tabs.tab-pill>` di dalam Card dual-theme (`app-tabs-card`), `flex-nowrap`, tombol Prev/Next, dan spinner per-tab + overlay konten (tanpa `.d-flex` pada `wire:loading`). Dilarang tab legacy (`nav-tabs`, `nav-pills`, `.sec-nav-pills`, `.qm-tab-btn`, dll.).
+- **Modular Table Components & Backend Contract** (`@.agents/rules/30-components/standard-table-and-grid-template.md`): Wajib pakai `<x-custom.table.executive-header>`, `<x-custom.cards.metric-card>`, `<x-custom.table.card>`, `<x-custom.table.toolbar>`, `<x-custom.table.filter-panel :filterFields="$this->filterFields()">` (JANGAN `:component="$this"`!), `<x-custom.badge.live-status>`, `<x-custom.table.empty-state>`, `<x-custom.table.pagination :paginator="$records" />`. Backend wajib memakai `WithCustomPagination` + `WithTableFilter` + `public function search()` yang mengembalikan Query Builder.
+- **Executive Header Actions & Mobile Icon-Only Tooltips** (`@.agents/rules/30-components/executive-header-actions.md`): Maksimal 1–2 tombol aksi utama di `<x-slot:actions>` (`<x-custom.table.header-action-button>`), seluruh aksi sekunder masuk `<x-slot:moreActions>` (`ni-more-v` + `<x-custom.table.header-more-item>`, `data-bs-display="static"`, `z-index: 1065`). Mobile `< 576px` wajib icon-only dengan tooltip aktif.
+- **Canonical Table Pagination** (`docs/standards/custom-table-pagination.md`): WAJIB `<x-custom.table.pagination :paginator="$records" />` (`layouts.pagination-custom`) + `$show = [10, 25, 50, 100, 250]`. Dilarang `$paginator->links()` polos atau markup pagination manual.
+- **Dynamic Sidebar Smart Navigation** (`@.agents/rules/00-global/dynamic-sidebar-navigation.md`): Rute cross-layout/eksternal wajib memakai metadata `navigation_confirm` di `config/sidebar.php` + `<x-custom.modal.navigation-confirmation />` + `SmartNavigationService::isSafeDestination()`, tanpa memasang konfirmasi pada parent accordion.
+- **Hierarchical Region Cards (Master Wilayah)**: Jika modul `/data/master/wilayah` hadir, pertahankan arsitektur Hierarchical Region Cards (`KOTA -> KECAMATAN -> KELURAHAN -> RW`), single SQL aggregation, `WorkingCalendarService::countWorkingDays()`, dan proteksi hapus RW terhubung.
+- **Bulk Action Scheduler Task V.1.0 & Cross-Page Selection (Gmail Model)** (`@.agents/rules/30-components/bulk-action-and-table-select2.md`, `bulk-action-scheduler-task-standard.md`): Semua aksi massal WAJIB dikonfirmasi SweetAlert (`$confirmBulkAction`) dan berjalan asinkron via `TrackedJob` + `WithJobProgress` + `<x-custom.job-progress-overlay />` + log `scheduled_task_logs`. WAJIB `wire:model.live="selected"`, render `<x-custom.table.selection-banner :selected="$selected" :select-all-matching="$selectAllMatching" :excluded-ids="$excludedIds" :total="$data->total()" />` tanpa `@if(!empty($selected))`, gunakan `$this->hasBulkSelection()` / `effectiveSelectedCount()`, kirim `'excluded_ids'` (`whereNotIn`), panggil `$this->resetSelect()` sebelum `$this->resetPage()`, dan DILARANG `->pluck('id')->toArray()` pada `ALL_MATCHING`.
+- **Unified Import Wizard** (`@.agents/rules/30-components/import-wizard-standard.md`): Gunakan `<x-custom.import.{wizard-shell,stepper,dropzone,step-footer}>` + `import-wizard.css`, asinkron via `TrackedJob` untuk >500 baris.
+- **Progressive App-Shell Shimmer & Query Budget** (`@.agents/rules/20-admin/progressive-shimmer-and-query-performance.md`): Initial mount admin `< 50ms`, `<= 5` query ringan memakai `WithProgressiveDeferredLoad` (`$readyToLoad` + `wire:init="loadDataInit"`) atau `lazy` + `HasShimmerPlaceholder` + `<x-custom.shimmer.*>`. Zero polling sebelum `$readyToLoad`, modal tertutup = 0 query, single-pass SQL aggregation, predikat tanggal SARGable, 0 double `COUNT(*)`, 0 N+1, dan deklarasi eksplisit semua properti `WithTableFilter` (PHP 8.5).
+
+## Verification, Structure, Bundling & Docs
+
+- Prefer unit/feature tests over ad-hoc verification scripts or tinker.
+- Stick to existing directory structure (`app/Platform/`, `app/Extensions/`, `app/Modules/`); do not add dependencies without approval.
+- Run `npm run build` (or ask user to run `npm run dev`) if frontend assets don't reflect changes.
+- Only create documentation files when explicitly requested by the user.
 
 === boost rules ===
 
@@ -63,130 +89,66 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Tools
 
-- Laravel Boost is an MCP server with tools designed specifically for this application. Prefer Boost tools over manual alternatives like shell commands or file reads.
-- Use `database-query` to run read-only queries against the database instead of writing raw SQL in tinker.
-- Use `database-schema` to inspect table structure before writing migrations or models.
-- Use `get-absolute-url` to resolve the correct scheme, domain, and port for project URLs. Always use this before sharing a URL with the user.
-- Use `browser-logs` to read browser logs, errors, and exceptions. Only recent logs are useful, ignore old entries.
+- Prefer Laravel Boost MCP tools (`database-query`, `database-schema`, `get-absolute-url`, `browser-logs`, `search-docs`) over manual shell/tinker alternatives.
+- Use `search-docs` with topic queries and `packages` scoping before changes relying on version-specific Laravel ecosystem APIs.
 
-## Searching Documentation (IMPORTANT)
+## Project Rules (MANDATORY DISCOVERY)
 
-- Use `search-docs` before changes that depend on Laravel ecosystem APIs, behavior, configuration, or version-specific syntax. Skip it for copy-only edits and other changes where package documentation is irrelevant. Reuse sufficient results already in context instead of searching again.
-- Pass a `packages` array to scope results when you know which packages are relevant.
-- Use multiple broad, topic-based queries: `['rate limiting', 'routing rate limiting', 'routing']`. Expect the most relevant results first.
-- Do not add package names to queries because package info is already shared. Use `test resource table`, not `filament 4 test resource table`.
+- This project maintains committed, area-grouped rules in **`.agents/rules/`** (NOT `.ai/rules`). Before entering plan mode or creating/editing any file, you **MUST** open `@.agents/rules/index.md` and `@docs/standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md`, read every rule file covering the path(s)/domain(s) in scope, and search `.agents/rules` (`grep -rin 'keyword' .agents/rules`) for cross-cutting rules. Never skip this step.
 
-### Search Syntax
+## Artisan & Tinker
 
-1. Use words for auto-stemmed AND logic: `rate limit` matches both "rate" AND "limit".
-2. Use `"quoted phrases"` for exact position matching: `"infinite scroll"` requires adjacent words in order.
-3. Combine words and phrases for mixed queries: `middleware "rate limit"`.
-4. Use multiple queries for OR logic: `queries=["authentication", "middleware"]`.
-
-## Project Rules
-
-- This project contains committed, area-grouped rules in `.ai/rules` when that directory exists, including path-scoped framework guidelines under `.ai/rules/boost`. Before you enter plan mode or create/edit any file, you MUST first: open @.ai/rules/index.md (it maps file globs to rule files), read every rule file whose globs cover the path(s) in scope, and run `grep -rin 'keyword' .ai/rules` to catch what a path match alone misses. Do not write code until you have read and are following every matching rule. If `.ai/rules` does not exist, continue without it.
-
-## Artisan
-
-- Run Artisan commands directly via the command line (e.g., `php artisan route:list`). Use `php artisan list` to discover available commands and `php artisan [command] --help` to check parameters.
-- Inspect routes with `php artisan route:list`. Filter with: `--method=GET`, `--name=users`, `--path=api`, `--except-vendor`, `--only-vendor`.
-- Read configuration values using dot notation: `php artisan config:show app.name`, `php artisan config:show database.default`. Or read config files directly from the `config/` directory.
-
-## Tinker
-
-- Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
-- Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+- Use `php artisan list` / `route:list` / `config:show` directly. Never run destructive DB commands (`migrate:fresh`, `db:wipe`, `migrate:reset`). For tinker, always use single quotes around `--execute '...'`.
 
 === php rules ===
 
 # PHP
 
-- Always use curly braces for control structures, even for single-line bodies.
-- Use PHP 8 constructor property promotion: `public function __construct(public GitHub $github) { }`. Do not leave empty zero-parameter `__construct()` methods unless the constructor is private.
-- Use explicit return type declarations and type hints for all method parameters: `function isAccessible(User $user, ?string $path = null): bool`
-- Use TitleCase for Enum keys: `FavoritePerson`, `BestLake`, `Monthly`.
-- Prefer PHPDoc blocks over inline comments. Only add inline comments for exceptionally complex logic.
-- Use array shape type definitions in PHPDoc blocks.
+- Always use curly braces `{}` for control structures, even single-line bodies.
+- Use PHP 8 constructor property promotion; avoid empty zero-parameter `__construct()`.
+- Declare explicit parameter types, return types, TitleCase Enum keys, and PHPDoc array shapes (prefer PHPDoc over inline comments).
 
 === deployments rules ===
 
 # Deployment
 
-- Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+- Laravel Cloud is supported for production deployment; never deploy, commit, or push without explicit user instruction.
 
 === tests rules ===
 
 # Test Enforcement
 
-- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
-- Pure copy, styling, and layout-only changes do not require new or updated tests.
-- When test coverage applies, run the affected tests and ensure they pass.
-- Test the changed behavior and its important failure modes, but do not add tests beyond them.
-- Read the `testing-best-practices` skill before writing tests.
-- **Database Password Safety in Testing**: Jangan pernah mengubah, menimpa, atau mereset password akun pengguna atau admin di database saat melakukan testing atau setup test fixtures. Selalu gunakan akun dummy terisolasi via factory (e.g. `User::factory()->create()`) dan bungkus test dengan `DatabaseTransactions` agar state database produksi/lokal tidak berubah.
+- Add or update tests for behavior/logic changes (skip for pure copy/styling/layout/docs changes), run affected tests, and read `testing-best-practices` skill first.
+- **Database Password Safety in Testing**: Never modify, overwrite, or reset existing user/admin passwords in DB; always isolate with `User::factory()->create()` and `DatabaseTransactions` / `RefreshDatabase`.
 
 === laravel/core rules ===
 
 # Do Things the Laravel Way
 
-- Use `php artisan make:` commands to create new files (i.e. migrations, controllers, models, etc.). You can list available Artisan commands using `php artisan list` and check their parameters with `php artisan [command] --help`.
-- If you're creating a generic PHP class, use `php artisan make:class`.
-- Pass `--no-interaction` to all Artisan commands to ensure they work without user input. You should also pass the correct `--options` to ensure correct behavior.
-
-### Model Creation
-
-- When creating new models, create useful factories and seeders for them too. Ask the user if they need any other things, using `php artisan make:model --help` to check the available options.
-
-## APIs & Eloquent Resources
-
-- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.
-
-## URL Generation
-
-- When generating links to other pages, prefer named routes and the `route()` function.
-
-## Testing
-
-- When creating models for tests, use the factories for the models. Check if the factory has custom states that can be used before manually setting up the model.
-- Faker: Use methods such as `$this->faker->word()` or `fake()->randomDigit()`. Follow existing conventions whether to use `$this->faker` or `fake()`.
-- When creating tests, make use of `php artisan make:test [options] {name}` to create a feature test, and pass `--unit` to create a unit test. Most tests should be feature tests.
+- Use `php artisan make:* --no-interaction` (including factories/seeders for new models), Eloquent API Resources for APIs, named `route()` for URLs, and factories + `fake()` in tests.
 
 === livewire/core rules ===
 
 # Livewire
 
-- Livewire allows you to build dynamic, reactive interfaces in PHP without writing JavaScript.
-- You can use Alpine.js for client-side interactions instead of JavaScript frameworks.
-- Keep state server-side so the UI reflects it. Validate and authorize in actions as you would in HTTP requests.
+- Use Livewire for server state, validation, and explicit backend authorization (`Gate::authorize(...)`); use Alpine.js for instant client-side UI state.
 
 === pint/core rules ===
 
 # Laravel Pint Code Formatter
 
-- If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
-- Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+- Run `vendor/bin/pint --dirty --format agent` after modifying any PHP files (never `--test` alone when fixing).
 
 === phpunit/core rules ===
 
 # PHPUnit
 
-- This project uses PHPUnit. Create tests with `php artisan make:test --phpunit {name}`.
-- Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
-- Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
-
-## Running Tests
-
-- Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
-- Rerun a test after each change to it.
-- Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
+- Use PHPUnit (`php artisan make:test --phpunit {Name}`) and run targeted tests with `php artisan test --compact`.
 
 === spatie/laravel-medialibrary/core rules ===
 
 ## Media Library
 
-- `spatie/laravel-medialibrary` associates files with Eloquent models, with support for collections, conversions, and responsive images.
-- Always activate the `medialibrary-development` skill when working with media uploads, conversions, collections, responsive images, or any code that uses the `HasMedia` interface or `InteractsWithMedia` trait.
+- Always activate the `medialibrary-development` skill when working with `HasMedia`, `InteractsWithMedia`, media collections, conversions, or responsive images.
 
 </laravel-boost-guidelines>

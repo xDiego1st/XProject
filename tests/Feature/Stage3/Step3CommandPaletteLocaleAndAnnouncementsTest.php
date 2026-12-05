@@ -92,7 +92,7 @@ class Step3CommandPaletteLocaleAndAnnouncementsTest extends TestCase
 
         // Middleware applies stored locale on authenticated request
         $this->actingAs($user)
-            ->get(route('admin.account.access-requests'))
+            ->get(route('admin.account.my-activity'))
             ->assertOk();
         $this->assertSame('en', app()->getLocale());
 

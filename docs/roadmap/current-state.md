@@ -1,7 +1,7 @@
 # Current State & Architecture Maturity Assessment (Phase 11)
 
 ## 1. Metodologi Penilaian
-Tingkat kematangan **xProject (`ProjectStarter v2.0`)** dievaluasi pada **20 aspek arsitektur dan rekayasa** berbasis bukti langsung dari source code, konfigurasi, migrasi, test suite, dan audit keamanan/performa — bukan semata keberadaan fitur.
+Tingkat kematangan **xProject (`ProjectStarter v2.1`)** dievaluasi pada **20 aspek arsitektur dan rekayasa** berbasis bukti langsung dari source code, konfigurasi, migrasi, test suite, dan audit keamanan/performa — bukan semata keberadaan fitur.
 
 | Skor | Makna |
 | :---: | :--- |
@@ -14,10 +14,10 @@ Tingkat kematangan **xProject (`ProjectStarter v2.0`)** dievaluasi pada **20 asp
 
 ---
 
-## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Stage 1: **~3.35** -> Stage 2: **~4.15** -> **Pasca Stage 3–5: ~4.75 / 5.00**)
+## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Stage 1: **~3.35** -> Stage 2: **~4.15** -> Stage 3–5: **~4.75** -> **Pasca Campaign M0–M11: ~4.90 / 5.00**)
 
 > [!NOTE]
-> **Pembaruan Pasca Penyelesaian Penuh Stage 1 (`P0`) s.d. Stage 5 (`P3` — 5 Desember 2026):** Diagram dan tabel baseline di bawah tetap mempertahankan kondisi saat audit awal (`2.75 / 5.00`) sebagai arsip perbandingan. Pasca penyelesaian seluruh 5 tahap Roadmap Evolusi Platform (**ProjectStarter v2.1**), rata-rata kematangan naik ke level *Mature / Enterprise-Ready* (**~4.75 / 5.00**): **Modularity & Extensibility** (`4.9` — 16 ekstensi [14 default-aktif + 2 opt-in ketat] & 19/19 kontrak IoC 100% aktif), **Security & Authz** (`4.8` — 0 CVE, Strict CSP live, 31/31 Policies teruji, opt-in SSO OIDC & PII-redacted AI Copilot), **Observability & DX** (`4.8` — JSON structured logs, Prometheus `/metrics`, `platform:doctor`, Scaffolder CLI, 11 factories, CI/Docker), **Business Engines** (`4.7` — Workflow & Approval Studio, Outbound Webhooks Hub, Document Generation, Declarative Report Builder), serta **Testing & Quality** (`4.8` — **575 passed, 6 skipped, 0 failed / 6.546 assertions**, **Pint 100% PASS**, **Live Chrome Dev Light & Dark Mode PASS**).
+> **Pembaruan Pasca Stage 1–5 & Engineering Excellence Campaign M0–M11 (5 Desember 2026):** Diagram dan tabel baseline di bawah tetap mempertahankan kondisi saat audit awal (`2.75 / 5.00`) sebagai arsip perbandingan historis. Pasca penyelesaian Stage 1–5 dan seluruh milestone M0–M11 (**ProjectStarter v2.1**), rata-rata kematangan berada pada tingkat *Mature / Enterprise-Ready* (**~4.90 / 5.00**): **Modularity & Extensibility** (`4.9` — 16 ekstensi [14 default-aktif + 2 opt-in ketat], 19/19 kontrak IoC aktif, konsolidasi `FormBuilderEditor` & SOP `ServiceStatusManager` + `WorkflowEngineService`, serta penghapusan bersih standalone `WorkflowStudio` dan `IamAccessRequest*`), **Security & Authz** (`4.9` — 0 CVE, Strict CSP live, 31/31 Policies teruji, `SEC-M14`/`L02..L06`/`I02` & SOP IDOR/ReDoS tertutup, opt-in SSO OIDC & PII-redacted AI Copilot), **Database & Seeders** (`4.9` — 30 migrasi / 83 tabel terdefinisi, +13 hot-path composite indexes `2026_12_05_000022`, pemisahan aman `SystemBootstrapSeeder` vs `DemoSeeder`, 16 factories), **Performance & Bundle** (`4.8` — `User::highestRoleLevel()` `-92.6%` query, `StatusRegistry` `-99.5%` query, Vite `public/build/assets` `3.64 MB` [`3,818,523` bytes] / `vendor.css` `1,246.44 kB`), serta **Testing, UI/UX & Quality** (`4.9` — **616 passed, 6 skipped, 0 failed / 9,408 assertions**, **Pint 100% PASS**, **7-Gate UI/UX PASS** dengan Chrome DevTools QA `320px–1440px` Light & Dark Mode).
 
 ```mermaid
 xychart-beta

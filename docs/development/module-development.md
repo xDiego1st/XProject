@@ -45,11 +45,14 @@ Letakkan migrasi modul di `database/migrations/extensions/my_feature/`. `Platfor
 
 ---
 
-## 3. Checklist Keamanan & Kualitas Modul Baru
+## 3. Checklist Keamanan & Kualitas Modul Baru (Terintegrasi 7-Gate PRD Compliance)
 - [ ] Seluruh method mutasi Livewire memiliki `Gate::authorize(...)` eksplisit dan properti ID memakai `#[Locked]`.
-- [ ] Halaman admin menggunakan `WithProgressiveDeferredLoad` + `<x-custom.shimmer.*>` dan komponen `<x-custom.table.*>` + `<x-custom.table.pagination>`.
+- [ ] **Rule 1 (Confirmations):** Seluruh aksi hapus, bulk action (`bulkButton`), cancel, reset, revoke, dan status kritis memakai SweetAlert2 (`$confirmAction` / `$confirmBulkAction` / `WithSweetAlert`) — 0 `wire:confirm` / `window.confirm` / `alert` / modal Yes/No duplikat.
+- [ ] **Rule 2 (Notifications):** Seluruh notifikasi keberhasilan memakai ToastMagic (`WithSweetAlert::alertMessageSuccess()` / `ToastMagic::success()` sebelum redirect / `window.toastMagic.success()`) — 0 dead dispatch (`sweet-alert`, `toast`, `alert`).
+- [ ] **Rule 3 (Select2 + Clear `X`):** Seluruh `<select>` di form, modal, dan `filterFields()` (`'type' => 'select2'`, `:filterFields="$this->filterFields()"`) memakai `<x-custom.forms.select2>` dengan search aktif & tombol Clear (`X`) yang tersinkron penuh dengan Livewire/reset.
+- [ ] Halaman admin menggunakan `WithProgressiveDeferredLoad` + `<x-custom.shimmer.*>` dan komponen kanonis `<x-custom.table.*>` + `<x-custom.table.pagination>` + `<x-custom.tabs.scrollable-nav>`.
 - [ ] Zero inline `onclick`/`onchange` dan zero inline `<style>` besar; lulus Light Mode & 5 Quad-Ancestor Dark Mode.
-- [ ] Menyertakan Factory dan Feature Test terisolasi (`RefreshDatabase` + `Storage::fake()`).
+- [ ] Menyertakan Factory dan Feature Test terisolasi (`RefreshDatabase` + `Storage::fake()`, tanpa mengubah password akun DB eksisting) serta melampirkan **Gate 7 Final Compliance Report** ([`09-Mandatory-UI-UX-And-PRD-Governance-Standard.md`](../standards/09-Mandatory-UI-UX-And-PRD-Governance-Standard.md)).
 
 ---
 
