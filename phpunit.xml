@@ -32,5 +32,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="WA_NOTIFICATIONS_ENABLED" value="false"/>
         <env name="WAKU_DASHBOARD_ENABLED" value="false"/>
+        <env name="EXT_SSO_OIDC_ENABLED" value="false" force="true"/>
+        <env name="EXT_AI_ASSISTANT_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>
