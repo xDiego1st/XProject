@@ -20,6 +20,7 @@ use App\Livewire\Extensions\DynamicForms\FormReport;
 use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\OrganizationScope\OrganizationUnitManager;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
+use App\Livewire\Extensions\Workflow\WorkflowStudio;
 use App\Livewire\Form\PageDinamisForm;
 use App\Livewire\Login\PageSetProfile;
 use App\Livewire\Page\Login\Dashboard;
@@ -176,6 +177,9 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
                 ->name('short-urls.index');
             Route::get('/announcements', AnnouncementManager::class)
                 ->name('announcements.index');
+            Route::get('/workflows', WorkflowStudio::class)
+                ->middleware('feature:module.workflow')
+                ->name('workflows.index');
         });
 
         // Cloud Storage Management Center

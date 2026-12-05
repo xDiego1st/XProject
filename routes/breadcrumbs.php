@@ -320,3 +320,8 @@ Breadcrumbs::for('admin.system.announcements.index', function (BreadcrumbTrail $
     $trail->parent('admin.system.overview');
     $trail->push('Announcement Center', route('admin.system.announcements.index'));
 });
+
+Breadcrumbs::for('admin.system.workflows.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Workflow Studio', route('admin.system.workflows.index'));
+});

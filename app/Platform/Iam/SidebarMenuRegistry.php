@@ -68,6 +68,15 @@ class SidebarMenuRegistry
                 'desc' => 'Studio Formulir Dinamis, Schema Builder, Submissions & Pelaporan',
             ],
             [
+                'key' => 'workflows',
+                'label' => 'Workflow Studio',
+                'heading' => 'Layanan & Form Dinamis',
+                'icon' => 'ni ni-git-branch',
+                'route' => 'admin.system.workflows.index',
+                'routes' => ['admin.system.workflows.index'],
+                'desc' => 'Mesin Alur Persetujuan Polimorfik, Status, SLA & Riwayat Transisi',
+            ],
+            [
                 'key' => 'whatsapp_templates',
                 'label' => 'Format Pesan WhatsApp',
                 'heading' => 'Format & Template Sistem',

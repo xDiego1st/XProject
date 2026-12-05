@@ -9,6 +9,7 @@ use App\Extensions\DynamicForms\Models\FormSubmissionValue;
 use App\Models\DinamisForm\Form;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Cross-DB portable form submission reporting & aggregation service (FR-FRM-008).
@@ -126,7 +127,34 @@ class FormReportingService
      */
     private function aggregateWorkflowStatuses(Form $form, ?string $dateFrom, ?string $dateTo): array
     {
-        return [];
+        if (! (bool) config('platform.extensions.workflow.enabled', true)
+            || ! Schema::hasTable('workflow_states')
+            || ! Schema::hasTable('workflow_statuses')
+        ) {
+            return [];
+        }
+
+        $submissionIds = FormSubmission::query()
+            ->where('form_id', $form->id)
+            ->where('is_draft', false)
+            ->tap(fn ($q) => $this->applyDateRange($q, 'created_at', $dateFrom, $dateTo))
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all();
+
+        if ($submissionIds === []) {
+            return [];
+        }
+
+        return DB::table('workflow_states')
+            ->join('workflow_statuses', 'workflow_statuses.id', '=', 'workflow_states.current_status_id')
+            ->where('workflow_states.subject_type', FormSubmission::class)
+            ->whereIn('workflow_states.subject_id', $submissionIds)
+            ->selectRaw('workflow_statuses.label as status_label, COUNT(*) as total')
+            ->groupBy('workflow_statuses.label')
+            ->pluck('total', 'status_label')
+            ->map(static fn ($v): int => (int) $v)
+            ->all();
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Extensions\OrganizationScope\OrganizationScopeExtension;
 use App\Extensions\ServiceCatalog\ServiceCatalogExtension;
 use App\Extensions\VisitorAndShortUrl\ShortUrlExtension;
 use App\Extensions\VisitorAndShortUrl\VisitorAnalyticsExtension;
+use App\Extensions\Workflow\WorkflowExtension;
 
 return [
     'name' => env('APP_NAME', 'ProjectStarter'),
@@ -96,6 +97,10 @@ return [
         'short_urls' => [
             'enabled' => (bool) env('EXT_SHORT_URLS_ENABLED', true),
             'class' => ShortUrlExtension::class,
+        ],
+        'workflow' => [
+            'enabled' => (bool) env('EXT_WORKFLOW_ENABLED', true),
+            'class' => WorkflowExtension::class,
         ],
     ],
 ];

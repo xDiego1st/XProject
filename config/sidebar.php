@@ -69,6 +69,18 @@ return [
         'feature_flag' => 'module.dynamic_forms',
         'extension' => 'dynamic_forms',
     ],
+    // 3b. Workflow & Approval Studio (Extension: Workflow)
+    [
+        'menu_key' => 'workflows',
+        'label' => 'Workflow Studio',
+        'icon' => 'ni ni-git-branch',
+        'route' => 'admin.system.workflows.index',
+        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER'],
+        'permissions' => ['workflow.view', 'workflow.manage', 'workflow.transition'],
+        'feature' => 'module.workflow',
+        'feature_flag' => 'module.workflow',
+        'extension' => 'workflow',
+    ],
 
     /*
      * |--------------------------------------------------------------------------
