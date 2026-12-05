@@ -164,6 +164,15 @@ class SidebarMenuRegistry
                 'desc' => 'Pusat Pengumuman In-App Terjadwal & Target Role',
             ],
             [
+                'key' => 'webhooks',
+                'label' => 'Webhooks Hub',
+                'heading' => 'Pusat Sistem & Infrastruktur',
+                'icon' => 'ni ni-share-alt',
+                'route' => 'admin.system.webhooks.index',
+                'routes' => ['admin.system.webhooks.index'],
+                'desc' => 'Integrasi Event Outbound HMAC-SHA-256 & Delivery Replay',
+            ],
+            [
                 'key' => 'system_center',
                 'label' => 'System Center',
                 'heading' => 'Pusat Sistem & Infrastruktur',

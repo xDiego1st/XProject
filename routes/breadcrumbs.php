@@ -325,3 +325,8 @@ Breadcrumbs::for('admin.system.workflows.index', function (BreadcrumbTrail $trai
     $trail->parent('admin.dashboard');
     $trail->push('Workflow Studio', route('admin.system.workflows.index'));
 });
+
+Breadcrumbs::for('admin.system.webhooks.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.system.overview');
+    $trail->push('Webhooks Hub', route('admin.system.webhooks.index'));
+});

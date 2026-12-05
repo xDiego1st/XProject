@@ -10,6 +10,7 @@ use App\Extensions\OrganizationScope\OrganizationScopeExtension;
 use App\Extensions\ServiceCatalog\ServiceCatalogExtension;
 use App\Extensions\VisitorAndShortUrl\ShortUrlExtension;
 use App\Extensions\VisitorAndShortUrl\VisitorAnalyticsExtension;
+use App\Extensions\Webhooks\WebhooksExtension;
 use App\Extensions\Workflow\WorkflowExtension;
 
 return [
@@ -101,6 +102,10 @@ return [
         'workflow' => [
             'enabled' => (bool) env('EXT_WORKFLOW_ENABLED', true),
             'class' => WorkflowExtension::class,
+        ],
+        'webhooks' => [
+            'enabled' => (bool) env('EXT_WEBHOOKS_ENABLED', true),
+            'class' => WebhooksExtension::class,
         ],
     ],
 ];

@@ -20,6 +20,7 @@ use App\Livewire\Extensions\DynamicForms\FormReport;
 use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\OrganizationScope\OrganizationUnitManager;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
+use App\Livewire\Extensions\Webhooks\WebhookManager;
 use App\Livewire\Extensions\Workflow\WorkflowStudio;
 use App\Livewire\Form\PageDinamisForm;
 use App\Livewire\Login\PageSetProfile;
@@ -180,6 +181,9 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/workflows', WorkflowStudio::class)
                 ->middleware('feature:module.workflow')
                 ->name('workflows.index');
+            Route::get('/webhooks', WebhookManager::class)
+                ->middleware('feature:module.webhooks')
+                ->name('webhooks.index');
         });
 
         // Cloud Storage Management Center

@@ -321,6 +321,18 @@ return [
                 'desc_color' => 'warning',
                 'permissions' => ['announcements.view', 'announcements.manage', 'menu.web_settings'],
             ],
+            [
+                'menu_key' => 'webhooks',
+                'label' => 'Webhooks Hub',
+                'icon' => 'ni ni-share-alt',
+                'route' => 'admin.system.webhooks.index',
+                'desc' => 'Integrasi Event HMAC & Delivery Log',
+                'desc_color' => 'primary',
+                'permissions' => ['webhooks.view', 'webhooks.manage'],
+                'feature' => 'module.webhooks',
+                'feature_flag' => 'module.webhooks',
+                'extension' => 'webhooks',
+            ],
         ],
     ],
     // 10b. Security Center (Dedicated Top-Level Group)
