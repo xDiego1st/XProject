@@ -300,6 +300,15 @@ return [
                 'feature_flag' => 'module.short_urls',
                 'extension' => 'short_urls',
             ],
+            [
+                'menu_key' => 'announcements',
+                'label' => 'Announcement Center',
+                'icon' => 'ni ni-bell-fill',
+                'route' => 'admin.system.announcements.index',
+                'desc' => 'Pengumuman In-App Terjadwal',
+                'desc_color' => 'warning',
+                'permissions' => ['announcements.view', 'announcements.manage', 'menu.web_settings'],
+            ],
         ],
     ],
     // 10b. Security Center (Dedicated Top-Level Group)

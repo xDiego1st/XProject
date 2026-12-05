@@ -22,6 +22,7 @@ import { queueMonitorShell, qmCopyText } from './components/queue-monitor.js';
 import { schedulerTaskDock } from './components/scheduler-task-dock.js';
 import importWizardDropzone, { importWizardSelect2, importEditRowModal } from './components/import-wizard-dropzone.js';
 import { paginationJump } from './components/pagination-jump.js';
+import { commandPaletteShell } from './components/command-palette.js';
 import { webSettingsPage, webSettingsImageUpload } from './modules/settings/web-settings-page.js';
 
 window.dinamisCameraField = dinamisCameraField;
@@ -42,6 +43,7 @@ window.importWizardDropzone = importWizardDropzone;
 window.importWizardSelect2 = importWizardSelect2;
 window.importEditRowModal = importEditRowModal;
 window.paginationJump = paginationJump;
+window.commandPaletteShell = commandPaletteShell;
 window.webSettingsPage = webSettingsPage;
 window.webSettingsImageUpload = webSettingsImageUpload;
 

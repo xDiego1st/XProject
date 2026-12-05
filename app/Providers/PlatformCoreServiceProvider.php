@@ -12,6 +12,8 @@ use App\Models\DinamisForm\FormAnswer;
 use App\Models\ScheduledTaskLog;
 use App\Models\SystemManagement;
 use App\Models\User;
+use App\Platform\Announcements\AnnouncementService;
+use App\Platform\Announcements\SystemAnnouncement;
 use App\Platform\Contracts\CustomFieldTypeRegistry;
 use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\Contracts\FileScannerContract;
@@ -21,7 +23,12 @@ use App\Platform\Iam\FeatureFlagService;
 use App\Platform\Iam\IamSimulatorService;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\Search\GlobalSearchRegistry;
+use App\Platform\Search\Providers\AuditCorrelationSearchProvider;
+use App\Platform\Search\Providers\MenuSearchProvider;
+use App\Platform\Search\Providers\UserSearchProvider;
 use App\Platform\Settings\TypedWebSettingsRepository;
+use App\Platform\Settings\UserPreferenceService;
 use App\Platform\Storage\CloudStorageManager;
 use App\Platform\Storage\DefaultFileScanner;
 use App\Platform\Storage\StorageFilesystemBridge;
@@ -45,6 +52,7 @@ use App\Policies\ScheduledTaskLogPolicy;
 use App\Policies\SchedulerMonitorPolicy;
 use App\Policies\SecurityCenterPolicy;
 use App\Policies\StoragePolicy;
+use App\Policies\SystemAnnouncementPolicy;
 use App\Policies\SystemManagementPolicy;
 use App\Policies\SystemSettingPolicy;
 use App\Policies\UserPolicy;
@@ -81,6 +89,7 @@ class PlatformCoreServiceProvider extends ServiceProvider
         ScheduledTaskLog::class => ScheduledTaskLogPolicy::class,
         Backup::class => BackupPolicy::class,
         HealthPolicy::class => HealthPolicy::class,
+        SystemAnnouncement::class => SystemAnnouncementPolicy::class,
     ];
 
     /**
@@ -92,6 +101,9 @@ class PlatformCoreServiceProvider extends ServiceProvider
         $this->app->singleton(SidebarCounterRegistry::class);
         $this->app->singleton(DashboardWidgetRegistry::class);
         $this->app->singleton(CustomFieldTypeRegistry::class);
+        $this->app->singleton(GlobalSearchRegistry::class);
+        $this->app->singleton(UserPreferenceService::class);
+        $this->app->singleton(AnnouncementService::class);
 
         $this->app->singleton(FeatureFlagService::class);
         $this->app->singleton(UnifiedAuthorizationService::class);
@@ -112,7 +124,17 @@ class PlatformCoreServiceProvider extends ServiceProvider
         $this->registerStorageDrivers();
         $this->registerCoreFileManifests();
         $this->registerCoreDashboardWidgets();
+        $this->registerCoreGlobalSearchProviders();
         $this->registerLivewirePersistentMiddleware();
+    }
+
+    protected function registerCoreGlobalSearchProviders(): void
+    {
+        $registry = $this->app->make(GlobalSearchRegistry::class);
+
+        $registry->register(MenuSearchProvider::class);
+        $registry->register(UserSearchProvider::class);
+        $registry->register(AuditCorrelationSearchProvider::class);
     }
 
     protected function registerCoreDashboardWidgets(): void

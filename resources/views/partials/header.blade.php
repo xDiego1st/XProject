@@ -163,6 +163,37 @@
                             </div>
                         </ul>
                     </li>
+                    <li class="header-right-item">
+                        <button type="button"
+                            class="btn btn-sm btn-outline-light border rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5 text-body"
+                            data-open-command-palette="true"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="bottom"
+                            data-bs-title="Buka Global Command Palette (Ctrl+K)"
+                            aria-label="Global Command Palette">
+                            <em class="icon ni ni-search fs-14px text-primary"></em>
+                            <span class="d-none d-md-inline fs-11px fw-semibold">Cari</span>
+                            <kbd class="d-none d-lg-inline fs-10px px-1 py-0 bg-light text-muted border rounded">⌘K</kbd>
+                        </button>
+                    </li>
+                    @php
+                        $currentAppLocale = app()->getLocale() === 'en' ? 'en' : 'id';
+                        $nextAppLocale = $currentAppLocale === 'en' ? 'id' : 'en';
+                    @endphp
+                    <li class="header-right-item">
+                        <form method="POST" action="{{ route('admin.account.locale.update') }}" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="locale" value="{{ $nextAppLocale }}">
+                            <button type="submit"
+                                class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-bold fs-11px"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="bottom"
+                                data-bs-title="Ganti bahasa antarmuka ke {{ strtoupper($nextAppLocale) }}"
+                                aria-label="Ganti bahasa">
+                                {{ strtoupper($currentAppLocale) }}
+                            </button>
+                        </form>
+                    </li>
                     <livewire:notification-component />
 
                     <li class="header-right-item d-none d-md-block">

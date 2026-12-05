@@ -6,6 +6,7 @@ namespace App\Extensions\DynamicForms;
 
 use App\Extensions\DynamicForms\FieldTypes\CoreFieldCatalog;
 use App\Extensions\DynamicForms\Models\FormSubmission;
+use App\Extensions\DynamicForms\Search\FormSearchProvider;
 use App\Extensions\DynamicForms\Services\ConditionalLogicEvaluator;
 use App\Extensions\DynamicForms\Services\FormReportingService;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
@@ -17,6 +18,7 @@ use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\Contracts\PlatformExtensionContract;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Iam\FeatureFlagService;
+use App\Platform\Search\GlobalSearchRegistry;
 use App\Policies\FormSubmissionPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -147,6 +149,10 @@ class DynamicFormsExtension implements PlatformExtensionContract
 
         if ($app->bound(DashboardWidgetRegistry::class)) {
             $app->make(DashboardWidgetRegistry::class)->register(FormsActivityWidget::class);
+        }
+
+        if ($app->bound(GlobalSearchRegistry::class)) {
+            $app->make(GlobalSearchRegistry::class)->register(FormSearchProvider::class);
         }
 
         Gate::policy(FormSubmission::class, FormSubmissionPolicy::class);

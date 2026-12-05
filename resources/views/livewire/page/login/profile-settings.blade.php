@@ -514,6 +514,17 @@
             data-bs-placement="bottom"
             data-bs-title="Ubah foto profil, nama lengkap, alamat email, dan nomor kontak Anda" />
         <x-custom.tabs.tab-pill
+            :active="$activeTab === 'preferences'"
+            icon="ni-globe"
+            icon-color="text-indigo"
+            title="Preferensi & Bahasa"
+            theme="indigo"
+            wire:click="setTab('preferences')"
+            wireTarget="setTab('preferences')"
+            data-bs-toggle="tooltip"
+            data-bs-placement="bottom"
+            data-bs-title="Atur bahasa antarmuka (ID/EN), zona waktu, format tanggal, dan kepadatan tabel" />
+        <x-custom.tabs.tab-pill
             :active="$activeTab === 'security'"
             icon="ni-lock-alt"
             icon-color="text-warning"
@@ -804,6 +815,69 @@
                 </div>
             </div>
         @endif
+
+        @if ($activeTab === 'preferences')
+            <div class="animate__animated animate__fadeIn">
+                <div class="profile-section-banner">
+                    <h5 class="fw-bold profile-strong-text mb-1">
+                        <em class="icon ni ni-globe text-primary me-1"></em> Preferensi Aplikasi &amp; Bahasa
+                    </h5>
+                    <p class="text-muted text-sm mb-0">
+                        Sesuaikan bahasa antarmuka, zona waktu operasional, format tanggal, dan kepadatan tampilan tabel sesuai kenyamanan Anda.
+                    </p>
+                </div>
+                <div class="profile-subcard p-4">
+                    <form wire:submit.prevent="savePreferences">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Bahasa Antarmuka (Locale)</label>
+                                <select class="form-select" wire:model="prefLocale">
+                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_LOCALES as $locKey => $locLabel)
+                                        <option value="{{ $locKey }}">{{ $locLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Zona Waktu (Timezone)</label>
+                                <select class="form-select" wire:model="prefTimezone">
+                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_TIMEZONES as $tzKey => $tzLabel)
+                                        <option value="{{ $tzKey }}">{{ $tzLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Format Tanggal</label>
+                                <select class="form-select" wire:model="prefDateFormat">
+                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_DATE_FORMATS as $dfKey => $dfLabel)
+                                        <option value="{{ $dfKey }}">{{ $dfLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Kepadatan Tabel</label>
+                                <select class="form-select" wire:model="prefTableDensity">
+                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_TABLE_DENSITIES as $tdKey => $tdLabel)
+                                        <option value="{{ $tdKey }}">{{ $tdLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 d-flex justify-content-end pt-2">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4"
+                                    wire:loading.attr="disabled" wire:target="savePreferences">
+                                    <span wire:loading.remove wire:target="savePreferences">
+                                        <em class="icon ni ni-check me-1"></em>Simpan Preferensi
+                                    </span>
+                                    <span wire:loading wire:target="savePreferences" style="display: none;">
+                                        <span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
         @endif
     </div>
 </div>

@@ -77,6 +77,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'current_team_id',
         'alamat',
         'keterangan_alamat',
+        'preferences',
         'deleted_by',
     ];
 
@@ -235,6 +236,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'last_seen' => 'datetime',
         'status_account' => 'integer',
         'signature_updated_at' => 'datetime',
+        'preferences' => 'array',
     ];
 
     /**

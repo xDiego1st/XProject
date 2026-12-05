@@ -305,3 +305,18 @@ Breadcrumbs::for('admin.extensions.campaigns.index', function (BreadcrumbTrail $
     $trail->parent('admin.dashboard');
     $trail->push('Notification Campaigns', route('admin.extensions.campaigns.index'));
 });
+
+Breadcrumbs::for('admin.account.access-requests', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Pengajuan Akses Saya', route('admin.account.access-requests'));
+});
+
+Breadcrumbs::for('admin.system.short-urls.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.system.overview');
+    $trail->push('Short URLs', route('admin.system.short-urls.index'));
+});
+
+Breadcrumbs::for('admin.system.announcements.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.system.overview');
+    $trail->push('Announcement Center', route('admin.system.announcements.index'));
+});

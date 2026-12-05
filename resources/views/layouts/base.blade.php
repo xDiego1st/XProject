@@ -508,6 +508,9 @@
                 <div class="nk-content flex-grow-1 d-flex flex-column">
                     <div class="container-fluid flex-grow-1 d-flex flex-column">
                         <div class="nk-content-inner flex-grow-1 d-flex flex-column">
+                            @auth
+                                <livewire:platform.announcements.announcement-banner />
+                            @endauth
                             {{ $slot }}
                         </div>
                     </div>
@@ -519,6 +522,9 @@
     @auth
         @persist('scheduler-task-dock')
             <livewire:platform.task-queue.global-scheduler-task-dock />
+        @endpersist
+        @persist('command-palette')
+            <livewire:platform.search.global-command-palette />
         @endpersist
     @endauth
     @persist('smart-nav-modal')

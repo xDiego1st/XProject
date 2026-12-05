@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\LocalePreferenceController;
 use App\Http\Controllers\CloudStorage\OAuthController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Internal\GenericImportDownloadController;
@@ -25,6 +26,7 @@ use App\Livewire\Page\Login\PageNotifikasiList;
 use App\Livewire\Page\Login\ProfileSettings;
 use App\Livewire\Page\Login\WebSettings;
 use App\Livewire\Page\System\User\PageUserDetail;
+use App\Livewire\Platform\Announcements\AnnouncementManager;
 use App\Livewire\Platform\Audit\MyActivityLog;
 use App\Livewire\Platform\Audit\UnifiedAuditExplorer;
 use App\Livewire\System\AccessKeyManagement\AccessKeyList;
@@ -108,6 +110,7 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
         Route::get('/account/profile', ProfileSettings::class)->name('admin.profile.show');
         Route::get('/account/my-activity', MyActivityLog::class)->name('admin.account.my-activity');
         Route::get('/account/access-requests', MyAccessRequests::class)->name('admin.account.access-requests');
+        Route::post('/account/locale', [LocalePreferenceController::class, 'update'])->name('admin.account.locale.update');
         Route::get('/account/notifications/preferences', NotificationPreferences::class)->name('admin.account.notification-preferences');
         Route::get('/set-profile', PageSetProfile::class)->name('admin.profile.set');
         Route::get('/web/settings', WebSettings::class)->middleware('menu.access')->name('admin.settings.index');
@@ -170,6 +173,8 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/short-urls', ShortUrlManager::class)
                 ->middleware('feature:module.short_urls')
                 ->name('short-urls.index');
+            Route::get('/announcements', AnnouncementManager::class)
+                ->name('announcements.index');
         });
 
         // Cloud Storage Management Center

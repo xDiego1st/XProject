@@ -2,7 +2,10 @@
 
 namespace App\Livewire\Page\Login;
 
+use App\Models\User;
+use App\Platform\Settings\UserPreferenceService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -15,11 +18,19 @@ class ProfileSettings extends Component
     #[Url(as: 'tab')]
     public string $activeTab = 'profile';
 
+    public string $prefLocale = 'id';
+
+    public string $prefTimezone = 'Asia/Jakarta';
+
+    public string $prefDateFormat = 'd M Y';
+
+    public string $prefTableDensity = 'comfortable';
+
     public function mount()
     {
         $user = Auth::user();
 
-        $validTabs = ['profile', 'security', 'sessions', 'roles'];
+        $validTabs = ['profile', 'preferences', 'security', 'sessions', 'roles'];
         if ($user && $user->hasRole('SUPER-ADMIN')) {
             $validTabs[] = 'api';
         }
@@ -31,12 +42,18 @@ class ProfileSettings extends Component
             $this->activeTab = 'profile';
         }
 
+        $prefs = app(UserPreferenceService::class)->get($user instanceof User ? $user : null);
+        $this->prefLocale = $prefs['locale'];
+        $this->prefTimezone = $prefs['timezone'];
+        $this->prefDateFormat = $prefs['date_format'];
+        $this->prefTableDensity = $prefs['table_density'];
+
         $this->mountWithProgressiveDeferredLoad();
     }
 
     public function setTab(string $tab): void
     {
-        $validTabs = ['profile', 'security', 'sessions', 'roles'];
+        $validTabs = ['profile', 'preferences', 'security', 'sessions', 'roles'];
         if (Auth::user()?->hasRole('SUPER-ADMIN')) {
             $validTabs[] = 'api';
         }
@@ -44,6 +61,24 @@ class ProfileSettings extends Component
         if (in_array($tab, $validTabs)) {
             $this->activeTab = $tab;
         }
+    }
+
+    public function savePreferences(): void
+    {
+        $user = Auth::user();
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        $saved = app(UserPreferenceService::class)->update($user, [
+            'locale' => $this->prefLocale,
+            'timezone' => $this->prefTimezone,
+            'date_format' => $this->prefDateFormat,
+            'table_density' => $this->prefTableDensity,
+        ]);
+
+        App::setLocale($saved['locale']);
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Preferensi Disimpan', text: 'Pengaturan bahasa, zona waktu, dan tampilan Anda telah diperbarui.');
     }
 
     public function render()

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyUserPreferences;
 use App\Http\Middleware\AsyncVisitorTrackerMiddleware;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CheckIpBlacklist;
@@ -83,6 +84,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 PreventRequestForgery::class => VerifyCsrfToken::class,
             ],
             append: [
+                ApplyUserPreferences::class,
                 UserActivity::class,
                 AsyncVisitorTrackerMiddleware::class,
             ],

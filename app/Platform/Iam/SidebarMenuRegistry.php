@@ -146,6 +146,15 @@ class SidebarMenuRegistry
                 'desc' => 'Manajemen Tautan Pendek & Statistik Redirect',
             ],
             [
+                'key' => 'announcements',
+                'label' => 'Announcement Center',
+                'heading' => 'Pusat Sistem & Infrastruktur',
+                'icon' => 'ni ni-bell-fill',
+                'route' => 'admin.system.announcements.index',
+                'routes' => ['admin.system.announcements.index'],
+                'desc' => 'Pusat Pengumuman In-App Terjadwal & Target Role',
+            ],
+            [
                 'key' => 'system_center',
                 'label' => 'System Center',
                 'heading' => 'Pusat Sistem & Infrastruktur',
