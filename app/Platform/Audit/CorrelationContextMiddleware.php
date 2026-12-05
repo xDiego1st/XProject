@@ -6,10 +6,10 @@ namespace App\Platform\Audit;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Log\LogManager;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Mockery\MockInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 class CorrelationContextMiddleware
@@ -26,7 +26,8 @@ class CorrelationContextMiddleware
         $request->attributes->set('correlation_id', $correlationId);
         app()->instance('correlation_id', $correlationId);
 
-        if (! (Log::getFacadeRoot() instanceof MockInterface)) {
+        $logRoot = Log::getFacadeRoot();
+        if (is_object($logRoot) && get_class($logRoot) === LogManager::class && method_exists($logRoot, 'shareContext')) {
             Log::shareContext(['correlation_id' => $correlationId]);
         }
 

@@ -29,7 +29,9 @@ class SessionInventoryService
             return false;
         }
 
-        return $actor->hasRole('SUPER-ADMIN') || $actor->can('security.sessions.manage');
+        return $actor->hasRole('SUPER-ADMIN')
+            || $actor->can('security.sessions.manage')
+            || $actor->can('security.center.manage');
     }
 
     /**
@@ -216,6 +218,42 @@ class SessionInventoryService
             'terminated' => $terminated,
             'denied' => $deniedCount,
         ];
+    }
+
+    /**
+     * Terminate all sessions for a given user across DB and Redis inventory.
+     */
+    public function terminateAllSessions(int $userId): void
+    {
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')
+                ->where('user_id', $userId)
+                ->delete();
+        }
+
+        try {
+            Redis::del('active_sessions:user:'.$userId);
+        } catch (\Throwable) {
+            // Graceful degradation when Redis is unavailable (NFR-REL-001)
+        }
+    }
+
+    /**
+     * Revoke a session directly without actor check (system/console fallback).
+     */
+    public function revokeSessionSystem(int $userId, string $sessionId): bool
+    {
+        $deleted = false;
+        if (Schema::hasTable('sessions')) {
+            $deleted = DB::table('sessions')
+                ->where('id', $sessionId)
+                ->where('user_id', $userId)
+                ->delete() > 0;
+        }
+
+        $this->removeFromRedisInventory($userId, $sessionId);
+
+        return $deleted;
     }
 
     private function removeFromRedisInventory(int $userId, string $sessionId): void

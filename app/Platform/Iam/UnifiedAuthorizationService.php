@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Platform\Iam;
 
 use App\Models\User;
-use App\Services\Iam\EffectivePermissionResult;
-use App\Services\Iam\TraceStep;
+use App\Platform\Iam\Dto\EffectivePermissionResult;
+use App\Platform\Iam\Dto\TraceStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;

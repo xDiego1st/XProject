@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Platform\Iam;
 
 use App\Models\User;
-use App\Services\Iam\SimulationResult;
+use App\Platform\Iam\Dto\SimulationResult;
 
 /**
  * Single-Engine Access Simulator (delegates 100% to UnifiedAuthorizationService::explain).

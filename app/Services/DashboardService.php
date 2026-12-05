@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Shetabit\Visitor\Models\Visit;
 use Spatie\Permission\Models\Role;
 
 class DashboardService
@@ -65,8 +64,9 @@ class DashboardService
         }
 
         if ($scopes['visitors']) {
-            $visitsTable = config('visitor.table_name', 'shetabit_visits');
-            $totalVisits = $this->tableExists($visitsTable) ? Visit::count() : 0;
+            $totalVisits = $this->tableExists('web_analytics_visits')
+                ? DB::table('web_analytics_visits')->count()
+                : 0;
             $cards[] = [
                 'title' => 'Trafik Pengunjung',
                 'value' => $totalVisits,
@@ -655,10 +655,9 @@ class DashboardService
         $visitors = null;
         if ($scopes['visitors']) {
             $summary = $visitorData['summary'] ?? [];
-            $visitsTable = config('visitor.table_name', 'shetabit_visits');
-            $hasVisitsTable = $this->tableExists($visitsTable);
-            $totalVisits = $summary['total_visits'] ?? ($hasVisitsTable ? Visit::count() : 0);
-            $uniqueVisitors = $summary['unique_visitors'] ?? ($hasVisitsTable ? Visit::distinct('ip')->count('ip') : 0);
+            $hasVisitsTable = $this->tableExists('web_analytics_visits');
+            $totalVisits = $summary['total_visits'] ?? ($hasVisitsTable ? DB::table('web_analytics_visits')->count() : 0);
+            $uniqueVisitors = $summary['unique_visitors'] ?? ($hasVisitsTable ? DB::table('web_analytics_visits')->distinct('ip_address')->count('ip_address') : 0);
 
             $visitors = [
                 'total' => $totalVisits,
@@ -1014,10 +1013,9 @@ class DashboardService
 
         // 2. Trafik Pengunjung
         $summary = $visitorData['summary'] ?? [];
-        $visitsTable = config('visitor.table_name', 'shetabit_visits');
-        $hasVisitsTable = $this->tableExists($visitsTable);
-        $totalVisits = $summary['total_visits'] ?? ($hasVisitsTable ? Visit::count() : 0);
-        $uniqueVisitors = $summary['unique_visitors'] ?? ($hasVisitsTable ? Visit::distinct('ip')->count('ip') : 0);
+        $hasVisitsTable = $this->tableExists('web_analytics_visits');
+        $totalVisits = $summary['total_visits'] ?? ($hasVisitsTable ? DB::table('web_analytics_visits')->count() : 0);
+        $uniqueVisitors = $summary['unique_visitors'] ?? ($hasVisitsTable ? DB::table('web_analytics_visits')->distinct('ip_address')->count('ip_address') : 0);
         $visitsGrowth = $summary['visits_growth'] ?? 0;
         $visSparkline = $summary['sparkline'] ?? [0, 0, 0, 0, 0, 0, 0];
 

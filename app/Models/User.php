@@ -83,6 +83,15 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     protected string $guard_name = 'web';
 
+    /** @var array<int, string> */
+    protected array $auditIgnored = [
+        'last_login_at',
+        'last_login_ip',
+        'last_seen',
+        'updated_at',
+        'remember_token',
+    ];
+
     protected static function booted(): void
     {
         static::created(function (User $user): void {

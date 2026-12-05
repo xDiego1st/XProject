@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use App\Models\User;
 use App\Platform\Notification\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -9,17 +12,23 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use WaIntegration\Laravel\Facades\WhatsApp;
+use RuntimeException;
+use Throwable;
 
+/**
+ * Queued WhatsApp message sender delegating uniformly to canonical WhatsAppChannel.
+ */
 class SendWhatsAppMessage implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    // === KONFIG RE-TRY ===
     public int $tries = 3;
 
     public int $timeout = 30;
 
+    /**
+     * @return array<int, int>
+     */
     public function backoff(): array
     {
         return [30, 60, 120];
@@ -33,39 +42,50 @@ class SendWhatsAppMessage implements ShouldQueue
         $this->onQueue('notifications');
     }
 
-    public function handle(): void
+    public function handle(WhatsAppChannel $channel): void
     {
+        $normalized = WhatsAppChannel::normalizePhone($this->phone);
+        if ($normalized === null) {
+            Log::warning('[WA Message] Nomor telepon tujuan tidak valid, pengiriman dibatalkan.');
+
+            return;
+        }
+
+        $maskedPhone = WhatsAppChannel::maskPhone($normalized) ?? '***';
+        $payload = [
+            'phone' => $normalized,
+            'wa_body' => $this->message,
+        ];
+
+        if ($this->filePath !== null && $this->filePath !== '' && is_file($this->filePath)) {
+            $payload['document_url'] = $this->filePath;
+        }
+
         try {
-            // Normalisasi nomor telepon
-            $phone = preg_replace('/[^0-9]/', '', $this->phone);
-            if (str_starts_with($phone, '0')) {
-                $phone = '62'.substr($phone, 1);
-            } elseif (! str_starts_with($phone, '62')) {
-                $phone = '62'.$phone;
+            $result = $channel->send(new User, $payload);
+            $status = (string) ($result['status'] ?? 'failed');
+
+            if ($status === 'sent') {
+                Log::info('WA terkirim via canonical WhatsAppChannel', ['phone_masked' => $maskedPhone]);
+
+                return;
             }
 
-            if ($this->filePath && is_file($this->filePath)) {
-                $resp = WhatsApp::sendDocument($phone, $this->filePath, $this->message);
-            } else {
-                $resp = WhatsApp::send($phone, $this->message);
+            if ($status === 'skipped') {
+                Log::info('[WA Message] Pengiriman WA dilewati', [
+                    'phone_masked' => $maskedPhone,
+                    'reason' => $result['metadata']['reason'] ?? ($result['error'] ?? 'skipped'),
+                ]);
+
+                return;
             }
 
-            $maskedPhone = WhatsAppChannel::maskPhone($phone) ?? '***';
-
-            if (! $resp->isSuccessful()) {
-                $errMsg = $resp->error() ?: 'Unknown WA error';
-                if (str_contains(strtolower($errMsg), 'session') || str_contains(strtolower($errMsg), 'disconnected')) {
-                    Log::warning("[WA Message] Sesi WhatsApp belum terhubung. Pesan ke {$maskedPhone} ditunda: {$errMsg}");
-
-                    return;
-                }
-                throw new \RuntimeException("WA Gateway error: {$errMsg}");
-            }
-
-            Log::info('WA terkirim via WhatsApp Gateway', ['phone_masked' => $maskedPhone]);
-        } catch (\Throwable $e) {
+            throw new RuntimeException('WA Gateway error: '.((string) ($result['error'] ?? 'Unknown WA error')));
+        } catch (Throwable $e) {
             if ($this->attempts() >= $this->tries) {
-                Log::warning('Gagal kirim WA setelah retry maksimal: '.$e->getMessage());
+                Log::warning('Gagal kirim WA setelah retry maksimal: '.$e->getMessage(), [
+                    'phone_masked' => $maskedPhone,
+                ]);
 
                 return;
             }
@@ -73,7 +93,7 @@ class SendWhatsAppMessage implements ShouldQueue
         }
     }
 
-    public function failed(\Throwable $e): void
+    public function failed(Throwable $e): void
     {
         Log::error('Gagal kirim WA setelah retry maksimal.', [
             'phone_masked' => WhatsAppChannel::maskPhone($this->phone),

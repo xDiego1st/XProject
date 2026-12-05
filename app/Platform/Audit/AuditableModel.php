@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Platform\Audit;
 
-use App\Models\DinamisForm\FormAnswer;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -59,6 +57,34 @@ trait AuditableModel
         )));
     }
 
+    /**
+     * Optional allowlist of columns to audit on update (returns null to audit all columns).
+     *
+     * @return array<int, string>|null
+     */
+    public function getAuditOnlyFields(): ?array
+    {
+        if (property_exists($this, 'auditOnly') && is_array($this->auditOnly)) {
+            return array_values(array_map('strval', $this->auditOnly));
+        }
+
+        return null;
+    }
+
+    /**
+     * Optional list of columns to ignore on update.
+     *
+     * @return array<int, string>
+     */
+    public function getAuditIgnoredFields(): array
+    {
+        if (property_exists($this, 'auditIgnored') && is_array($this->auditIgnored)) {
+            return array_values(array_map('strval', $this->auditIgnored));
+        }
+
+        return [];
+    }
+
     protected function auditModelEvent(string $action): void
     {
         $user = Auth::user();
@@ -86,26 +112,32 @@ trait AuditableModel
             $changedColumns = array_keys($newValues);
         }
 
-        if ($this instanceof User && $action === 'updated') {
-            $ignoredFields = ['last_login_at', 'last_login_ip', 'last_seen', 'updated_at', 'remember_token'];
-            $changedColumns = array_values(array_diff($changedColumns, $ignoredFields));
+        if ($action === 'updated') {
+            $ignoredFields = $this->getAuditIgnoredFields();
+            if ($ignoredFields !== []) {
+                $changedColumns = array_values(array_diff($changedColumns, $ignoredFields));
 
-            if ($changedColumns === []) {
-                return;
+                if ($changedColumns === []) {
+                    return;
+                }
+
+                foreach ($ignoredFields as $field) {
+                    unset($oldValues[$field], $newValues[$field]);
+                }
             }
 
-            foreach ($ignoredFields as $field) {
-                unset($oldValues[$field], $newValues[$field]);
-            }
-        }
+            $onlyFields = $this->getAuditOnlyFields();
+            if ($onlyFields !== null) {
+                $changedColumns = array_values(array_intersect($changedColumns, $onlyFields));
 
-        if (class_exists(FormAnswer::class) && $this instanceof FormAnswer && $action === 'updated') {
-            if (! in_array('answers', $changedColumns, true)) {
-                return;
+                if ($changedColumns === []) {
+                    return;
+                }
+
+                $allowedKeys = array_fill_keys($onlyFields, true);
+                $oldValues = array_intersect_key($oldValues, $allowedKeys);
+                $newValues = array_intersect_key($newValues, $allowedKeys);
             }
-            $changedColumns = ['answers'];
-            $oldValues = array_intersect_key($oldValues, ['answers' => true]);
-            $newValues = array_intersect_key($newValues, ['answers' => true]);
         }
 
         $redactFields = $this->getAuditRedactFields();

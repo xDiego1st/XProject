@@ -108,10 +108,11 @@ class WhatsAppChannel implements NotificationChannelContract
             ];
         }
 
-        // In testing environment, gracefully skip unless WhatsApp facade is explicitly mocked or testing override enabled.
+        // In testing environment, gracefully skip unless WhatsApp facade is replaced with a test double or override enabled.
         $facadeRoot = WhatsApp::getFacadeRoot();
-        $isMocked = is_object($facadeRoot) && str_contains(get_class($facadeRoot), 'Mockery');
-        if (app()->environment('testing') && ! $isMocked && ! (bool) config('waku.allow_in_testing', false)) {
+        $isCustomTestDouble = is_object($facadeRoot)
+            && get_class($facadeRoot) !== \WaIntegration\Laravel\Services\WhatsAppClient::class;
+        if (app()->environment('testing') && ! $isCustomTestDouble && ! (bool) config('waku.allow_in_testing', false)) {
             return [
                 'status' => 'skipped',
                 'external_id' => null,

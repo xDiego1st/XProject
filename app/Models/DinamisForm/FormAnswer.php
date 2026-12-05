@@ -26,6 +26,9 @@ class FormAnswer extends Model implements HasMedia
 
     protected $table = 'form_answers';
 
+    /** @var array<int, string> */
+    protected array $auditOnly = ['answers'];
+
     /**
      * Slug formulir yang memakai authoritative repeatable (opsional oleh aplikasi turunan).
      *

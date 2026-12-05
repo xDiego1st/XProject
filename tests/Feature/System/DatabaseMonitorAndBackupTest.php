@@ -30,7 +30,7 @@ use App\Policies\BackupPolicy;
 use App\Policies\DatabaseMonitorPolicy;
 use App\Policies\ScheduledTaskLogPolicy;
 use App\Policies\SystemManagementPolicy;
-use App\Services\CloudStorage\CloudStorageManager;
+use App\Platform\Storage\CloudStorageManager;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -1,18 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Iam;
 
-use Carbon\Carbon;
-
-class EffectivePermissionResult
-{
-    public function __construct(
-        public int|string $userId,
-        public array $permissions,
-        public array $deniedPermissions,
-        public array $scopes,
-        public array $disabledFeatures,
-        public array $trace,
-        public Carbon $calculatedAt,
-    ) {}
+if (! class_exists(\App\Services\Iam\EffectivePermissionResult::class, false)) {
+    class_alias(\App\Platform\Iam\Dto\EffectivePermissionResult::class, \App\Services\Iam\EffectivePermissionResult::class);
 }

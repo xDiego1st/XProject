@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\System\CloudStorage\Monitoring;
 
-use App\Jobs\CloudStorage\UploadBackupToCloudJob;
+use App\Jobs\Tracked\UploadBackupToCloudJob;
 use App\Models\CloudStorageUpload;
 use App\Policies\StoragePolicy;
 use App\Traits\WithCustomPagination;
@@ -92,7 +92,11 @@ class UploadQueueIndex extends Component
 
         $upload = CloudStorageUpload::findOrFail($uploadId);
         $upload->update(['status' => 'pending', 'error_message' => null]);
-        UploadBackupToCloudJob::dispatch($upload->id);
+        UploadBackupToCloudJob::dispatch(
+            uploadId: $upload->id,
+            backupId: (int) ($upload->subject_id ?? 0),
+            connectionId: (int) ($upload->connection_id ?? 0),
+        );
 
         $this->alertMessage('success', 'Dijadwalkan Ulang', 'Unggahan telah dimasukkan kembali ke antrean.');
     }

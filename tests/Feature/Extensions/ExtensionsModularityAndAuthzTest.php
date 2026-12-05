@@ -30,7 +30,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Shetabit\Visitor\Middlewares\LogVisits;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -372,7 +371,7 @@ class ExtensionsModularityAndAuthzTest extends TestCase
         $webGroup = $middlewareGroups['web'] ?? [];
 
         $this->assertContains(AsyncVisitorTrackerMiddleware::class, $webGroup);
-        $this->assertNotContains(LogVisits::class, $webGroup);
+        $this->assertNotContains('Shetabit\\Visitor\\Middlewares\\LogVisits', $webGroup);
 
         Queue::fake();
 

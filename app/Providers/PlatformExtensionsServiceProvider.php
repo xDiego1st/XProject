@@ -106,8 +106,10 @@ class PlatformExtensionsServiceProvider extends ServiceProvider
                 continue;
             }
 
+            // Tier 1 (config/platform.php) controls structural boot so Tier 2 FeatureFlag
+            // targeted rollouts (per-user / per-role) can be evaluated at request time.
             $configEnabled = (bool) config("platform.extensions.{$key}.enabled", true);
-            if (! $configEnabled || ! $extension->isEnabled()) {
+            if (! $configEnabled) {
                 continue;
             }
 

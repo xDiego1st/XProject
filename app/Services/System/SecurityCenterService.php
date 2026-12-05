@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use App\Models\System\IpBlacklist;
-use App\Models\System\Session;
 use App\Models\System\SystemAuditLog;
 use App\Models\User;
 use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Security\SessionInventoryService;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
@@ -110,14 +108,19 @@ class SecurityCenterService
     }
 
     /**
-     * Get active sessions for a user from database.
+     * Get active sessions for a user from database (delegates to canonical SessionInventoryService).
      *
      * @return array<int, array<string, mixed>>
      */
     public function getActiveSessions(int $userId): array
     {
-        return Session::where('user_id', $userId)
-            ->orderBy('last_activity', 'desc')
+        $user = User::find($userId);
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        return app(SessionInventoryService::class)
+            ->queryPersonalSessions($user)
             ->get()
             ->toArray();
     }
@@ -129,49 +132,7 @@ class SecurityCenterService
      */
     public function terminateSessionForActor(User $actor, int $userId, string $sessionId): bool
     {
-        $isSelf = $actor->id === $userId;
-        if (! $isSelf && ! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('security.sessions.manage') && ! $actor->can('security.center.manage')) {
-            throw new AuthorizationException('Anda tidak memiliki izin security.sessions.manage untuk menghentikan sesi pengguna lain.');
-        }
-
-        if (! $isSelf && ! $actor->hasRole('SUPER-ADMIN')) {
-            $targetUser = User::with('roles')->find($userId);
-            if ($targetUser instanceof User && ($targetUser->hasRole('SUPER-ADMIN') || $targetUser->highestRoleLevel() >= $actor->highestRoleLevel())) {
-                throw new AuthorizationException('Tidak diizinkan menghentikan sesi milik pengguna dengan level otoritas lebih tinggi atau setara.');
-            }
-        }
-
-        $deleted = false;
-        if (Schema::hasTable('sessions')) {
-            $deleted = DB::table('sessions')
-                ->where('id', $sessionId)
-                ->where('user_id', $userId)
-                ->delete() > 0;
-        }
-
-        try {
-            $removedFromRedis = Redis::srem('active_sessions:user:'.$userId, $sessionId);
-            if ((int) $removedFromRedis > 0) {
-                $deleted = true;
-            }
-        } catch (\Throwable) {
-            // Graceful degradation when Redis is unavailable (NFR-REL-001)
-        }
-
-        $this->recordAudit(
-            action: 'session.terminated',
-            severity: 'warning',
-            actor: $actor,
-            subjectType: Session::class,
-            subjectId: $sessionId,
-            subjectLabel: "User #{$userId}",
-            metadata: [
-                'target_user_id' => $userId,
-                'session_id' => $sessionId,
-            ]
-        );
-
-        return $deleted;
+        return app(SessionInventoryService::class)->terminateSession($actor, $sessionId, $userId);
     }
 
     /**
@@ -184,20 +145,7 @@ class SecurityCenterService
             return $this->terminateSessionForActor($actor, $userId, $sessionId);
         }
 
-        $deleted = false;
-        if (Schema::hasTable('sessions')) {
-            $deleted = DB::table('sessions')
-                ->where('id', $sessionId)
-                ->where('user_id', $userId)
-                ->delete() > 0;
-        }
-
-        try {
-            Redis::srem('active_sessions:user:'.$userId, $sessionId);
-        } catch (\Throwable) {
-        }
-
-        return $deleted;
+        return app(SessionInventoryService::class)->revokeSessionSystem($userId, $sessionId);
     }
 
     /**
@@ -205,16 +153,7 @@ class SecurityCenterService
      */
     public function terminateAllSessions(int $userId): void
     {
-        if (Schema::hasTable('sessions')) {
-            DB::table('sessions')
-                ->where('user_id', $userId)
-                ->delete();
-        }
-
-        try {
-            Redis::del('active_sessions:user:'.$userId);
-        } catch (\Throwable) {
-        }
+        app(SessionInventoryService::class)->terminateAllSessions($userId);
     }
 
     /**
