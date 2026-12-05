@@ -1,6 +1,9 @@
 # Complete API Endpoints Catalog
 
-Katalog ini mencantumkan seluruh **35 endpoint REST API aplikasi** (`routes/api.php`), **3 endpoint vendor `laravel-mapku`**, dan ringkasan **38 endpoint vendor `wa-integration`** yang terverifikasi aktif lewat `php artisan route:list --json`.
+> [!NOTE]
+> **Pembaruan Pasca Stage 1 & Stage 2 (5 Desember 2026):** Seluruh endpoint aktif kini terdokumentasi formal pada **[OpenAPI 3.1 Specification](openapi.yaml)**, memakai amplop error JSON seragam untuk semua kode status (`401/403/404/405/422/429/500/503`), `per_page <= 100`, enkripsi field sensitif pada submit/update form, serta `FormFieldResource` array-safe. Endpoint berbahaya/legacy (`/api/geocode/reverse`, `POST /api/notifications`, `GET /api/{slug}/notifikasi`, `/api/mapping/*`) telah dihapus permanen. Tabel di bawah mencatat referensi historis audit awal beserta status terkininya.
+
+Katalog ini mencantumkan seluruh endpoint REST API aplikasi (`routes/api.php`).
 
 ---
 
@@ -88,6 +91,7 @@ Seluruh 5 endpoint berikut memakai `auth:sanctum` + `feature:module.dynamic_form
 ---
 
 ## 7. Dokumen Terkait
+- **[OpenAPI 3.1 Specification](openapi.yaml)**
 - [API Architecture](README.md)
 - [Security Audit Findings](../security/audit-findings.md)
 - [Testing Blind Spots](../quality/testing-strategy.md)

@@ -1,5 +1,8 @@
 # Performance Audit — Masalah Terbukti vs. Potensi Risiko
 
+> [!NOTE]
+> **Pembaruan Pasca Stage 2 (`P1` — 5 Desember 2026):** Seluruh bottleneck terbukti pada Bagian 2A & 2B di bawah telah **DISELESAIKAN**: `User::highestRoleLevel()` bebas query berulang, `IamSetting::get()` di-cache 300 dtk dengan auto-invalidation, `WithBulkAction` + `BulkLogicActionJob` spill JSONL (>500 IDs), `StorageFilesystemBridge` streaming 64 KB + `O(1)` size, `StorageService::scanUnusedTemplateAssets()` streaming chunk 500, `AuditArchiveService` streaming gzip + partition-pruned chunk delete, `CleanUserRolesCommand` chunk 200, **26 indeks FK/query** ditambahkan (`2026_12_05_000003`), auto-partisi PG bulanan & `MassPrunable` aktif, `per_page <= 100` pada API, `vendor.css` turun `1,7 MB -> 1,22 MB`, 18 JS mati (~2,44 MB) dihapus, `/login` bebas `vendor.css`, global `wire:poll.15s` diganti kondisional Echo / `wire:poll.visible.60s` + `.visible` di 6 monitor, tooltip supervisor dideduplikasi, `?v=time()` diganti `filemtime()`, dan adopsi `WithProgressiveDeferredLoad` mencapai **92,0% (46/50)**.
+
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini membedakan secara tegas antara **masalah performa yang terbukti dari analisis kode/aset aktual** dengan **potensi risiko yang memerlukan profiling beban produksi** (karena audit ini tidak mengakses server/DB produksi).
 

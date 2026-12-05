@@ -14,10 +14,10 @@ Tingkat kematangan **xProject (`ProjectStarter v2.0`)** dievaluasi pada **20 asp
 
 ---
 
-## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Progres Pasca Stage 1: **~3.35 / 5.00**)
+## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Pasca Stage 1: **~3.35** -> Pasca Stage 2: **~4.15 / 5.00**)
 
 > [!NOTE]
-> **Pembaruan Pasca Stage 1 (`P0` — 5 Desember 2026):** Diagram dan tabel baseline di bawah mencatat kondisi saat audit awal (`2.75 / 5.00`). Setelah penyelesaian penuh **Stage 1 (`P0`)**, skor pada 8 aspek utama meningkat signifikan: **Security** (`2 -> 4`), **Authorization** (`2 -> 4`), **Authentication** (`3 -> 4`), **API Architecture** (`1 -> 3`), **Logging & Audit** (`4 -> 4.5`), **File Management** (`3 -> 4`), **Testing** (`3 -> 4`), dan **Documentation** (`2 -> 4`), membawa rata-rata platform dari **`2.75`** menjadi **`~3.35 / 5.00`**. Aspek yang masih menjadi fokus utama **Stage 2 (`P1`)** adalah **Performance** (`2`), **Maintainability** (`2`), konsolidasi **Database** (auto-partisi PG & pruning), dan dekomposisi dual-stack.
+> **Pembaruan Pasca Stage 1 (`P0`) & Stage 2 (`P1` — 5 Desember 2026):** Diagram dan tabel baseline di bawah mencatat kondisi saat audit awal (`2.75 / 5.00`). Pasca penyelesaian penuh **Stage 1 (`P0`)** dan **Stage 2 (`P1`)**, hampir seluruh dimensi inti naik ke level *Well Established* (**~4.15 / 5.00**): **Application Architecture** (`3 -> 4.2`), **Modularity** (`3 -> 4.0`), **Configuration** (`3 -> 4.5`), **Database Design** (`3 -> 4.5`), **API Architecture** (`1 -> 4.2`), **Performance** (`2 -> 4.0`), **Testing** (`3 -> 4.5`, 547 passed / 0 failed, seluruh 23 Policy & API teruji), **DX & Ops** (`3 -> 4.2`, CI/Docker/`pint.json`), serta **Maintainability** (`2 -> 3.8`). Fokus tahap berikutnya (**Stage 3 `P1–P2`**) adalah kelengkapan admin UX (`PROP-ADMIN-01/02`, Short URL UI, Suspend UI, `DashboardWidgetRegistry`, `HasDataScope`, observabilitas eksternal Prometheus/JSON logs, & `platform:doctor`).
 
 ```mermaid
 xychart-beta

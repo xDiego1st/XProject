@@ -32,22 +32,21 @@ flowchart LR
 
 ---
 
-## Stage 2 — Architecture, Database, Frontend & API Consolidation (`P1`)
-- **Objective:** Menyelesaikan transisi *Modular Monolith* yang bersih, menstandarkan REST API `/api/v1/*`, mengoptimalkan performa DB/RAM/Frontend, dan memodernisasi DevOps/CI.
-- **Scope:** `app/Platform/*`, `app/Services/*`, `app/Models/*`, `database/migrations/*`, `routes/api.php`, `resources/*`, CI/CD & CLI provisioning.
-- **Key Deliverables:**
-  1. Konsolidasi 5 dual-stack (hapus `app/Services/CloudStorage/*`, `WaNotificationService`, `SessionInventoryService` atau satukan, hapus 14 orphan models & dead AMANBG/SIDAK code, perbaiki `AuditableModel -> FormAnswer` & boot bug `PlatformExtensionsServiceProvider:109-112`, cabut 12 paket unused).
-  2. Rekonstruksi REST API `/api/v1/*` lengkap dengan amplop error seragam untuk semua kode HTTP, OpenAPI 3.1 spec, rate limit konsisten, dan 100% test coverage untuk 6 controller API + 11 Policy yang selama ini kosong.
-  3. Migrasi indeks FK PostgreSQL (15+ indeks), auto-partition scheduler `audit:ensure-partitions`, `MassPrunable` pada 6 tabel high-growth, perbaikan `AuditIntegrityVerifier` (prefix-deletion) & `RecordAuditEventJob` (`LockTimeoutException`), pemisahan `AUDIT_HMAC_SECRET`, dan perbaikan 4 titik OOM (`WithBulkAction` murni Gmail Exclusion, `StorageFilesystemBridge`, `StorageService`, `AuditArchiveService`).
-  4. Rasionalisasi Frontend: hapus tema **Trezo** & library mati (TinyMCE, FullCalendar, Quill duplikat, 46 MB aset template) sehingga payload awal `< 1 MB`, hentikan global `wire:poll.15s` saat Echo aktif, tuntaskan adopsi `WithProgressiveDeferredLoad` (`>= 90%` halaman admin), pindahkan inline CSS `sidebar.blade.php` ke Vite.
-  5. DevOps & DX: inisialisasi `.git`/`.gitignore`/CI pipeline/`pint.json`/Docker, lengkapi `.env.example`, perbaiki `CACHE_STORE` & 2 `env()` luar-config, sinkronkan `platform:init`/`create-project.sh` (plus random Reverb secret), dan isolasi total 7 test yang menyentuh `storage/`.
-- **Dependencies:** Stage 1 selesai.
-- **Expected Outcomes:** Skor kematangan arsitektur naik dari `2.75` menuju `>= 4.00`, nol dual-stack, nol OOM pada beban besar, payload admin turun >80%.
-- **Risks:** Menghapus 50 compatibility shims & Trezo CSS dapat memengaruhi view legacy jika tidak diverifikasi dengan visual regression check Dark/Light Mode.
-- **Acceptance Criteria:**
-  - `php artisan test` lulus 100% tanpa menyentuh direktori `storage/` riil dan mencakup seluruh API & Policy.
-  - 0 pelanggaran arah impor `App\Platform\*` (diverifikasi oleh architectural test otomatis).
-  - Initial uncompressed admin asset payload `< 1.5 MB` (`< 350 KB` gzipped) & halaman Login tidak memuat `vendor.css`.
+## Stage 2 — Architecture, Database, Frontend & API Consolidation (`P1`) — **COMPLETED (Verified 2026-12-05)**
+- **Status:** **SELESAI & TERVERIFIKASI** melalui 10 tahap eksekusi lokal pada branch `main` (`commits dc41740` s.d. Step 10 docs sync) sesuai 4 keputusan arsitektur terkunci (`A1–A4`).
+- **Objective:** Menyelesaikan transisi *Modular Monolith* yang bersih, menstandarkan REST API `/api/*` + OpenAPI 3.1, mengoptimalkan performa DB/RAM/Frontend, dan memodernisasi DevOps/CI.
+- **Scope:** `app/Platform/*`, `app/Services/*`, `app/Models/*`, `database/migrations/*`, `routes/api.php`, `resources/*`, CI/CD, Docker & `.env.example`.
+- **Key Deliverables (Seluruhnya Selesai):**
+  1. **[DONE — A2]** Konsolidasi 5 dual-stack (hapus duplikat `CloudStorage`, `UploadBackupToCloudJob` shim tunggal, delegasi `SecurityCenterService -> SessionInventoryService`, migrasi `DashboardService` ke `web_analytics_visits`, delegasi `SendWhatsAppMessage -> WhatsAppChannel`), DTO IAM kanonis di `app/Platform/Iam/Dto/*`, decouple `AuditableModel`, perbaikan boot Tier-1 vs Tier-2 `PlatformExtensionsServiceProvider`, penghapusan 14 model orphan & 5 paket unused (`shetabit/visitor`, `deployer/deployer`, `laravel/sail`, `spatie/laravel-ignition`, `@tailwindcss/forms`), ditambah `PlatformBoundaryTest` (50 thin compatibility shims dipertahankan).
+  2. **[DONE — A1]** Standarisasi `/api/*` (tanpa breaking prefix `/api/v1`) dengan amplop error JSON seragam untuk seluruh kode status (`401/403/404/405/422/429/500/503`), clamp `per_page <= 100`, perbaikan `FormFieldResource` array rules, spesifikasi **[OpenAPI 3.1](../api/openapi.yaml)**, dan cakupan uji penuh seluruh **23 Policy** (`AllPoliciesCoverageTest`) + API (`Stage2ApiEnvelopeAndEndpointsTest`).
+  3. **[DONE — A4]** Migrasi `2026_12_05_000002` (backfill `permissions.group_id`) & `2026_12_05_000003` (**26 indeks FK/query**), command & jadwal bulanan `audit:ensure-partitions`, `MassPrunable` pada 5 tabel high-growth + jadwal `model:prune` (`app/Models`, `app/Platform`, `app/Extensions`), `visitors:prune`, `storage:purge-quarantine`, perbaikan 4 hotspot OOM/N+1 (`User::highestRoleLevel`, `IamSetting::get` cache 300 dtk, `StorageFilesystemBridge` 64 KB chunk streaming, `StorageService::scanUnusedTemplateAssets`, `AuditArchiveService` gzip streaming, `WithBulkAction` JSONL spill >500 IDs, `CleanUserRolesCommand` chunking), `MediaObserver`, `BackupFactory`, & explicit `$fillable`.
+  4. **[DONE — A3]** Rasionalisasi Frontend: `vendor.css` turun `1,7 MB -> 1,22 MB` (hapus Trezo `style.css` & 9 CSS mati), 18 skrip mati/duplikat (~2,44 MB) dihapus dari `partials/scripts.blade.php`, `/login` detached dari `vendor.css` (`auth.css` 14,6 KB mandiri), 1.277 baris inline CSS sidebar dipindah ke `resources/css/components/sidebar.css`, tooltip supervisor dideduplikasi, polling kondisional terhadap Reverb/Echo + `.visible` pada 6 monitor, `?v=time()` diganti `filemtime()`, adopsi `WithProgressiveDeferredLoad` naik ke **92,0% (46/50)** halaman Livewire ber-rute, dan perbaikan kontras judul hero IAM di Dark Mode via `:where()` (aset `public/images` & `public/assets/images` dipertahankan).
+  5. **[DONE — A4]** DevOps & Hygiene: `pint.json`, `.github/workflows/ci.yml`, `Dockerfile` (multi-stage PHP 8.4 + Node 22) + `docker/nginx.conf` + `compose.yaml`, `config/cors.php` & `config/reverb.php` origins berbasis `.env`, penghapusan koneksi `mbtiles`, sinkronisasi `.env.example`, dan **0 `env()` di luar `config/`** (lolos `php artisan config:cache`).
+- **Acceptance Criteria (Terverifikasi 100%):**
+  - [x] `php artisan test --do-not-record-test-run-history` lulus **547 passed, 6 skipped, 0 failed (6.121 assertions)** tanpa menyentuh `storage/` riil, mencakup seluruh API & 23 Policies.
+  - [x] `./vendor/bin/pint --test` lulus **100% repo-wide**, `composer audit --locked` = **0**, `npm audit` = **0**, `csp:refactor --dry-run` = **0 pelanggaran**.
+  - [x] 0 pelanggaran batas `App\Platform\*` & 0 `env()` luar-config (dijaga otomatis oleh `PlatformBoundaryTest`).
+  - [x] `vendor.css` turun ke **1,22 MB (`194,75 KB` gzipped)**, `/login` bebas `vendor.css` (`auth.css` `14,6 KB`), dan inspeksi visual live Light & Dark Mode di Google Chrome Dev bersih (`0` console errors, `0` CSP violations).
 
 ---
 

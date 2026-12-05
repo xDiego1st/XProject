@@ -1,5 +1,8 @@
 # Modular Monolith Assessment
 
+> [!NOTE]
+> **Pembaruan Pasca Stage 2 (`P1` — 5 Desember 2026):** Seluruh 5 dual-stack fungsional telah dikonsolidasi (`CloudStorage`, `UploadBackupToCloudJob`, `SessionInventoryService`, `web_analytics_visits`, `WhatsAppChannel`), DTO IAM kanonis dipindah ke `app/Platform/Iam/Dto/*`, `AuditableModel` didecouple dari `FormAnswer`/`User`, bug boot Tier-1 vs Tier-2 `PlatformExtensionsServiceProvider` diperbaiki, 14 model orphan & 5 paket unused dihapus, dan 0 `env()` tersisa di luar `config/` — seluruhnya dijaga otomatis oleh `tests/Feature/Architecture/PlatformBoundaryTest.php` (50 thin compatibility shims dipertahankan secara sadar sesuai keputusan A2). Tabel di bawah menyimpan penilaian baseline audit awal sebagai referensi historis.
+
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini mengevaluasi secara objektif—berdasarkan bukti impor namespace, kepemilikan tabel, kohesi layanan, dan isolasi ekstensi, **bukan semata struktur folder**—sejauh mana **xProject** saat ini telah memenuhi karakteristik *Modular Monolith*.
 

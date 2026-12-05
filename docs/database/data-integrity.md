@@ -1,5 +1,8 @@
 # Data Integrity & Database Design Quality Audit
 
+> [!NOTE]
+> **Pembaruan Pasca Stage 2 (`P1` — 5 Desember 2026):** Sebagian besar temuan prioritas tinggi pada dokumen ini telah **DISELESAIKAN**: migrasi `2026_12_05_000002` (backfill `permissions.group_id`) & `2026_12_05_000003` menambahkan **26 indeks FK/query** lintas tabel kritis (`service_catalogs`, `form_submission_values`, `form_sections`, `form_fields`, `form_submissions`, `notification_user_reads`, `import_files`, `import_staging_rows`, `scheduled_task_logs`, `short_urls`, `organization_units`, `backups`, `db_monitor_snapshots`, `storage_quarantined_files`), command `audit:ensure-partitions` dijadwalkan bulanan untuk mencegah PG partition rot, `MassPrunable` ditambahkan pada 5 tabel high-growth + `model:prune` memindai `app/Models`, `app/Platform`, `app/Extensions`, `MediaObserver` diregistrasi di `AppServiceProvider`, explicit `$fillable` menggantikan `$guarded = []`, `BackupFactory` diperbaiki, dan koneksi legacy `mbtiles` dihapus.
+
 ## 1. Tujuan & Ruang Lingkup
 Dokumen ini merangkum seluruh temuan integritas data, kualitas skema, kompatibilitas lintas-RDBMS, risiko N+1 pada lapisan model, serta risiko operasional seeder & factory yang diverifikasi pada **xProject** (seluruh temuan bersifat read-only — tidak ada perubahan database dilakukan).
 

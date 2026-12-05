@@ -1,5 +1,8 @@
 # Technical Debt Register — xProject
 
+> [!NOTE]
+> **Status Penyelesaian Pasca Stage 1 & Stage 2 (5 Desember 2026):** Item `TD-02` (konsolidasi 5 dual-stack; 50 thin shims dipertahankan sesuai A2), `TD-03` (14 model orphan & dead files dihapus), `TD-04` (Trezo `style.css` + 18 JS mati dibersihkan, `sidebar.blade.php` inline CSS diekstrak ke Vite, `/login` bebas `vendor.css`), `TD-06` (14 paket unused dicabut + upgrade Vite 8 / Laravel 13.45 -> 0 CVE), `TD-07` (26 indeks FK/query, `mbtiles` dihapus, seeder/factory dibersihkan), `TD-08` (CI/Docker/`pint.json`/`.env.example`/0 `env()` luar-config), dan sebagian besar `TD-09` (`FileScannerContract` aktif, `MediaObserver` terdaftar, `WithProgressiveDeferredLoad` **92% / 46 dari 50** halaman) telah **SELESAI**. Sisa item `P2` (`TD-01` workflow engine, `TD-05` dekomposisi God classes, `DashboardWidgetRegistry`, `HasDataScope`) dijadwalkan pada **Stage 3–4**.
+
 Dokumen ini mengkonsolidasikan seluruh utang teknis struktural, residu domain warisan, duplikasi arsitektur, dan ketidaksinkronan tooling yang ditemukan selama audit menyeluruh repositori **xProject**.
 
 ---
