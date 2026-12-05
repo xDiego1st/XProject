@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -172,102 +173,155 @@ trait WithBulkAction
             $keyColumn = $modelInstance->getTable().'.'.$keyName;
 
             $allowedIds = [];
+            $allowedCount = 0;
+            $spillRelativePath = null;
+            $spillHandle = null;
+            $inlineLimit = 500;
             $denied = [];
             $evaluatedCount = 0;
 
-            if ($data === 'ALL_MATCHING') {
-                if (! method_exists($this, 'search')) {
-                    throw new \Exception('Metode search() tidak ditemukan untuk memproses seluruh data filter.');
-                }
+            $recordAllowedId = static function (mixed $key) use (
+                &$allowedIds,
+                &$allowedCount,
+                &$spillRelativePath,
+                &$spillHandle,
+                $inlineLimit
+            ): void {
+                $allowedCount++;
 
-                $allQuery = clone $this->search();
-                if (! empty($this->excludedIds)) {
-                    $allQuery->whereNotIn($keyColumn, $this->excludedIds);
-                }
-
-                // Stream records in bounded chunks and enforce per-record authorization (never skip > 200 or load all models into RAM)
-                $allQuery->chunk(200, function ($chunk) use (&$allowedIds, &$denied, &$evaluatedCount): void {
-                    foreach ($chunk as $target) {
-                        $evaluatedCount++;
-                        $isAuthorized = $this->checkBulkActionAuthorization((string) $this->bulkAction, $target);
-
-                        if (! $isAuthorized) {
-                            $label = method_exists($target, 'getAttribute')
-                                ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
-                                : $target->getKey();
-                            $denied[] = "#{$label}: Akses ditolak.";
-
-                            continue;
-                        }
-
-                        $allowedIds[] = $target->getKey();
-                    }
-                });
-
-                if ($evaluatedCount === 0) {
-                    if (method_exists($this, 'alertMessage')) {
-                        $this->alertMessage('warning', 'Info', 'Tidak ada data yang dipilih.', 2000);
-                    }
-
-                    return;
-                }
-            } else {
-                $ids = collect(is_array($data) ? $data : [$data])
-                    ->filter(static fn ($id): bool => $id !== null && $id !== '')
-                    ->unique()
-                    ->values();
-
-                if ($ids->isEmpty()) {
-                    if (method_exists($this, 'alertMessage')) {
-                        $this->alertMessage('warning', 'Info', 'Tidak ada data yang dipilih.', 2000);
-                    }
+                if ($spillHandle === null && count($allowedIds) < $inlineLimit) {
+                    $allowedIds[] = $key;
 
                     return;
                 }
 
-                $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true);
+                if ($spillHandle === null) {
+                    $dir = storage_path('app/private/bulk-queues');
+                    if (! is_dir($dir)) {
+                        @mkdir($dir, 0755, true);
+                    }
+                    $filename = 'bulk_'.Str::uuid()->toString().'.jsonl';
+                    $spillRelativePath = 'bulk-queues/'.$filename;
+                    $spillHandle = fopen($dir.'/'.$filename, 'wb');
+                    if (is_resource($spillHandle)) {
+                        foreach ($allowedIds as $existingId) {
+                            fwrite($spillHandle, json_encode($existingId)."\n");
+                        }
+                        $allowedIds = [];
+                    }
+                }
 
-                // Process explicit selection in chunks of 200 with strict per-record authorization (zero > 200 bypass)
-                foreach ($ids->chunk(200) as $idChunk) {
-                    $query = $modelClass::query();
-                    if ($usesSoftDeletes) {
-                        $query->withTrashed();
+                if (is_resource($spillHandle)) {
+                    fwrite($spillHandle, json_encode($key)."\n");
+                } else {
+                    $allowedIds[] = $key;
+                }
+            };
+
+            try {
+                if ($data === 'ALL_MATCHING') {
+                    if (! method_exists($this, 'search')) {
+                        throw new \Exception('Metode search() tidak ditemukan untuk memproses seluruh data filter.');
                     }
 
-                    $targets = $query
-                        ->whereIn($keyName, $idChunk->all())
-                        ->get()
-                        ->keyBy(static fn ($m): string => (string) $m->getKey());
-
-                    foreach ($idChunk as $id) {
-                        $target = $targets->get((string) $id);
-
-                        if (! $target) {
-                            $denied[] = "#{$id}: Data tidak ditemukan.";
-
-                            continue;
-                        }
-
-                        $isAuthorized = $this->checkBulkActionAuthorization((string) $this->bulkAction, $target);
-
-                        if (! $isAuthorized) {
-                            $label = method_exists($target, 'getAttribute')
-                                ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
-                                : $target->getKey();
-
-                            $denied[] = "#{$label}: Akses ditolak.";
-
-                            continue;
-                        }
-
-                        $allowedIds[] = $target->getKey();
+                    $allQuery = clone $this->search();
+                    if (! empty($this->excludedIds)) {
+                        $allQuery->whereNotIn($keyColumn, $this->excludedIds);
                     }
+
+                    $allQuery->chunk(200, function ($chunk) use ($recordAllowedId, &$denied, &$evaluatedCount): void {
+                        foreach ($chunk as $target) {
+                            $evaluatedCount++;
+                            $isAuthorized = $this->checkBulkActionAuthorization((string) $this->bulkAction, $target);
+
+                            if (! $isAuthorized) {
+                                $label = method_exists($target, 'getAttribute')
+                                    ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
+                                    : $target->getKey();
+                                $denied[] = "#{$label}: Akses ditolak.";
+
+                                continue;
+                            }
+
+                            $recordAllowedId($target->getKey());
+                        }
+                    });
+
+                    if ($evaluatedCount === 0) {
+                        if (method_exists($this, 'alertMessage')) {
+                            $this->alertMessage('warning', 'Info', 'Tidak ada data yang dipilih.', 2000);
+                        }
+
+                        return;
+                    }
+                } else {
+                    $ids = collect(is_array($data) ? $data : [$data])
+                        ->filter(static fn ($id): bool => $id !== null && $id !== '')
+                        ->unique()
+                        ->values();
+
+                    if ($ids->isEmpty()) {
+                        if (method_exists($this, 'alertMessage')) {
+                            $this->alertMessage('warning', 'Info', 'Tidak ada data yang dipilih.', 2000);
+                        }
+
+                        return;
+                    }
+
+                    $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true);
+
+                    foreach ($ids->chunk(200) as $idChunk) {
+                        $query = $modelClass::query();
+                        if ($usesSoftDeletes) {
+                            $query->withTrashed();
+                        }
+
+                        $targets = $query
+                            ->whereIn($keyName, $idChunk->all())
+                            ->get()
+                            ->keyBy(static fn ($m): string => (string) $m->getKey());
+
+                        foreach ($idChunk as $id) {
+                            $target = $targets->get((string) $id);
+
+                            if (! $target) {
+                                $denied[] = "#{$id}: Data tidak ditemukan.";
+
+                                continue;
+                            }
+
+                            $isAuthorized = $this->checkBulkActionAuthorization((string) $this->bulkAction, $target);
+
+                            if (! $isAuthorized) {
+                                $label = method_exists($target, 'getAttribute')
+                                    ? ($target->ticket_number ?? $target->username ?? $target->title ?? $target->name ?? $target->getKey())
+                                    : $target->getKey();
+
+                                $denied[] = "#{$label}: Akses ditolak.";
+
+                                continue;
+                            }
+
+                            $recordAllowedId($target->getKey());
+                        }
+                    }
+                }
+            } finally {
+                if (is_resource($spillHandle)) {
+                    fclose($spillHandle);
                 }
             }
 
-            $allowedIds = array_values(array_unique($allowedIds));
+            if ($spillRelativePath === null) {
+                $allowedIds = array_values(array_unique($allowedIds));
+                $allowedCount = count($allowedIds);
+            }
 
-            if (empty($allowedIds)) {
+            if ($allowedCount === 0) {
+                if ($spillRelativePath !== null) {
+                    Storage::disk('private')->delete($spillRelativePath);
+                }
+
                 throw new AuthorizationException(
                     "Tidak ada data yang dapat diproses.\n- "
                     .implode("\n- ", array_slice($denied, 0, 8))
@@ -277,24 +331,31 @@ trait WithBulkAction
             $labels = $this->bulkActionLabels();
             $actionTitle = $labels[$this->bulkAction] ?? ucwords(str_replace('_', ' ', (string) $this->bulkAction));
 
+            $jobMeta = [
+                'title' => "Bulk Action: {$actionTitle}",
+                'message' => 'Memulai proses antrean di latar belakang...',
+                'tick_every' => 25,
+                'actor_id' => auth()->id(),
+                'excluded_ids' => $this->selectAllMatching ? $this->excludedIds : [],
+            ];
+
+            if ($spillRelativePath !== null) {
+                $jobMeta['ids_storage_path'] = $spillRelativePath;
+                $jobMeta['ids_total_count'] = $allowedCount;
+            }
+
             $this->startJob(
                 BulkLogicActionJob::class,
                 [
                     $this->bulkModel,
                     (string) $this->bulkAction,
-                    $allowedIds,
+                    $spillRelativePath !== null ? [] : $allowedIds,
                 ],
-                [
-                    'title' => "Bulk Action: {$actionTitle}",
-                    'message' => 'Memulai proses antrean di latar belakang...',
-                    'tick_every' => 25,
-                    'actor_id' => auth()->id(),
-                    'excluded_ids' => $this->selectAllMatching ? $this->excludedIds : [],
-                ],
+                $jobMeta,
                 'bulk'
             );
 
-            $msg = "Bulk action [{$actionTitle}] dimasukkan ke antrean untuk ".count($allowedIds).' data.';
+            $msg = "Bulk action [{$actionTitle}] dimasukkan ke antrean untuk {$allowedCount} data.";
 
             $this->selected = [];
             $this->excludedIds = [];

@@ -502,18 +502,22 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function highestRoleLevel(): int
     {
-        if ($this->hasRole('SUPER-ADMIN')) {
-            return (int) config('platform.role_scale.SUPER-ADMIN', 100);
+        $this->loadMissing('roles');
+
+        $maxLevel = 0;
+        foreach ($this->roles as $role) {
+            if (strtoupper((string) $role->name) === 'SUPER-ADMIN') {
+                return (int) config('platform.role_scale.SUPER-ADMIN', 100);
+            }
+
+            $rawLevel = (int) ($role->getRawOriginal('level') ?? 0);
+            $effectiveLevel = $rawLevel > 0 ? $rawLevel : Role::getDefaultLevel($role->name);
+            if ($effectiveLevel > $maxLevel) {
+                $maxLevel = $effectiveLevel;
+            }
         }
 
-        $maxLevel = (int) ($this->roles()->max('level') ?? 0);
-        if ($maxLevel > 0) {
-            return $maxLevel;
-        }
-
-        $firstRole = $this->roles()->first();
-
-        return $firstRole ? Role::getDefaultLevel($firstRole->name) : 0;
+        return $maxLevel;
     }
 
     public function scopeForActor(Builder $query, User $actor): Builder

@@ -1147,7 +1147,32 @@ class StorageService
             }
         }
 
-        $corpus = '';
+        // Build lightweight remaining candidate map so we eliminate references file-by-file / chunk-by-chunk (O(candidates) RAM)
+        $remaining = [];
+        foreach ($candidateImages as $idx => $img) {
+            $relPath = (string) $img['relative_path'];
+            $remaining[$idx] = [
+                'img' => $img,
+                'filename' => (string) $img['filename'],
+                'stripped' => (string) preg_replace('#^(public/|storage/app/public/)#', '', $relPath),
+            ];
+        }
+
+        $eliminateFromText = static function (string $haystack) use (&$remaining): void {
+            if ($haystack === '' || $remaining === []) {
+                return;
+            }
+
+            foreach ($remaining as $idx => $entry) {
+                if (
+                    str_contains($haystack, $entry['filename'])
+                    || ($entry['stripped'] !== '' && str_contains($haystack, $entry['stripped']))
+                ) {
+                    unset($remaining[$idx]);
+                }
+            }
+        };
+
         $codePaths = [
             base_path('resources/views'),
             base_path('app'),
@@ -1159,26 +1184,49 @@ class StorageService
             base_path('resources/js'),
         ];
         foreach ($codePaths as $p) {
-            if (! is_dir($p)) {
+            if ($remaining === [] || ! is_dir($p)) {
                 continue;
             }
             foreach (File::allFiles($p) as $f) {
+                if ($remaining === []) {
+                    break 2;
+                }
                 $fExt = strtolower($f->getExtension());
                 if (in_array($fExt, ['php', 'json', 'yaml', 'yml', 'css', 'js'], true)) {
-                    $corpus .= ' '.@file_get_contents((string) $f->getRealPath());
+                    $contents = @file_get_contents((string) $f->getRealPath());
+                    if (is_string($contents)) {
+                        $eliminateFromText($contents);
+                    }
                 }
             }
         }
 
         foreach (['users', 'web_settings'] as $table) {
-            if (Schema::hasTable($table)) {
-                try {
-                    $rows = DB::table($table)->get();
-                    foreach ($rows as $row) {
-                        $corpus .= ' '.json_encode($row);
+            if ($remaining === [] || ! Schema::hasTable($table)) {
+                continue;
+            }
+
+            try {
+                $idCol = Schema::hasColumn($table, 'id') ? 'id' : null;
+                if ($idCol !== null) {
+                    DB::table($table)->orderBy($idCol)->chunkById(500, static function ($rows) use (&$remaining, $eliminateFromText): bool {
+                        $chunkText = '';
+                        foreach ($rows as $row) {
+                            $chunkText .= ' '.json_encode($row);
+                        }
+                        $eliminateFromText($chunkText);
+
+                        return $remaining !== [];
+                    }, $idCol);
+                } else {
+                    foreach (DB::table($table)->cursor() as $row) {
+                        $eliminateFromText((string) json_encode($row));
+                        if ($remaining === []) {
+                            break;
+                        }
                     }
-                } catch (Throwable) {
                 }
+            } catch (Throwable) {
             }
         }
 
@@ -1190,15 +1238,8 @@ class StorageService
             'storage/app/public' => 0,
         ];
 
-        foreach ($candidateImages as $img) {
-            $filename = $img['filename'];
-            $relPath = $img['relative_path'];
-            $strippedRel = (string) preg_replace('#^(public/|storage/app/public/)#', '', $relPath);
-
-            if (str_contains($corpus, $filename) || ($strippedRel !== '' && str_contains($corpus, $strippedRel))) {
-                continue;
-            }
-
+        foreach ($remaining as $entry) {
+            $img = $entry['img'];
             $unusedAssets[] = $img;
             $totalUnusedBytes += $img['size_bytes'];
             $byDirectory[$img['directory_group']] = ($byDirectory[$img['directory_group']] ?? 0) + 1;

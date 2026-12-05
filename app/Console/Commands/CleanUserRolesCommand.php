@@ -49,41 +49,42 @@ class CleanUserRolesCommand extends Command
         }
 
         $adminRoles = ['SUPER-ADMIN', 'ADMIN', 'MANAGER'];
-        $usersWithRoles = User::with('roles')->get();
         $cleanedCount = 0;
 
-        foreach ($usersWithRoles as $user) {
-            $roles = $user->roles->pluck('name')->toArray();
+        User::with('roles')->orderBy('id')->chunkById(200, function ($usersWithRoles) use ($adminRoles, &$cleanedCount): void {
+            foreach ($usersWithRoles as $user) {
+                $roles = $user->roles->pluck('name')->toArray();
 
-            if (count($roles) > 1) {
-                $hasAdminRole = count(array_intersect($roles, $adminRoles)) > 0;
-                $hasUserRole = in_array('USER', $roles);
+                if (count($roles) > 1) {
+                    $hasAdminRole = count(array_intersect($roles, $adminRoles)) > 0;
+                    $hasUserRole = in_array('USER', $roles);
 
-                if ($hasAdminRole && $hasUserRole) {
-                    $adminRoleToKeep = array_values(array_intersect($roles, $adminRoles))[0];
-                    $this->warn("User ID {$user->id} (@{$user->username}) memiliki role staf dan USER. Mempertahankan '{$adminRoleToKeep}' dan mencopot 'USER'.");
-                    $user->syncRoles([$adminRoleToKeep]);
-                    $cleanedCount++;
+                    if ($hasAdminRole && $hasUserRole) {
+                        $adminRoleToKeep = array_values(array_intersect($roles, $adminRoles))[0];
+                        $this->warn("User ID {$user->id} (@{$user->username}) memiliki role staf dan USER. Mempertahankan '{$adminRoleToKeep}' dan mencopot 'USER'.");
+                        $user->syncRoles([$adminRoleToKeep]);
+                        $cleanedCount++;
 
-                    continue;
+                        continue;
+                    }
+
+                    if ($user->username !== 'superadmin' && in_array('SUPER-ADMIN', $roles)) {
+                        $otherRoles = array_values(array_diff($roles, ['SUPER-ADMIN']));
+                        $roleToKeep = $otherRoles[0] ?? 'USER';
+                        $this->warn("User ID {$user->id} (@{$user->username}) bukan superadmin tapi memiliki SUPER-ADMIN. Mempertahankan '{$roleToKeep}'.");
+                        $user->syncRoles([$roleToKeep]);
+                        $cleanedCount++;
+
+                        continue;
+                    }
                 }
 
-                if ($user->username !== 'superadmin' && in_array('SUPER-ADMIN', $roles)) {
-                    $otherRoles = array_values(array_diff($roles, ['SUPER-ADMIN']));
-                    $roleToKeep = $otherRoles[0] ?? 'USER';
-                    $this->warn("User ID {$user->id} (@{$user->username}) bukan superadmin tapi memiliki SUPER-ADMIN. Mempertahankan '{$roleToKeep}'.");
-                    $user->syncRoles([$roleToKeep]);
+                if (empty($roles)) {
+                    $user->syncRoles(['USER']);
                     $cleanedCount++;
-
-                    continue;
                 }
             }
-
-            if (empty($roles)) {
-                $user->syncRoles(['USER']);
-                $cleanedCount++;
-            }
-        }
+        });
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
@@ -91,11 +92,11 @@ class CleanUserRolesCommand extends Command
 
         $this->table(
             ['ID', 'Role Name', 'Level', 'Total Pengguna'],
-            Role::orderBy('level', 'desc')->get()->map(fn ($r) => [
+            Role::withCount('users')->orderBy('level', 'desc')->get()->map(fn ($r) => [
                 $r->id,
                 $r->name,
                 $r->level,
-                $r->users()->count(),
+                $r->users_count,
             ])
         );
 

@@ -133,17 +133,41 @@ final class StorageFilesystemBridge implements FlysystemAdapter
 
     public function readStream(string $path)
     {
-        $contents = $this->read($path);
-        $stream = fopen('php://temp', 'rb+');
+        $stream = fopen('php://temp/maxmemory:2097152', 'rb+');
 
         if (! is_resource($stream)) {
             throw UnableToReadFile::fromLocation($path, 'Unable to open temporary stream.');
         }
 
-        fwrite($stream, $contents);
-        rewind($stream);
+        try {
+            $response = $this->provider->streamDownload($path);
 
-        return $stream;
+            // Stream in 64 KB chunks into temp stream (spills to disk > 2 MB) to prevent OOM on large files.
+            ob_start(static function (string $chunk) use ($stream): string {
+                if ($chunk !== '') {
+                    fwrite($stream, $chunk);
+                }
+
+                return '';
+            }, 65536);
+
+            try {
+                $response->sendContent();
+                ob_end_clean();
+            } catch (Throwable $e) {
+                if (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                throw $e;
+            }
+
+            rewind($stream);
+
+            return $stream;
+        } catch (Throwable $e) {
+            fclose($stream);
+            throw UnableToReadFile::fromLocation($path, $e->getMessage(), $e);
+        }
     }
 
     public function delete(string $path): void
@@ -215,11 +239,35 @@ final class StorageFilesystemBridge implements FlysystemAdapter
     public function fileSize(string $path): FileAttributes
     {
         $meta = $this->findEntryMetadata($path);
-        $size = isset($meta['size']) && is_numeric($meta['size'])
-            ? (int) $meta['size']
-            : strlen($this->read($path));
+        if (isset($meta['size']) && is_numeric($meta['size'])) {
+            return new FileAttributes($path, fileSize: (int) $meta['size']);
+        }
 
-        return new FileAttributes($path, fileSize: $size);
+        // Count bytes in O(1) memory using a chunked output buffer callback instead of buffering whole file in RAM.
+        $bytes = 0;
+        try {
+            $response = $this->provider->streamDownload($path);
+
+            ob_start(static function (string $chunk) use (&$bytes): string {
+                $bytes += strlen($chunk);
+
+                return '';
+            }, 65536);
+
+            try {
+                $response->sendContent();
+                ob_end_clean();
+            } catch (Throwable $e) {
+                if (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                throw $e;
+            }
+        } catch (Throwable $e) {
+            throw UnableToReadFile::fromLocation($path, $e->getMessage(), $e);
+        }
+
+        return new FileAttributes($path, fileSize: $bytes);
     }
 
     public function listContents(string $path, bool $deep): iterable

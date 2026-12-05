@@ -62,35 +62,48 @@ class AuditArchiveService
             ];
         }
 
-        $tempJsonlPath = tempnam(sys_get_temp_dir(), 'audit_archive_');
-        if ($tempJsonlPath === false) {
+        $tempGzPath = tempnam(sys_get_temp_dir(), 'audit_archive_gz_');
+        if ($tempGzPath === false) {
             throw new RuntimeException('Failed to create temporary archive file.');
         }
 
-        $handle = fopen($tempJsonlPath, 'wb');
-        if ($handle === false) {
-            @unlink($tempJsonlPath);
-            throw new RuntimeException('Failed to open temporary archive file for writing.');
+        $gzHandle = gzopen($tempGzPath, 'wb9');
+        if ($gzHandle === false) {
+            @unlink($tempGzPath);
+            throw new RuntimeException('Failed to open temporary gzip archive file for writing.');
         }
 
         $archivedIds = [];
+        $minOccurredAt = null;
+        $maxOccurredAt = null;
 
         try {
-            (clone $baseQuery)->orderBy('id')->chunkById(500, static function ($rows) use ($handle, &$archivedIds): void {
+            // Stream directly to gzip on disk to avoid buffering raw uncompressed JSONL in RAM
+            (clone $baseQuery)->orderBy('id')->chunkById(500, static function ($rows) use ($gzHandle, &$archivedIds, &$minOccurredAt, &$maxOccurredAt): void {
                 foreach ($rows as $row) {
                     $line = json_encode($row->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                     if ($line !== false) {
-                        fwrite($handle, $line."\n");
+                        gzwrite($gzHandle, $line."\n");
                         $archivedIds[] = (int) $row->id;
+
+                        $occ = $row->occurred_at?->toDateTimeString();
+                        if ($occ !== null) {
+                            if ($minOccurredAt === null || $occ < $minOccurredAt) {
+                                $minOccurredAt = $occ;
+                            }
+                            if ($maxOccurredAt === null || $occ > $maxOccurredAt) {
+                                $maxOccurredAt = $occ;
+                            }
+                        }
                     }
                 }
             });
         } finally {
-            fclose($handle);
+            gzclose($gzHandle);
         }
 
         if ($archivedIds === []) {
-            @unlink($tempJsonlPath);
+            @unlink($tempGzPath);
 
             return [
                 'archived_count' => 0,
@@ -102,19 +115,15 @@ class AuditArchiveService
             ];
         }
 
-        $rawJsonl = file_get_contents($tempJsonlPath);
-        @unlink($tempJsonlPath);
+        $gzBytes = file_get_contents($tempGzPath);
+        @unlink($tempGzPath);
 
-        if ($rawJsonl === false) {
-            throw new RuntimeException('Failed to read temporary archive file.');
-        }
-
-        $gzBytes = gzencode($rawJsonl, 9);
         if ($gzBytes === false) {
-            throw new RuntimeException('Failed to gzip audit archive payload.');
+            throw new RuntimeException('Failed to read temporary gzip archive file.');
         }
 
         $encryptedPayload = Crypt::encryptString(base64_encode($gzBytes));
+        unset($gzBytes);
         $sha256 = hash('sha256', $encryptedPayload);
 
         try {
@@ -131,21 +140,22 @@ class AuditArchiveService
         $manifestPath = "{$archivePath}.sha256";
 
         $storedArchive = $disk->put($archivePath, $encryptedPayload);
+        unset($encryptedPayload);
         $storedManifest = $disk->put($manifestPath, "{$sha256}  {$archiveFilename}\n");
 
         if (! $storedArchive || ! $storedManifest || ! $disk->exists($archivePath) || ! $disk->exists($manifestPath)) {
             throw new RuntimeException("Failed to persist archive or manifest on disk [{$diskName}]. Database rows were NOT deleted.");
         }
 
-        $deletedCount = SystemAuditLog::withoutImmutabilityForArchive(static function () use ($archivedIds): int {
+        // Batch delete in chunks of 500 with occurred_at range predicate for PostgreSQL partition pruning
+        $deletedCount = SystemAuditLog::withoutImmutabilityForArchive(static function () use ($archivedIds, $minOccurredAt, $maxOccurredAt): int {
             $count = 0;
             foreach (array_chunk($archivedIds, 500) as $idChunk) {
-                $rows = SystemAuditLog::query()->whereIn('id', $idChunk)->get();
-                foreach ($rows as $row) {
-                    if ($row->delete()) {
-                        $count++;
-                    }
+                $deleteQuery = SystemAuditLog::query()->whereIn('id', $idChunk);
+                if ($minOccurredAt !== null && $maxOccurredAt !== null) {
+                    $deleteQuery->whereBetween('occurred_at', [$minOccurredAt, $maxOccurredAt]);
                 }
+                $count += (int) $deleteQuery->delete();
             }
 
             return $count;

@@ -6,6 +6,7 @@ namespace App\Platform\Iam;
 
 use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class IamSetting extends Model
 {
@@ -29,6 +30,7 @@ class IamSetting extends Model
     protected static function booted(): void
     {
         static::saved(function (self $setting): void {
+            static::forgetCache((string) $setting->key);
             SecurityPolicyEnforcer::invalidateCache();
 
             if (str_starts_with((string) $setting->key, 'ttd.') || str_starts_with((string) $setting->key, 'iam.')) {
@@ -37,12 +39,26 @@ class IamSetting extends Model
         });
 
         static::deleted(function (self $setting): void {
+            static::forgetCache((string) $setting->key);
             SecurityPolicyEnforcer::invalidateCache();
 
             if (str_starts_with((string) $setting->key, 'ttd.') || str_starts_with((string) $setting->key, 'iam.')) {
                 IamCacheManager::invalidateAll();
             }
         });
+    }
+
+    public static function cacheKeyFor(string $key): string
+    {
+        return 'iam:setting:v1:'.$key;
+    }
+
+    public static function forgetCache(string $key): void
+    {
+        try {
+            Cache::forget(static::cacheKeyFor($key));
+        } catch (\Throwable) {
+        }
     }
 
     public function getTypedValueAttribute(): mixed
@@ -58,12 +74,30 @@ class IamSetting extends Model
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        $setting = static::where('key', $key)->first();
-        if (! $setting) {
+        $resolver = static function () use ($key): array {
+            $setting = static::where('key', $key)->first();
+            if (! $setting) {
+                return ['found' => false, 'value' => null];
+            }
+
+            return [
+                'found' => true,
+                'value' => $setting->typed_value ?? $setting->value,
+            ];
+        };
+
+        try {
+            /** @var array{found: bool, value: mixed} $cached */
+            $cached = Cache::remember(static::cacheKeyFor($key), 300, $resolver);
+        } catch (\Throwable) {
+            $cached = $resolver();
+        }
+
+        if (! ($cached['found'] ?? false)) {
             return $default;
         }
 
-        return $setting->typed_value ?? $setting->value ?? $default;
+        return $cached['value'] ?? $default;
     }
 
     public static function set(string $key, mixed $value, string $type = 'string', string $group = 'general'): self
