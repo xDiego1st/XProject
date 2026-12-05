@@ -278,6 +278,20 @@ class SchedulerAllowlistService
             return ['', []];
         }
 
+        $appendOption = static function (array &$params, string $key, mixed $val): void {
+            if (! array_key_exists($key, $params)) {
+                $params[$key] = $val;
+
+                return;
+            }
+
+            if (is_array($params[$key])) {
+                $params[$key][] = $val;
+            } else {
+                $params[$key] = [$params[$key], $val];
+            }
+        };
+
         $params = [];
         $count = count($tokens);
         for ($i = 0; $i < $count; $i++) {
@@ -285,9 +299,9 @@ class SchedulerAllowlistService
             if (str_starts_with($token, '--')) {
                 if (str_contains($token, '=')) {
                     [$key, $val] = explode('=', $token, 2);
-                    $params[$key] = $val;
+                    $appendOption($params, $key, $val);
                 } elseif (isset($tokens[$i + 1]) && ! str_starts_with($tokens[$i + 1], '-')) {
-                    $params[$token] = $tokens[$i + 1];
+                    $appendOption($params, $token, $tokens[$i + 1]);
                     $i++;
                 } else {
                     $params[$token] = true;

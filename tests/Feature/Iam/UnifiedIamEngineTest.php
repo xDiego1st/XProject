@@ -581,10 +581,9 @@ class UnifiedIamEngineTest extends TestCase
 
         $this->assertTrue(app(SudoModeService::class)->isActive());
 
-        // Unauthorized user cannot reorder or edit in IamPermissionGroupManager
+        // Unauthorized user cannot access IamPermissionGroupManager (fail-closed on mount)
         Livewire::actingAs($this->regularUser)
             ->test(IamPermissionGroupManager::class)
-            ->call('reorder', [1])
             ->assertForbidden();
     }
 }

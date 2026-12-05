@@ -17,7 +17,6 @@ use App\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithSweetAlert;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;

@@ -9,6 +9,7 @@ use App\Platform\Contracts\NotificationChannelContract;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 use WaIntegration\Laravel\Facades\WhatsApp;
+use WaIntegration\Laravel\Services\WhatsAppClient;
 
 class WhatsAppChannel implements NotificationChannelContract
 {
@@ -111,7 +112,7 @@ class WhatsAppChannel implements NotificationChannelContract
         // In testing environment, gracefully skip unless WhatsApp facade is replaced with a test double or override enabled.
         $facadeRoot = WhatsApp::getFacadeRoot();
         $isCustomTestDouble = is_object($facadeRoot)
-            && get_class($facadeRoot) !== \WaIntegration\Laravel\Services\WhatsAppClient::class;
+            && get_class($facadeRoot) !== WhatsAppClient::class;
         if (app()->environment('testing') && ! $isCustomTestDouble && ! (bool) config('waku.allow_in_testing', false)) {
             return [
                 'status' => 'skipped',

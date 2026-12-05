@@ -87,4 +87,12 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Compatibility no-op for Jetstream scaffold tests (teams feature is disabled in this starter).
+     */
+    public function withPersonalTeam(?callable $callback = null): static
+    {
+        return $this;
+    }
 }

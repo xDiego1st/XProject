@@ -18,6 +18,7 @@ class Backup extends Model
 {
     /** @use HasFactory<BackupFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     protected static function newFactory(): BackupFactory

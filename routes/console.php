@@ -27,9 +27,9 @@ Schedule::command('scheduler-tasks:reconcile')
 
 Schedule::command('model:prune', [
     '--path' => [
-        app_path('Models'),
-        app_path('Platform'),
-        app_path('Extensions'),
+        'app/Models',
+        'app/Platform',
+        'app/Extensions',
     ],
 ])
     ->daily()
