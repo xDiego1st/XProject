@@ -31,10 +31,7 @@
         border-radius: 50%;
         filter: blur(36px);
     }
-    .sec-hero-banner h1,
-    .sec-hero-banner h2,
-    .sec-hero-banner h3,
-    .sec-hero-banner .text-white:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-dark):not(.sec-icon-circle):not(.badge.bg-success):not(.badge.bg-danger):not(.badge.bg-primary) {
+    .sec-hero-banner :where(h1, h2, h3, .text-white:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-dark):not(.sec-icon-circle):not(.badge.bg-success):not(.badge.bg-danger):not(.badge.bg-primary)) {
         color: #0f172a !important;
     }
     .sec-hero-banner .text-white-50 {
