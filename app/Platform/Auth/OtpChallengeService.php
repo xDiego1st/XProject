@@ -7,10 +7,13 @@ namespace App\Platform\Auth;
 use App\Mail\OtpChallengeMail;
 use App\Models\User;
 use App\Platform\Auth\Models\PasswordResetOtp;
+use App\Platform\Security\SecurityPolicyEnforcer;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use WaIntegration\Laravel\Facades\WhatsApp;
@@ -208,9 +211,23 @@ class OtpChallengeService
                 ->first();
 
             if (! $record || $record->isConsumed() || $record->isVerified() || $record->isExpired()) {
+                // Track synthetic/unknown challenge attempts identically to prevent enumeration oracle (SEC-H05)
+                $maxAttempts = max(1, (int) config('platform.auth.otp_max_attempts', 5));
+                $syntheticKey = "otp:synthetic_attempts:{$challengeId}";
+                $attempts = (int) Cache::get($syntheticKey, 0) + 1;
+                Cache::put($syntheticKey, $attempts, now()->addMinutes(AuthSettings::otpTtlMinutes()));
+
+                if ($attempts >= $maxAttempts) {
+                    return [
+                        'ok' => false,
+                        'status' => 'max_attempts',
+                        'message' => 'Batas maksimal percobaan OTP telah tercapai. Silakan minta kode OTP baru.',
+                    ];
+                }
+
                 return [
                     'ok' => false,
-                    'status' => 'invalid_or_expired',
+                    'status' => 'invalid_otp',
                     'message' => 'Kode OTP tidak valid atau telah kedaluwarsa.',
                 ];
             }
@@ -221,7 +238,6 @@ class OtpChallengeService
                 return [
                     'ok' => false,
                     'status' => 'max_attempts',
-                    'remaining_attempts' => 0,
                     'message' => 'Batas maksimal percobaan OTP telah tercapai. Silakan minta kode OTP baru.',
                 ];
             }
@@ -230,25 +246,21 @@ class OtpChallengeService
                 $record->attempts = $record->attempts + 1;
                 if ($record->attempts >= $record->max_attempts) {
                     $record->consumed_at = now();
-                }
-                $record->save();
+                    $record->save();
 
-                $remaining = max(0, $record->max_attempts - $record->attempts);
-
-                if ($remaining === 0) {
                     return [
                         'ok' => false,
                         'status' => 'max_attempts',
-                        'remaining_attempts' => 0,
                         'message' => 'Batas maksimal percobaan OTP telah tercapai. Silakan minta kode OTP baru.',
                     ];
                 }
+                $record->save();
 
+                // Uniform generic response matching synthetic challenges (no remaining_attempts oracle)
                 return [
                     'ok' => false,
                     'status' => 'invalid_otp',
-                    'remaining_attempts' => $remaining,
-                    'message' => "Kode OTP tidak valid. Sisa percobaan: {$remaining} kali.",
+                    'message' => 'Kode OTP tidak valid atau telah kedaluwarsa.',
                 ];
             }
 
@@ -341,6 +353,15 @@ class OtpChallengeService
 
             $user = $record->user;
 
+            $enforcer = app(SecurityPolicyEnforcer::class);
+            if ($enforcer->isPasswordInHistory($user, $newPassword)) {
+                return [
+                    'ok' => false,
+                    'status' => 'password_reused',
+                    'message' => 'Kata sandi baru tidak boleh sama dengan riwayat kata sandi sebelumnya.',
+                ];
+            }
+
             $record->forceFill([
                 'consumed_at' => now(),
                 'reset_token_hash' => null,
@@ -355,10 +376,17 @@ class OtpChallengeService
                     'updated_at' => now(),
                 ]);
 
-            $user->forceFill([
-                'password' => Hash::make($newPassword),
+            $hashedPassword = Hash::make($newPassword);
+            $updates = [
+                'password' => $hashedPassword,
                 'must_change_password' => false,
-            ])->save();
+            ];
+            if (Schema::hasColumn('users', 'password_changed_at')) {
+                $updates['password_changed_at'] = now();
+            }
+            $user->forceFill($updates)->save();
+
+            $enforcer->recordPasswordHistory($user, $hashedPassword);
 
             $this->sessionInvalidator->invalidateAllForUser($user);
 

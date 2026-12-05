@@ -6,8 +6,11 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Platform\Auth\AuthSessionInvalidator;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\UpdatesUserPasswords;
 
 class UpdateUserPassword implements UpdatesUserPasswords
@@ -28,10 +31,24 @@ class UpdateUserPassword implements UpdatesUserPasswords
             'current_password.current_password' => __('The provided password does not match your current password.'),
         ])->validateWithBag('updatePassword');
 
-        $user->forceFill([
-            'password' => Hash::make($input['password']),
+        $enforcer = app(SecurityPolicyEnforcer::class);
+        if ($enforcer->isPasswordInHistory($user, (string) $input['password'])) {
+            throw ValidationException::withMessages([
+                'password' => ['Kata sandi baru tidak boleh sama dengan riwayat kata sandi sebelumnya.'],
+            ])->errorBag('updatePassword');
+        }
+
+        $hashed = Hash::make($input['password']);
+        $updates = [
+            'password' => $hashed,
             'must_change_password' => false,
-        ])->save();
+        ];
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $updates['password_changed_at'] = now();
+        }
+        $user->forceFill($updates)->save();
+
+        $enforcer->recordPasswordHistory($user, $hashed);
 
         $currentSessionId = request()->hasSession() ? request()->session()->getId() : null;
         app(AuthSessionInvalidator::class)->invalidateOnCredentialChange($user, $currentSessionId);

@@ -11,7 +11,9 @@ use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
 
@@ -89,7 +91,7 @@ class IamSecuritySetting extends Component
     {
         return [
             'require2fa' => 'boolean',
-            'defaultUserRole' => 'required|string|max:50',
+            'defaultUserRole' => ['required', 'string', 'max:50', Rule::notIn(['SUPER-ADMIN', 'super-admin'])],
             'rememberMeDays' => 'required|integer|min:1|max:90',
             'loginAlertNotification' => 'boolean',
 
@@ -128,9 +130,12 @@ class IamSecuritySetting extends Component
     public function loadAvailableRoles(): void
     {
         try {
-            $this->availableRoles = Role::pluck('name')->toArray();
+            $this->availableRoles = Role::where('name', '!=', 'SUPER-ADMIN')
+                ->orderBy('level')
+                ->pluck('name')
+                ->toArray();
         } catch (\Throwable) {
-            $this->availableRoles = ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'];
+            $this->availableRoles = ['ADMIN', 'MANAGER', 'USER'];
         }
     }
 
@@ -391,6 +396,20 @@ class IamSecuritySetting extends Component
 
         $this->validate();
 
+        if (strtoupper(trim($this->defaultUserRole)) === 'SUPER-ADMIN') {
+            $this->addError('defaultUserRole', 'Role default pendaftaran tidak boleh ditetapkan menjadi SUPER-ADMIN.');
+
+            return;
+        }
+
+        if (! $user->hasRole('SUPER-ADMIN')) {
+            $targetRole = Role::where('name', $this->defaultUserRole)->first();
+            $targetLevel = (int) ($targetRole?->level ?? \App\Models\Role::getDefaultLevel($this->defaultUserRole));
+            if ($user->highestRoleLevel() <= $targetLevel) {
+                abort(403, 'Anda tidak dapat menetapkan role default dengan level otoritas lebih tinggi atau setara.');
+            }
+        }
+
         $settings = [
             'iam.security.require_2fa' => ['value' => $this->require2fa ? '1' : '0', 'type' => 'boolean', 'group' => 'security', 'display' => 'Wajibkan 2FA Global'],
             'security.require_2fa' => ['value' => $this->require2fa ? '1' : '0', 'type' => 'boolean', 'group' => 'security', 'display' => 'Wajibkan 2FA Global'],
@@ -487,6 +506,27 @@ class IamSecuritySetting extends Component
         try {
             if (Schema::hasTable('sessions')) {
                 DB::table('sessions')->where('user_id', '!=', $user->id)->delete();
+            }
+
+            // Also invalidate remember tokens & Sanctum personal access tokens for all other users
+            if (Schema::hasTable('users')) {
+                User::query()->where('id', '!=', $user->id)->update(['remember_token' => null]);
+            }
+
+            if (Schema::hasTable('personal_access_tokens')) {
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type', User::class)
+                    ->where('tokenable_id', '!=', $user->id)
+                    ->delete();
+            }
+
+            // Best-effort Redis active_sessions purge
+            try {
+                $otherIds = User::query()->where('id', '!=', $user->id)->pluck('id');
+                foreach ($otherIds as $otherId) {
+                    Redis::del('active_sessions:user:'.$otherId);
+                }
+            } catch (\Throwable) {
             }
 
             $this->recordAuditEvent(

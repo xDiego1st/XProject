@@ -9,11 +9,13 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\Auth\OtpChallengeService;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class OtpPasswordResetController extends Controller
@@ -299,7 +301,8 @@ class OtpPasswordResetController extends Controller
     public function showForceChangeForm(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
-        if (! $user instanceof User || ! (bool) $user->must_change_password) {
+        $enforcer = app(SecurityPolicyEnforcer::class);
+        if (! $user instanceof User || (! (bool) $user->must_change_password && ! $enforcer->isPasswordExpired($user))) {
             return redirect()->to((string) config('platform.home_redirect', '/dashboard'));
         }
 
@@ -309,7 +312,7 @@ class OtpPasswordResetController extends Controller
     }
 
     /**
-     * Update password for a user flagged with must_change_password.
+     * Update password for a user flagged with must_change_password or expired password.
      */
     public function updateForcedPassword(Request $request): RedirectResponse
     {
@@ -325,10 +328,25 @@ class OtpPasswordResetController extends Controller
             'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
         ]);
 
-        $user->forceFill([
-            'password' => Hash::make((string) $request->input('password')),
+        $plainPassword = (string) $request->input('password');
+        $enforcer = app(SecurityPolicyEnforcer::class);
+        if ($enforcer->isPasswordInHistory($user, $plainPassword)) {
+            return back()->withErrors([
+                'password' => 'Kata sandi baru tidak boleh sama dengan riwayat kata sandi sebelumnya.',
+            ]);
+        }
+
+        $hashed = Hash::make($plainPassword);
+        $updates = [
+            'password' => $hashed,
             'must_change_password' => false,
-        ])->save();
+        ];
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $updates['password_changed_at'] = now();
+        }
+        $user->forceFill($updates)->save();
+
+        $enforcer->recordPasswordHistory($user, $hashed);
 
         $currentSessionId = $request->hasSession() ? $request->session()->getId() : null;
         $this->sessionInvalidator->invalidateOnCredentialChange($user, $currentSessionId);

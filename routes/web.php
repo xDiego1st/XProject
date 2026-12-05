@@ -123,7 +123,7 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
 
     // Form Dinamis
     Route::get('form/s/{slug}/{id?}', PageDinamisForm::class)
-        ->middleware(['menu.access', 'feature:module.dynamic_forms'])
+        ->middleware(['ensure.has.set.profile', 'menu.access', 'feature:module.dynamic_forms'])
         ->name('admin.forms.fill');
 });
 
@@ -132,7 +132,7 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
  * | 3. SYSTEM MANAGEMENT & INFRASTRUCTURE ROUTES
  * |--------------------------------------------------------------------------
  */
-Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'menu.access'])
+Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure.has.set.profile', 'menu.access'])
     ->prefix('system')
     ->group(function () {
         // Pusat Pemantauan Sistem & Infrastruktur

@@ -2,10 +2,14 @@
 
 namespace App\Livewire\Login;
 
+use App\Platform\Auth\AuthSessionInvalidator;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Traits\DinamisForm\WithFormDinamis;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -70,12 +74,15 @@ class PageSetProfile extends Component
 
     public function setFieldsData(): void
     {
+        $enforcer = app(SecurityPolicyEnforcer::class);
+        $userId = Auth::id();
+
         $this->fields = [
             'Profile Information' => [
                 'description' => 'Data Personal Pemilik Akun',
                 'fields' => [
                     'name' => 'nullable',
-                    'email' => ['required', 'email'],
+                    'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
                     'phone_e164' => ['required', 'regex:/^\+?62[0-9]{8,13}$/'],
                 ],
             ],
@@ -83,7 +90,7 @@ class PageSetProfile extends Component
                 'description' => 'Biarkan kosong jika tidak ingin mengubah kata sandi.',
                 'fields' => [
                     'current_password' => 'nullable|string',
-                    'password' => 'nullable|string|min:8|same:formdata.keamanan_akun.password_confirmation',
+                    'password' => ['nullable', 'string', $enforcer->passwordRule(), 'same:formdata.keamanan_akun.password_confirmation'],
                     'password_confirmation' => 'nullable|string',
                 ],
             ],
@@ -198,6 +205,8 @@ class PageSetProfile extends Component
             $pwd = data_get($this->formdata, 'keamanan_akun.password');
             $currentPwd = data_get($this->formdata, 'keamanan_akun.current_password');
 
+            $enforcer = app(SecurityPolicyEnforcer::class);
+
             if (! empty($pwd)) {
                 if (empty($currentPwd)) {
                     throw ValidationException::withMessages([
@@ -207,6 +216,11 @@ class PageSetProfile extends Component
                 if (! Hash::check($currentPwd, Auth::user()->password)) {
                     throw ValidationException::withMessages([
                         'formdata.keamanan_akun.current_password' => 'Kata sandi saat ini salah.',
+                    ]);
+                }
+                if ($enforcer->isPasswordInHistory(Auth::user(), (string) $pwd)) {
+                    throw ValidationException::withMessages([
+                        'formdata.keamanan_akun.password' => 'Kata sandi baru tidak boleh sama dengan riwayat kata sandi sebelumnya.',
                     ]);
                 }
             }
@@ -228,15 +242,28 @@ class PageSetProfile extends Component
         }
 
         $user = Auth::user();
-
-        $user->forceFill([
+        $updates = [
             'status_account' => 1,
             'email' => data_get($this->formdata, 'profile_information.email') ?? data_get($this->formdata, 'email'),
             'phone_e164' => data_get($this->formdata, 'profile_information.phone_e164') ?? data_get($this->formdata, 'phone_e164'),
-            'password' => ! empty($pwd)
-                ? Hash::make($pwd)
-                : $user->password,
-        ])->save();
+        ];
+
+        $newHash = null;
+        if (! empty($pwd)) {
+            $newHash = Hash::make((string) $pwd);
+            $updates['password'] = $newHash;
+            $updates['must_change_password'] = false;
+            if (Schema::hasColumn('users', 'password_changed_at')) {
+                $updates['password_changed_at'] = now();
+            }
+        }
+
+        $user->forceFill($updates)->save();
+
+        if ($newHash !== null) {
+            app(SecurityPolicyEnforcer::class)->recordPasswordHistory($user, $newHash);
+            app(AuthSessionInvalidator::class)->invalidateOnCredentialChange($user, session()->getId());
+        }
 
         Auth::shouldUse('web');
 

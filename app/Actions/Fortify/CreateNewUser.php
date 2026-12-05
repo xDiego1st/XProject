@@ -6,8 +6,10 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Platform\Auth\AuthSettings;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -45,17 +47,28 @@ class CreateNewUser implements CreatesNewUsers
             ? $baseUsername
             : $baseUsername.'_'.random_int(1000, 9999);
 
-        $user = User::create([
+        $hashedPassword = Hash::make((string) $input['password']);
+        $attributes = [
             'name' => (string) $input['name'],
             'username' => $username,
             'email' => Str::lower((string) $input['email']),
-            'password' => Hash::make((string) $input['password']),
+            'password' => $hashedPassword,
             'status_account' => 1,
             'must_change_password' => false,
-        ]);
+        ];
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $attributes['password_changed_at'] = now();
+        }
+
+        $user = User::create($attributes);
+
+        app(SecurityPolicyEnforcer::class)->recordPasswordHistory($user, $hashedPassword);
 
         if (method_exists($user, 'syncRoles')) {
             $defaultRoleName = AuthSettings::defaultRegistrationRole();
+            if (strtoupper($defaultRoleName) === 'SUPER-ADMIN') {
+                $defaultRoleName = 'USER';
+            }
             $role = Role::firstOrCreate(
                 ['name' => $defaultRoleName, 'guard_name' => 'web'],
                 ['level' => config("platform.role_scale.{$defaultRoleName}", 10)]

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Platform\Auth;
 
 use App\Models\User;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -90,6 +91,16 @@ class AuthenticateAttemptGuard
             'last_login_at' => now(),
             'last_login_ip' => $ipAddress,
         ])->save();
+
+        // Apply IAM remember_me_days duration dynamically to the web guard
+        try {
+            $guard = Auth::guard('web');
+            if (method_exists($guard, 'setRememberDuration')) {
+                $rememberDays = app(SecurityPolicyEnforcer::class)->rememberMeDays();
+                $guard->setRememberDuration($rememberDays * 1440);
+            }
+        } catch (\Throwable) {
+        }
 
         if (AuthSettings::isSingleSessionEnforced() && $request instanceof Request) {
             $currentSessionId = $request->hasSession() ? $request->session()->getId() : null;

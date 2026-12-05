@@ -13,6 +13,7 @@ use App\Rules\SecureProfilePhoto;
 use App\Traits\Auditable;
 use App\Traits\HasBulkAction;
 use App\Traits\HasPolymorphicMedia;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,7 +38,7 @@ use Spatie\Permission\Contracts\Permission as PermissionContract;
 use Spatie\Permission\Models\Role as SpatieRole;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements HasMedia
+class User extends Authenticatable implements HasMedia, MustVerifyEmail
 {
     use Auditable;
     use HasApiTokens;
@@ -63,6 +64,7 @@ class User extends Authenticatable implements HasMedia
         'phone_e164',
         'phone_verified_at',
         'must_change_password',
+        'password_changed_at',
         'status_account',
         'locked_until',
         'last_login_at',
@@ -219,6 +221,7 @@ class User extends Authenticatable implements HasMedia
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'must_change_password' => 'boolean',
+        'password_changed_at' => 'datetime',
         'locked_until' => 'datetime',
         'last_login_at' => 'datetime',
         'last_seen' => 'datetime',

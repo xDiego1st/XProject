@@ -7,6 +7,9 @@ namespace App\Platform\Security;
 use App\Models\Iam\IamSetting;
 use App\Models\System\IpBlacklist;
 use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password;
 
@@ -120,7 +123,14 @@ class SecurityPolicyEnforcer
             'default_user_role',
         ]);
 
-        return is_string($val) && trim($val) !== '' ? trim($val) : 'USER';
+        $role = is_string($val) && trim($val) !== '' ? trim($val) : 'USER';
+
+        // Security invariant: public/default user role must NEVER escalate to SUPER-ADMIN
+        if (strtoupper($role) === 'SUPER-ADMIN') {
+            return 'USER';
+        }
+
+        return $role;
     }
 
     public function rememberMeDays(): int
@@ -332,6 +342,110 @@ class SecurityPolicyEnforcer
         }
 
         return ($timestamp + ($this->sessionTimeoutMinutes() * 60)) < time();
+    }
+
+    /**
+     * Check whether the user's password has expired according to `password_expiry_days`.
+     */
+    public function isPasswordExpired(?User $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        $expiryDays = $this->passwordExpiryDays();
+        if ($expiryDays <= 0) {
+            return false;
+        }
+
+        $changedAt = $user->password_changed_at ?? $user->created_at;
+        if (! $changedAt) {
+            return false;
+        }
+
+        $reference = $changedAt instanceof Carbon ? $changedAt : Carbon::parse((string) $changedAt);
+
+        return $reference->copy()->addDays($expiryDays)->isPast();
+    }
+
+    /**
+     * Check whether a candidate plaintext password violates `password_history_count`.
+     */
+    public function isPasswordInHistory(?User $user, string $plainPassword): bool
+    {
+        if (! $user instanceof User || $plainPassword === '') {
+            return false;
+        }
+
+        $historyLimit = $this->passwordHistoryCount();
+        if ($historyLimit <= 0) {
+            return false;
+        }
+
+        if (! empty($user->password) && Hash::check($plainPassword, (string) $user->password)) {
+            return true;
+        }
+
+        try {
+            if (! Schema::hasTable('password_histories')) {
+                return false;
+            }
+
+            $recentHashes = DB::table('password_histories')
+                ->where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->limit($historyLimit)
+                ->pluck('password_hash');
+
+            foreach ($recentHashes as $hash) {
+                if (is_string($hash) && $hash !== '' && Hash::check($plainPassword, $hash)) {
+                    return true;
+                }
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return false;
+    }
+
+    /**
+     * Persist a hashed password into `password_histories` and prune oldest entries beyond retention window.
+     */
+    public function recordPasswordHistory(?User $user, string $passwordHash): void
+    {
+        if (! $user instanceof User || $passwordHash === '') {
+            return;
+        }
+
+        try {
+            if (! Schema::hasTable('password_histories')) {
+                return;
+            }
+
+            DB::table('password_histories')->insert([
+                'user_id' => $user->id,
+                'password_hash' => $passwordHash,
+                'created_at' => now(),
+            ]);
+
+            $retain = max(10, $this->passwordHistoryCount());
+            $idsToKeep = DB::table('password_histories')
+                ->where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->limit($retain)
+                ->pluck('id')
+                ->all();
+
+            if ($idsToKeep !== []) {
+                DB::table('password_histories')
+                    ->where('user_id', $user->id)
+                    ->whereNotIn('id', $idsToKeep)
+                    ->delete();
+            }
+        } catch (\Throwable) {
+            // Do not break password changes if history table cannot be updated
+        }
     }
 
     /**

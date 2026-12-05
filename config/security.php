@@ -24,6 +24,8 @@ return [
     */
     'enabled' => (bool) env('SECURITY_ENABLED', true),
 
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'temporary_block_minutes' => (int) env('SECURITY_TEMPORARY_BLOCK_MINUTES', 10),
 
     'max_strikes' => (int) env('SECURITY_MAX_STRIKES', 3),

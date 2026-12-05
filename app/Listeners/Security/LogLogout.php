@@ -27,7 +27,7 @@ class LogLogout
         try {
             if (class_exists(UnifiedAuditLogger::class)) {
                 UnifiedAuditLogger::record(
-                    stream: SystemAuditLog::STREAM_SECURITY,
+                    stream: SystemAuditLog::STREAM_AUTH,
                     action: 'logout',
                     subject: $user instanceof User
                         ? [
@@ -47,7 +47,7 @@ class LogLogout
                 );
             } elseif (Schema::hasTable('system_audit_logs')) {
                 SystemAuditLog::create([
-                    'stream' => 'SECURITY',
+                    'stream' => SystemAuditLog::STREAM_AUTH,
                     'module' => 'auth',
                     'action' => 'logout',
                     'status' => 'success',

@@ -358,19 +358,7 @@ class FirewallService
             return null;
         }
 
-        if ($this->isRegisteredRoute($request)) {
-            return null;
-        }
-
-        $path = trim($request->path(), '/');
-        if ($this->isHoneypot($path, $request)) {
-            return $this->recordStrikeAndBlock(
-                $ip,
-                "Honeypot Trapped: Akses route sensitif yang dilarang ({$path})",
-                $request
-            );
-        }
-
+        // Inspect bad bots and attack payloads BEFORE checking registered routes so valid endpoints (/login, /api/*) are protected
         $userAgent = $request->userAgent();
         if ($this->isBadBot($userAgent)) {
             return $this->recordStrikeAndBlock(
@@ -385,6 +373,19 @@ class FirewallService
             return $this->recordStrikeAndBlock(
                 $ip,
                 "Web Attack Detected: {$attackDetected}",
+                $request
+            );
+        }
+
+        if ($this->isRegisteredRoute($request)) {
+            return null;
+        }
+
+        $path = trim($request->path(), '/');
+        if ($this->isHoneypot($path, $request)) {
+            return $this->recordStrikeAndBlock(
+                $ip,
+                "Honeypot Trapped: Akses route sensitif yang dilarang ({$path})",
                 $request
             );
         }

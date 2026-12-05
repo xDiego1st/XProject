@@ -12,6 +12,7 @@ use App\Services\System\DeviceService;
 use App\Services\System\FirewallService;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class LogFailedLogin
@@ -33,6 +34,7 @@ class LogFailedLogin
         $deviceInfo = $this->resolveDeviceInfo($userAgent);
 
         $this->recordAudit(
+            stream: SystemAuditLog::STREAM_AUTH,
             action: 'login_failed',
             status: 'failed',
             severity: 'warning',
@@ -75,13 +77,14 @@ class LogFailedLogin
 
                 if ($attempts >= $maxAttempts) {
                     app(FirewallService::class)->blockIp(
-                        ip: $ip,
+                        ipAddress: $ip,
                         reason: 'Auto-blocked due to multiple failed login attempts (Brute-force detection).',
-                        expiresAt: now()->addMinutes($lockoutMinutes),
+                        blockedUntil: now()->addMinutes($lockoutMinutes),
                         source: 'auto_bruteforce',
                     );
 
                     $this->recordAudit(
+                        stream: SystemAuditLog::STREAM_SECURITY,
                         action: 'brute_force_blocked',
                         status: 'blocked',
                         severity: 'critical',
@@ -98,8 +101,11 @@ class LogFailedLogin
                         ]),
                     );
                 }
-            } catch (\Throwable) {
-                // Graceful degradation when Cache/Redis store is unavailable (NFR-REL-001)
+            } catch (\Throwable $e) {
+                Log::warning('LogFailedLogin brute-force IP auto-block encountered an error.', [
+                    'ip' => $ip,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
     }
@@ -123,6 +129,7 @@ class LogFailedLogin
      * @param  array<string, mixed>  $metadata
      */
     protected function recordAudit(
+        string $stream,
         string $action,
         string $status,
         string $severity,
@@ -136,7 +143,7 @@ class LogFailedLogin
                 $subjectLabel = (string) ($metadata['email'] ?? $ip ?? 'guest');
 
                 UnifiedAuditLogger::record(
-                    stream: SystemAuditLog::STREAM_SECURITY,
+                    stream: $stream,
                     action: $action,
                     subject: [
                         'type' => User::class,
@@ -155,7 +162,7 @@ class LogFailedLogin
 
             if (Schema::hasTable('system_audit_logs')) {
                 SystemAuditLog::create([
-                    'stream' => 'SECURITY',
+                    'stream' => $stream,
                     'module' => 'auth',
                     'action' => $action,
                     'status' => $status,

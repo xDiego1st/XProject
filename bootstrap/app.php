@@ -5,6 +5,7 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CheckIpBlacklist;
 use App\Http\Middleware\CheckStaticToken;
 use App\Http\Middleware\EnforceMenuRouteAccess;
+use App\Http\Middleware\EnsureEmailIsVerifiedIfRequired;
 use App\Http\Middleware\EnsureUserProfileIsComplete;
 use App\Http\Middleware\FeatureFlagMiddleware;
 use App\Http\Middleware\IamAccessMiddleware;
@@ -40,8 +41,17 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php')
     ->withMiddleware(function (Middleware $middleware): void {
+        $rawProxies = env('TRUSTED_PROXIES');
+        $trustedProxies = null;
+        if (is_string($rawProxies) && trim($rawProxies) !== '') {
+            $trimmedProxies = trim($rawProxies);
+            $trustedProxies = $trimmedProxies === '*'
+                ? '*'
+                : array_values(array_filter(array_map('trim', explode(',', $trimmedProxies))));
+        }
+
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
@@ -50,7 +60,9 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->trustHosts(
-            at: static fn (): array => ['.*\.test', 'localhost', '127.0.0.1'],
+            at: static fn (): array => app()->isProduction()
+                ? []
+                : ['^.*\.test$', '^localhost$', '^127\.0\.0\.1$'],
             subdomains: true,
         );
 
@@ -64,7 +76,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append([
             SecurityHeaders::class,
             CheckIpBlacklist::class,
-            UserActivity::class,
         ]);
 
         $middleware->encryptCookies(except: [
@@ -78,6 +89,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 PreventRequestForgery::class => VerifyCsrfToken::class,
             ],
             append: [
+                UserActivity::class,
                 AsyncVisitorTrackerMiddleware::class,
             ],
         );
@@ -85,12 +97,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->throttleApi('api');
         $middleware->api(append: [
+            UserActivity::class,
             InjectApiMeta::class,
         ]);
 
         $middleware->alias([
             'auth' => Authenticate::class,
             'guest' => RedirectIfAuthenticated::class,
+            'verified' => EnsureEmailIsVerifiedIfRequired::class,
             'ensure.has.set.profile' => EnsureUserProfileIsComplete::class,
             'check.token' => CheckStaticToken::class,
             'iam.access' => IamAccessMiddleware::class,

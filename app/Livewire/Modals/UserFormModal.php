@@ -3,14 +3,17 @@
 namespace App\Livewire\Modals;
 
 use App\Models\User;
+use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Traits\DinamisForm\WithFormDinamis;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
@@ -71,7 +74,10 @@ class UserFormModal extends Component
             ? 'required|string|max:50|alpha_dash|unique:users,username,'.$this->ids
             : 'required|string|max:50|alpha_dash|unique:users,username';
 
-        $passwordRule = $isEdit ? 'nullable|string|min:8' : 'required|string|min:8';
+        $enforcer = app(SecurityPolicyEnforcer::class);
+        $passwordRule = $isEdit
+            ? ['nullable', 'string', $enforcer->passwordRule()]
+            : ['required', 'string', $enforcer->passwordRule()];
 
         // =========================================
         // 2) FIELDS (RULES)
@@ -286,15 +292,40 @@ class UserFormModal extends Component
                 }
             }
 
+            $passwordChanged = false;
+            $plainPassword = null;
+            $hashedPassword = null;
             if (array_key_exists('password', $payload)) {
                 if (! empty($this->ids) && empty($payload['password'])) {
                     unset($payload['password']);  // edit kosong => tidak overwrite
                 } elseif (! empty($payload['password'])) {
-                    $payload['password'] = Hash::make($payload['password']);
+                    $plainPassword = (string) $payload['password'];
+                    $enforcer = app(SecurityPolicyEnforcer::class);
+                    if (! empty($this->ids)) {
+                        $targetForHistory = User::find($this->ids);
+                        if ($targetForHistory && $enforcer->isPasswordInHistory($targetForHistory, $plainPassword)) {
+                            throw ValidationException::withMessages([
+                                'formdata.akun.password' => ['Kata sandi baru tidak boleh sama dengan riwayat kata sandi sebelumnya.'],
+                            ]);
+                        }
+                    }
+                    $hashedPassword = Hash::make($plainPassword);
+                    $payload['password'] = $hashedPassword;
+                    if (Schema::hasColumn('users', 'password_changed_at')) {
+                        $payload['password_changed_at'] = now();
+                    }
+                    $passwordChanged = true;
                 }
             }
 
-            $this->logicSave($payload);
+            $savedUser = $this->logicSave($payload);
+
+            if ($passwordChanged && $savedUser instanceof User && $hashedPassword !== null) {
+                app(SecurityPolicyEnforcer::class)->recordPasswordHistory($savedUser, $hashedPassword);
+                if (! empty($this->ids) && (int) $savedUser->id !== (int) Auth::id()) {
+                    app(AuthSessionInvalidator::class)->invalidateAllForUser($savedUser);
+                }
+            }
 
             DB::commit();
 
@@ -354,6 +385,8 @@ class UserFormModal extends Component
             $user->syncRoles([$roleName]);
             app(UnifiedAuthorizationService::class)->invalidateCache($user);
         }
+
+        return $user;
     }
 
     /*
