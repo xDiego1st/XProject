@@ -25,7 +25,9 @@ class FormFieldResource extends JsonResource
             ];
         }
 
-        $rulesArr = explode('|', (string) $this->rules);
+        $rulesArr = is_array($this->rules)
+            ? array_values(array_filter(array_map('strval', $this->rules)))
+            : array_values(array_filter(explode('|', (string) ($this->rules ?? ''))));
         $minlength = null;
         $maxlength = null;
         foreach ($rulesArr as $rule) {

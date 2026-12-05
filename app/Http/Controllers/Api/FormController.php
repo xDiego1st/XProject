@@ -393,7 +393,7 @@ class FormController extends Controller
             ->firstOrFail();
 
         $user = $req->user();
-        $perPage = max(1, min((int) $req->get('per_page', 10), 500));
+        $perPage = max(1, min((int) $req->get('per_page', 10), 100));
 
         $usesSubmissions = $form->current_published_version_id !== null
             || FormSubmission::query()->where('form_id', $form->id)->exists();

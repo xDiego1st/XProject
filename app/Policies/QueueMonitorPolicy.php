@@ -15,15 +15,17 @@ class QueueMonitorPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['SUPER-ADMIN', 'ADMIN']);
+        return $user->hasRole(['SUPER-ADMIN', 'ADMIN'])
+            || $user->can('system.queue.view')
+            || $user->can('system.queue.manage');
     }
 
     /**
      * Determine whether the user can manage (retry/delete) jobs.
-     * Exclusive to Super Admin.
      */
     public function manage(User $user): bool
     {
-        return $user->hasRole('SUPER-ADMIN');
+        return $user->hasRole('SUPER-ADMIN')
+            || $user->can('system.queue.manage');
     }
 }

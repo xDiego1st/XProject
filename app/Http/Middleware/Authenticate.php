@@ -68,6 +68,10 @@ class Authenticate extends Middleware
      */
     protected function unauthenticated($request, array $guards)
     {
+        if ($request->is('api/*')) {
+            parent::unauthenticated($request, $guards);
+        }
+
         if ($this->shouldNotSetIntendedUrl($request)) {
             abort(response()->json([
                 'success' => false,

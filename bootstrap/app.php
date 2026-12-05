@@ -25,10 +25,12 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as BasePreventRequestsDuringMaintenance;
 use Illuminate\Foundation\Http\Middleware\TrimStrings as BaseTrimStrings;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -216,5 +218,54 @@ return Application::configure(basePath: dirname(__DIR__))
                     'meta' => $request->attributes->get('api_meta', $apiMeta($request)),
                 ], 422);
             }
+        });
+
+        // Uniform JSON envelope for all remaining HTTP exceptions (503 Maintenance, 400, 409, etc.)
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) use ($apiMeta) {
+            if (
+                ! $request->is('api/*')
+                || $e instanceof AccessDeniedHttpException
+                || $e instanceof NotFoundHttpException
+                || $e instanceof MethodNotAllowedHttpException
+                || $e instanceof ThrottleRequestsException
+            ) {
+                return null;
+            }
+
+            $status = $e->getStatusCode();
+            $defaultMessage = match ($status) {
+                503 => 'Layanan sedang dalam pemeliharaan. Silakan coba lagi beberapa saat.',
+                400 => 'Permintaan tidak valid.',
+                409 => 'Terjadi konflik status data.',
+                default => 'Permintaan API tidak dapat diproses.',
+            };
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: $defaultMessage,
+                'errors' => [],
+                'meta' => $request->attributes->get('api_meta', $apiMeta($request)),
+            ], $status, $e->getHeaders());
+        });
+
+        // 500 - Uniform JSON envelope for unhandled server exceptions on API routes (never leak internals in prod)
+        $exceptions->render(function (Throwable $e, Request $request) use ($apiMeta) {
+            if (
+                ! $request->is('api/*')
+                || $e instanceof AuthenticationException
+                || $e instanceof AuthorizationException
+                || $e instanceof ValidationException
+                || $e instanceof HttpResponseException
+                || $e instanceof HttpExceptionInterface
+            ) {
+                return null;
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => config('app.debug') ? ($e->getMessage() ?: 'Terjadi kesalahan internal server.') : 'Terjadi kesalahan internal server.',
+                'errors' => [],
+                'meta' => $request->attributes->get('api_meta', $apiMeta($request)),
+            ], 500);
         });
     })->create();

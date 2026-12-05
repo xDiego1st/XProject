@@ -14,7 +14,8 @@ class NotificationCenterPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['SUPER-ADMIN', 'ADMIN']);
+        return $user->hasRole(['SUPER-ADMIN', 'ADMIN'])
+            || $user->can('notifications.manage');
     }
 
     /**
@@ -22,6 +23,7 @@ class NotificationCenterPolicy
      */
     public function broadcast(User $user): bool
     {
-        return $user->hasRole('SUPER-ADMIN');
+        return $user->hasRole('SUPER-ADMIN')
+            || $user->can('notifications.manage');
     }
 }

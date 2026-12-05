@@ -1,0 +1,561 @@
+openapi: 3.1.0
+info:
+  title: xProject REST API
+  version: 2.0.0
+  description: >
+    Canonical REST API specification for xProject (ProjectStarter v2.0).
+    All endpoints live under `/api/*`, emit uniform JSON success/error envelopes,
+    enforce Sanctum PAT authentication + role hierarchy policies, and clamp `per_page` to `1..100`.
+servers:
+  - url: /api
+    description: Application API base path
+tags:
+  - name: Auth
+    description: Sanctum PAT login, logout, and authenticated profile management
+  - name: Users
+    description: Role-scoped user CRUD, batch lifecycle actions, and role listings
+  - name: DynamicForms
+    description: Schema lookup, submission CRUD, and reporting for dynamic_forms extension
+  - name: Notifications
+    description: User notification inbox, unread counts, read tracking, and deletion
+  - name: Security
+    description: Browser CSP violation intake
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum PAT
+    staticToken:
+      type: apiKey
+      in: header
+      name: X-API-TOKEN
+  schemas:
+    ApiMeta:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+          nullable: true
+        path:
+          type: string
+        method:
+          type: string
+    ApiErrorItem:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    ErrorEnvelope:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success:
+          type: boolean
+          const: false
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiErrorItem'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+    SuccessEnvelope:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data: {}
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+    PaginationMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+        last_page:
+          type: integer
+    UserItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        phone_e164:
+          type: string
+          nullable: true
+        status_account:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+  responses:
+    Unauthorized:
+      description: Unauthenticated (401)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Authorization denied (403)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Resource or endpoint not found (404)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ValidationError:
+      description: Validation failed (422)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: Too many requests (429)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+paths:
+  /csp-violations:
+    post:
+      tags: [Security]
+      summary: Receive browser CSP violation reports (throttled 60/min)
+      requestBody:
+        required: false
+        content:
+          application/csp-report:
+            schema:
+              type: object
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Report accepted
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /login:
+    post:
+      tags: [Auth]
+      summary: Authenticate with email/username & password to obtain a Sanctum PAT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /logout:
+    post:
+      tags: [Auth]
+      security: [{ sanctumBearer: [] }]
+      summary: Revoke current Sanctum personal access token
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /profile/detail:
+    get:
+      tags: [Auth]
+      security: [{ sanctumBearer: [] }]
+      summary: Retrieve authenticated user profile
+      responses:
+        '200':
+          description: Profile details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /profile/changePassword:
+    post:
+      tags: [Auth]
+      security: [{ sanctumBearer: [] }]
+      summary: Change authenticated user password (enforces SecurityPolicyEnforcer & password history)
+      responses:
+        '200':
+          description: Password changed
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile/updateProfile:
+    post:
+      tags: [Auth]
+      security: [{ sanctumBearer: [] }]
+      summary: Update authenticated user profile fields and optional profile photo
+      responses:
+        '200':
+          description: Profile updated
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile/deleteProfilePhoto:
+    post:
+      tags: [Auth]
+      security: [{ sanctumBearer: [] }]
+      summary: Remove authenticated user profile photo
+      responses:
+        '200':
+          description: Profile photo deleted
+  /account/users:
+    get:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: List users scoped by actor role hierarchy (`per_page` clamped 1..100)
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: role
+          in: query
+          schema: { type: string }
+        - name: status_account
+          in: query
+          schema: { type: boolean }
+        - name: include_deleted
+          in: query
+          schema: { type: boolean }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 15 }
+      responses:
+        '200':
+          description: Paginated users list
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Create a new user (enforces UserPolicy::createWithPayload & SecurityPolicyEnforcer)
+      responses:
+        '201':
+          description: User created
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /account/users/{id}:
+    get:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Get user detail by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: User detail
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Update user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: User updated
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /account/users/delete:
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Batch soft-delete users (anti-IDOR denied records omit UserResource)
+      responses:
+        '200':
+          description: Batch delete summary
+  /account/users/restore:
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Batch restore soft-deleted users
+      responses:
+        '200':
+          description: Batch restore summary
+  /account/users/force-delete:
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Batch permanently delete users
+      responses:
+        '200':
+          description: Batch force-delete summary
+  /account/users/{id}/toggle-status:
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Toggle target user account active status (revokes active sessions when suspended)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Status toggled
+  /account/users/{id}/change-password:
+    post:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: Admin password reset for target user (revokes target sessions & PATs)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Password updated
+  /account/roles:
+    get:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: List assignable roles within actor role hierarchy
+      responses:
+        '200':
+          description: Role names list
+  /account/users/role/{role}:
+    get:
+      tags: [Users]
+      security: [{ sanctumBearer: [] }]
+      summary: List users belonging to a specific role (`per_page` clamped 1..100)
+      parameters:
+        - name: role
+          in: path
+          required: true
+          schema: { type: string }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Paginated users list by role
+  /forms/{slug}:
+    get:
+      tags: [DynamicForms]
+      summary: Retrieve published dynamic form schema
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Form schema
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /{slug}/data/all:
+    get:
+      tags: [DynamicForms]
+      security: [{ staticToken: [] }]
+      summary: List all answers/submissions for a form using static integration token (`per_page` clamped 1..100)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paginated submissions
+  /{slug}/summary:
+    get:
+      tags: [DynamicForms]
+      security: [{ staticToken: [] }]
+      summary: Retrieve aggregate summary for a form using static integration token
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Form summary
+  /forms/{slug}/create:
+    post:
+      tags: [DynamicForms]
+      security: [{ sanctumBearer: [] }]
+      summary: Submit new dynamic form answer (encrypts sensitive fields at rest)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Submission created
+  /forms/{slug}/detail/{answerId}:
+    get:
+      tags: [DynamicForms]
+      security: [{ sanctumBearer: [] }]
+      summary: Show single form submission detail
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: answerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Submission detail
+  /forms/{slug}/update/{answerId}:
+    post:
+      tags: [DynamicForms]
+      security: [{ sanctumBearer: [] }]
+      summary: Update existing form submission (encrypts sensitive fields at rest)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: answerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Submission updated
+  /forms/{slug}/delete/{answerId}:
+    delete:
+      tags: [DynamicForms]
+      security: [{ sanctumBearer: [] }]
+      summary: Delete existing form submission
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: answerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Submission deleted
+  /forms/{slug}/data/list:
+    get:
+      tags: [DynamicForms]
+      security: [{ sanctumBearer: [] }]
+      summary: List authenticated user's own submissions (`per_page` clamped 1..100)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paginated submissions
+  /notifications:
+    get:
+      tags: [Notifications]
+      security: [{ sanctumBearer: [] }]
+      summary: List notifications visible to authenticated user (`per_page` clamped 1..100)
+      responses:
+        '200':
+          description: Paginated notifications
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      security: [{ sanctumBearer: [] }]
+      summary: Get unread notification count
+      responses:
+        '200':
+          description: Unread count
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      security: [{ sanctumBearer: [] }]
+      summary: Bulk mark all visible notifications as read
+      responses:
+        '200':
+          description: Marked as read
+  /notifications/read/{notification}:
+    post:
+      tags: [Notifications]
+      security: [{ sanctumBearer: [] }]
+      summary: Mark single notification as read
+      parameters:
+        - name: notification
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Marked as read
+  /notifications/delete/{notification}:
+    delete:
+      tags: [Notifications]
+      security: [{ sanctumBearer: [] }]
+      summary: Delete personal notification (global/system notifications restricted to admins)
+      parameters:
+        - name: notification
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Notification deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
