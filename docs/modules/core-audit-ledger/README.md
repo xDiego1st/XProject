@@ -10,7 +10,7 @@
 | Lapisan | File Implementasi Aktual |
 | :--- | :--- |
 | **Platform Audit Core** | `app/Platform/Audit/{CorrelationContextMiddleware,UnifiedAuditLogger,AuditPiiRedactor,RecordAuditEventJob,SystemAuditLog,AuditableModel,AuditIntegrityVerifier,AuditArchiveService,ActivityLog}.php` |
-| **Livewire UI** | Kanonis: `app/Livewire/Platform/Audit/{UnifiedAuditExplorer,MyActivityLog}.php`, `app/Livewire/System/Iam/IamAuditLog.php`. **Broken Legacy:** `app/Livewire/System/Audit/UserActivityLogPage.php` |
+| **Livewire UI** | Kanonis: `app/Livewire/Platform/Audit/{UnifiedAuditExplorer,MyActivityLog}.php`, `app/Livewire/System/Iam/IamAuditLog.php` *(legacy `UserActivityLogPage` dihapus di Stage 1; `/system/audit/user-activity` dialihkan ke `/system/audit?stream=USER_ACTIVITY`)* |
 | **Commands & Jobs** | `app/Console/Commands/{AuditVerifyIntegrityCommand,AuditArchiveCommand}.php`, `app/Jobs/Tracked/ExportAuditLogsJob.php` |
 | **Policy & Proxy** | `app/Policies/AuditTrailPolicy.php`, proxy `app/Models/System/SystemAuditLog.php` |
 | **Routes & Tables** | `GET /system/audit`, `GET /account/my-activity`, `GET /system/iam/audit-logs`; tabel `system_audit_logs` (`0001_01_03_000000`, drop tabel lama di `2026_12_04_000002`) |
@@ -21,7 +21,7 @@
 
 | Stream | Sumber Utama | Catatan Aktual |
 | :--- | :--- | :--- |
-| `AUTH` | Reset OTP, forced password change | *Inkonsistensi:* `LogSuccessfulLogin`, `LogFailedLogin`, `LogLogout` justru mencatat pada `STREAM_SECURITY`, bukan `STREAM_AUTH`. |
+| `AUTH` | Login/logout (`LogSuccessfulLogin`, `LogFailedLogin`, `LogLogout`), reset OTP, forced password change | Diselaraskan ke `STREAM_AUTH` pada Stage 1 (`SecurityCenter` membaca `[STREAM_AUTH, STREAM_SECURITY]` untuk kompatibilitas historis). |
 | `IAM` | Sinkronisasi permission, role, overrides, feature flags, access requests | Ditampilkan khusus di `/system/iam/audit-logs`. |
 | `SECURITY` | Firewall block/unblock, login/logout, unlock akun, CSP violation, scheduler RCE blocked | Aktif di `FirewallService`, `SecurityCenterService`, `Log*Login`. |
 | `DATA_DIFF` | Trait `AuditableModel` (`old_values` & `new_values`) | Baru dipasang di 6 model (`User`, `FormAnswer`, `FormSubmission`, `OrganizationUnit`, `LetterFormat`, plus 2 model WA deprecated). |
@@ -34,12 +34,12 @@
 
 ## 4. Prinsip Desain & Keterbatasan Terverifikasi (Dari Audit + Threat Model)
 - **"Audit the Auditors" & STRIDE:** Ekspor log (`ExportAuditLogsJob`), verifikasi integritas (`audit:verify-integrity`), dan pengarsipan (`audit:archive`) dirancang untuk diaudit dan menjaga prinsip *non-repudiation*. Pada produksi PostgreSQL, direkomendasikan menjalankan `REVOKE UPDATE, DELETE ON system_audit_logs FROM app_user` di level DB karena Eloquent mass-delete masih melewati hook model.
-- **5 Isu Kritis/High yang Harus Diperbaiki:**
-  1. `UserActivityLogPage.php:108,110,139,184-186` crash SQL 500 (kolom `summary`/`actor_email` tidak ada + mismatch huruf besar/kecil `severity`).
-  2. `AuditIntegrityVerifier.php:84-95` tidak mendeteksi penghapusan baris awal partisi (`1..k`).
-  3. `RecordAuditEventJob.php:115-120` jatuh ke mode tanpa lock saat `LockTimeoutException`.
-  4. Belum ada scheduler/command untuk membuat partisi bulanan baru di PostgreSQL (`system_audit_logs_YYYY_MM`).
-  5. `hmac_secret` default terikat ke `APP_KEY` dengan literal fallback `'xproject-audit-fallback'` (`SystemAuditLog.php:189`), dan `AuditArchiveService` mengalami amplifikasi RAM ~4x + delete satu-per-satu.
+- **Status 5 Isu Kritis/High (Update Stage 1):**
+  1. **[Resolved — Stage 1]** Legacy `UserActivityLogPage` dihapus dan `/system/audit/user-activity` dialihkan ke `/system/audit?stream=USER_ACTIVITY`.
+  2. **[Resolved — Stage 1]** `AuditIntegrityVerifier` kini mendeteksi penghapusan baris awal partisi (`1..k`) dengan mewajibkan `chain_seq === 1` & genesis `prev_hmac`.
+  3. **[Resolved — Stage 1]** `RecordAuditEventJob` kini melempar ulang `LockTimeoutException` agar job melakukan retry aman (tidak lagi menulis tanpa lock).
+  4. **[Resolved — Stage 1]** Fallback literal `'xproject-audit-fallback'` di `SystemAuditLog` dihapus pada mode produksi (wajib `AUDIT_HMAC_SECRET`/`APP_KEY` valid).
+  5. **[Open — Stage 2]** Belum ada scheduler/command untuk membuat partisi bulanan baru di PostgreSQL (`system_audit_logs_YYYY_MM`), dan `AuditArchiveService` masih perlu streaming archive & batch delete agar bebas amplifikasi RAM ~4x.
 
 ---
 

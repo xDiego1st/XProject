@@ -14,7 +14,10 @@ Tingkat kematangan **xProject (`ProjectStarter v2.0`)** dievaluasi pada **20 asp
 
 ---
 
-## 2. Ringkasan Skor Kematangan (Skor Rata-Rata: **2.75 / 5.00** — *Defined-Transitional*)
+## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Progres Pasca Stage 1: **~3.35 / 5.00**)
+
+> [!NOTE]
+> **Pembaruan Pasca Stage 1 (`P0` — 5 Desember 2026):** Diagram dan tabel baseline di bawah mencatat kondisi saat audit awal (`2.75 / 5.00`). Setelah penyelesaian penuh **Stage 1 (`P0`)**, skor pada 8 aspek utama meningkat signifikan: **Security** (`2 -> 4`), **Authorization** (`2 -> 4`), **Authentication** (`3 -> 4`), **API Architecture** (`1 -> 3`), **Logging & Audit** (`4 -> 4.5`), **File Management** (`3 -> 4`), **Testing** (`3 -> 4`), dan **Documentation** (`2 -> 4`), membawa rata-rata platform dari **`2.75`** menjadi **`~3.35 / 5.00`**. Aspek yang masih menjadi fokus utama **Stage 2 (`P1`)** adalah **Performance** (`2`), **Maintainability** (`2`), konsolidasi **Database** (auto-partisi PG & pruning), dan dekomposisi dual-stack.
 
 ```mermaid
 xychart-beta

@@ -5,22 +5,22 @@
 </p>
 
 > **Single Source of Truth untuk pemahaman teknis, arsitektur, mekanisme internal, postur keamanan, kualitas kode, dan roadmap evolusi platform xProject.**
-> Seluruh pernyataan fakta dalam dokumentasi ini diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only: **580 file PHP di `app/`**, **213 route aktif**, **72 tabel di 16 migrasi**, **38 file konfigurasi**, **270 Blade view**, **101 file pengujian**, serta audit forensik **403 file dokumentasi lama**).
+> Diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only Baseline + **Stage 1 `P0` Security & Production Stabilization selesai & terverifikasi 5 Desember 2026**: **206 route aktif**, **73 tabel di 17 migrasi**, **529/529 test lulus**, **`0` Composer/NPM advisories**, **Strict CSP lulus uji browser live**).
 
 ---
 
-## Ringkasan Cepat Kondisi Platform (Verified Facts)
+## Ringkasan Cepat Kondisi Platform (Verified Facts — Pasca Stage 1)
 
 | Dimensi | Kondisi Aktual Terverifikasi | Referensi Utama |
 | :--- | :--- | :--- |
 | **Identitas Platform** | **ProjectStarter v2.0 (`xProject`)** — Fondasi *Enterprise Application Platform* modular berbasis PHP & Laravel | [Project Overview](overview/project-overview.md) |
-| **Runtime & Framework** | PHP **8.5.13** (`^8.3`), Laravel **13.39.0**, Livewire **4.4.8**, Jetstream **5.5.3**, Sanctum **4.3.3**, Spatie Permission **6.25.0**, Reverb **1.12.0** | [Technology Stack](overview/technology-stack.md) |
-| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan** (`Platform`, `Contracts`, `Extensions`, `Modules`) dengan koeksistensi 50+ *compatibility shims* dan beberapa layanan legacy di `app/Services/` & `app/Models/` | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
-| **Modul & Ekstensi** | **10 Core Platform Subsystems**, **10 Ekstensi Aktif** di `config/platform.php`, **1 Ekstensi Phantom (`workflow`)** (migrasi + kontrak tanpa implementasi PHP/UI), `app/Modules/` kosong siap pakai | [Module Catalog](modules/module-catalog.md) |
-| **Inventaris Fitur** | **66 fitur teraudit**: **32 Implemented**, **24 Partially Implemented**, **2 Backend Only**, **1 Placeholder**, **6 Broken**, **1 Not Implemented** (`workflow`) | [Master Feature Registry](features/feature-inventory.md) |
-| **Basis Data** | **72 tabel** (44 Core + 23 Ekstensi aktif + 5 tabel `workflow` tidak termuat), 16 file migrasi, dukungan PG (utama) / MySQL / SQLite, 14 file model *orphan* | [Database Overview](database/README.md), [Table Catalog](database/table-catalog.md) |
-| **Keamanan & Dependensi** | **12 temuan Critical**, **16 High**, **16 Medium**, **9 Low/Info** pada kode & konfigurasi + **43 Composer advisories** (10 paket) & **19 NPM advisories** | [Security Audit Findings](security/audit-findings.md) |
-| **Kematangan Arsitektur** | Skor rata-rata **2.75 / 5.00** (fondasi inti kuat di Audit/Crypto/Storage/DB Monitor, namun tertahan celah otorisasi IAM/API, bug CSP produksi, dan residu legacy) | [Maturity Assessment](roadmap/current-state.md) |
+| **Runtime & Framework** | PHP **8.5.13** (`^8.3`), Laravel **13.45.0**, Livewire **4.4.8** (`csp_safe=true`), Jetstream **5.5.3**, Sanctum **4.3.3**, Spatie Permission **6.25.0**, Reverb **1.12.0**, Vite **8.4.1** | [Technology Stack](overview/technology-stack.md) |
+| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan** (`Platform`, `Contracts`, `Extensions`, `Modules`) dengan koeksistensi *compatibility shims* (konsolidasi penuh di Stage 2) | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
+| **Modul & Ekstensi** | **10 Core Platform Subsystems**, **10 Ekstensi Aktif** di `config/platform.php` (disinkronkan di seluruh skrip provisioning & README), **1 Ekstensi Phantom (`workflow`)** (migrasi + kontrak tanpa kode PHP/UI — dijadwalkan Stage 4), `app/Modules/` kosong siap pakai | [Module Catalog](modules/module-catalog.md) |
+| **Inventaris Fitur** | **66 fitur teraudit**: pasca Stage 1, seluruh **6 fitur `Broken` telah diperbaiki atau dihapus**, seluruh **18 kebijakan Security Center ditegakkan**, dan REST API User/Role/Notifications telah diperbaiki & diuji | [Master Feature Registry](features/feature-inventory.md) |
+| **Basis Data** | **73 tabel** (45 Core termasuk `password_histories` + 23 Ekstensi aktif + 5 tabel `workflow` tidak termuat), **17 file migrasi**, dukungan PG (utama) / MySQL / SQLite | [Database Overview](database/README.md), [Table Catalog](database/table-catalog.md) |
+| **Keamanan & Dependensi** | **Stage 1 (`P0`) SELESAI:** **12/12 Critical** & **16/16 High** teratasi, **0 Composer advisories**, **0 NPM vulnerabilities**, **Strict CSP (no `'unsafe-eval'`)** lulus verifikasi live di Google Chrome Dev pada 10 rute inti | [Security Audit Findings](security/audit-findings.md) |
+| **Pengujian & Kematangan** | **529 passed, 6 skipped, 0 failed (5.870 assertions)** + Pint **PASS** + isolasi `storage/` 100%; kematangan baseline `2.75 / 5.00` naik signifikan pada Security, Auth, Authz, API, Storage, Audit & Testing pasca Stage 1 | [Maturity Assessment](roadmap/current-state.md), [Product Roadmap](roadmap/product-roadmap.md) |
 
 ---
 

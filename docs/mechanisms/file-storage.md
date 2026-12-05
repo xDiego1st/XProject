@@ -6,7 +6,7 @@ Dokumen ini membedah mekanisme penyimpanan berkas di **xProject**: unggahan & va
 **Referensi Implementasi Utama:**
 - `app/Platform/Storage/{CloudStorageManager,StorageFilesystemBridge,DefaultFileScanner,Support/PathJail}.php`
 - `app/Platform/Storage/Providers/{LocalStorageProvider,S3CompatibleProvider,GoogleDriveProvider}.php`
-- `app/Http/Controllers/{MediaController,SchedulerTaskDownloadController,ImageEditorController,CloudStorage/OAuthController}.php`
+- `app/Http/Controllers/{MediaController,SchedulerTaskDownloadController,CloudStorage/OAuthController}.php` *(legacy `ImageEditorController` dihapus permanen pada Stage 1)*
 - `app/Http/Controllers/Internal/GenericImportDownloadController.php`
 - `app/Policies/MediaPolicy.php`, `app/Services/System/StorageService.php` (1.811L), `app/Platform/Contracts/RegisteredFileManifestRegistry.php`
 - `config/{filesystems,media-library,platform}.php`
@@ -18,10 +18,10 @@ Dokumen ini membedah mekanisme penyimpanan berkas di **xProject**: unggahan & va
 ```mermaid
 flowchart LR
     UP["Upload Request (Web / Livewire / API)"]
-    VAL["Validasi Spesifik Modul - RasterImageUploadService / SignatureService / FormHelper - (GAP: FileScannerContract belum dipanggil!)"]
+    VAL["Validasi & Pemindaian - RasterImageUploadService / SignatureService / FormHelper + FileScannerContract"]
     DISK{"Target Disk"}
     PRIV["Private Disk (storage/app/private) atau Cloud (S3 / GDrive)"]
-    PUB["Public Disk (storage/app/public -> public/storage) - CRITICAL: uploads/signatures/file_excel juga di sini!"]
+    PUB["Public Disk (storage/app/public -> public/storage) - Hanya aset publik tervalidasi"]
     ACC["MediaController / SchedulerTaskDownloadController / GenericImportDownloadController"]
     POL["MediaPolicy (Fail-Closed) + Signed URL (15m) + PathJail + finfo MIME"]
     RES["Stream Response: nosniff, private no-store, attachment utk non-raster"]
@@ -56,18 +56,18 @@ flowchart LR
 
 ---
 
-## 4. Temuan Kritis, Celah Keamanan & Performa Terverifikasi
+## 4. Temuan Audit, Status Remediasi Stage 1 & Item Lanjutan
 
-| Severitas | Temuan | Bukti Kode |
-| :---: | :--- | :--- |
-| **Critical** | **Disk berlabel `'visibility' => 'private'` berada di dalam `storage/app/public`** (`uploads`, `signatures`, `file_excel`) yang di-symlink ke `public/storage` — setiap berkas di disk ini dapat diakses publik via HTTP tanpa autentikasi! | `config/filesystems.php:65-82,97` |
-| **Critical Bug** | **`ScanStorageOrphansJob` crash 100%** karena memanggil `$this->progressSet(...)` yang tidak ada pada `TracksProgress`/`TrackedJob` (`BadMethodCallException`). | `app/Jobs/Storage/ScanStorageOrphansJob.php:50` |
-| **High** | **Latent Arbitrary File Overwrite di `ImageEditorController`** (saat ini unrouted, namun tanpa auth, tanpa validasi MIME, dan menimpa file arbitrary pada disk `public`). | `app/Http/Controllers/ImageEditorController.php:11-58` |
-| **High** | **`FileScannerContract` (`DefaultFileScanner`) terikat di IoC namun memiliki 0 pemanggil** — seluruh alur unggahan melewati pemindaian berkas terpusat. | `app/Providers/PlatformCoreServiceProvider.php:92` |
-| **High Perf/OOM** | `StorageFilesystemBridge::readStream()` (`:134-147`) & `fileSize()` (`:215-223`) menyangga seluruh berkas ke RAM via `ob_start()`; `StorageService::scanUnusedTemplateAssets()` (`:1268-1301`) menggabungkan seluruh kode + tabel `users` ke satu string RAM. | `app/Platform/Storage/StorageFilesystemBridge.php`, `app/Services/System/StorageService.php` |
-| **Medium** | `GoogleDriveProvider::delete()` (`:272-286`) & `exists()` (`:208-225`) tidak memanggil `assertFolderWithinRoot()`; dual-stack legacy `app/Services/CloudStorage/*` masih aktif di `Livewire/System/CloudStorage/*`. | `app/Platform/Storage/Providers/GoogleDriveProvider.php`, `app/Services/CloudStorage/*` |
-| **Medium** | `PurgeQuarantineCommand` (`storage:purge-quarantine`) **tidak dijadwalkan** di `routes/console.php`; `ExportAuditLogsJob` & `ExportUserJob` tidak mendaftarkan temp file ke `JobProgress::registerTempStoragePath()` sehingga menumpuk di `private/exports/`. | `routes/console.php`, `app/Jobs/Tracked/Export*Job.php` |
-| **Medium** | `FormHelper::processUpload()` (`:745`) memakai `$file->getClientOriginalExtension()` tanpa penegakan ekstensi/MIME terpusat; ketidakkonsistenan default disk (`platform.storage.private_disk = 'local'` vs `media-library.disk_name = 'private'`). | `app/Traits/DinamisForm/FormHelper.php:745`, `config/platform.php:43`, `config/media-library.php:35` |
+| Severitas | Temuan | Bukti / Catatan Kode | Status |
+| :---: | :--- | :--- | :---: |
+| **Critical** | Disk berlabel `'visibility' => 'private'` sebelumnya berada di dalam `storage/app/public` (`uploads`, `signatures`, `file_excel`). | `config/filesystems.php` — ketiga disk public-path dihapus; koleksi media `User` dipindahkan ke disk `'private'`. | **Resolved (Stage 1)** |
+| **Critical Bug** | `ScanStorageOrphansJob` crash 100% karena `$this->progressSet(...)` tidak ada pada `TracksProgress`. | `app/Platform/TaskQueue/TracksProgress.php`, `app/Jobs/Storage/ScanStorageOrphansJob.php` — method `progressSet()` ditambahkan & teruji. | **Resolved (Stage 1)** |
+| **High** | Latent Arbitrary File Overwrite pada legacy ImageEditorController (unrouted, tanpa auth/validasi MIME). | File controller dihapus permanen pada Stage 1 (`commit 5ff075a`). | **Resolved (Stage 1)** |
+| **High** | `FileScannerContract` (`DefaultFileScanner`) sebelumnya terikat di IoC tanpa pemanggil. | `app/Traits/DinamisForm/FormHelper.php`, `app/Platform/Storage/DefaultFileScanner.php` — kini dipanggil pada alur unggahan beserta validasi ekstensi berbasis MIME `finfo`. | **Resolved (Stage 1)** |
+| **High Perf/OOM** | `StorageFilesystemBridge::readStream()` & `fileSize()` menyangga seluruh berkas ke RAM via `ob_start()`; `StorageService::scanUnusedTemplateAssets()` menggabungkan seluruh kode + tabel `users` ke satu string RAM. | `app/Platform/Storage/StorageFilesystemBridge.php`, `app/Services/System/StorageService.php` | **Open (Stage 2)** |
+| **Medium** | `GoogleDriveProvider::delete()` & `exists()` sebelumnya tidak memanggil `assertFolderWithinRoot()`; `TableStorage{Large,Logs,Temp}` kekurangan gate otorisasi. | `app/Platform/Storage/Providers/GoogleDriveProvider.php`, `app/Services/CloudStorage/Providers/GoogleDriveProvider.php`, `app/Livewire/System/TableStorage*.php` — root-folder jail & `Gate::authorize` ditambahkan. Dual-stack legacy `app/Services/CloudStorage/*` dijadwalkan dihapus di Stage 2. | **Partially Resolved (Stage 1 / Stage 2)** |
+| **Medium** | `PurgeQuarantineCommand` (`storage:purge-quarantine`) belum dijadwalkan di `routes/console.php`; temp file `ExportAuditLogsJob` & `ExportUserJob` perlu registrasi pembersihan otomatis. | `routes/console.php`, `app/Jobs/Tracked/ExportAuditLogsJob.php`, `app/Jobs/Tracked/ExportUserJob.php` | **Open (Stage 2)** |
+| **Medium** | `FormHelper::processUpload()` sebelumnya memakai `$file->getClientOriginalExtension()`. | `app/Traits/DinamisForm/FormHelper.php` — ekstensi kini diturunkan dari MIME tervalidasi `finfo`. | **Resolved (Stage 1)** |
 
 ---
 

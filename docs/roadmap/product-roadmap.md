@@ -15,21 +15,20 @@ flowchart LR
 
 ---
 
-## Stage 1 — Security & Production Stabilization (`P0`)
+## Stage 1 — Security & Production Stabilization (`P0`) — **COMPLETED (Verified 2026-12-05)**
+- **Status:** **SELESAI & TERVERIFIKASI** melalui 10 tahap eksekusi lokal pada branch `main` (`commits 6e862b4` s.d. Step 10 docs sync).
 - **Objective:** Menutup seluruh celah keamanan Critical, memulihkan kompatibilitas CSP produksi, menambal CVE dependensi, serta menghilangkan seluruh *pre-production blocker*.
 - **Scope:** Core Auth, Core IAM, Livewire Traits, Storage Disks, REST API kritis, CSP Frontend, Composer/NPM dependencies, Seeders & Ops Script.
-- **Key Deliverables:**
-  1. Remediasi `SEC-C01`..`SEC-C12` (IAM authz & hierarki, `UserController::store` & IDOR, `WithSweetAlert` allowlist, `WithCustomTraits::setProperty`, SSRF `PageDinamisForm`, isolasi disk privat, `trustProxies` CIDR, API Notification & `notifikasi`, produksi CSP `livewire.csp_safe` + 55 inline `on*` + `ToastMagic` nonce).
-  2. Lockdown 38 route vendor `/waku/*`, penghapusan `xdiego1st/laravel-mapku` (3 route `/api/mapping/*`), penghapusan `ImageEditorController` & `/{slug}/summary`.
-  3. Upgrade `laravel/framework >= 13.44.1`, Symfony components, `phpunit >= 13.4.4`, Vite/PostCSS, hapus `axios`.
-  4. Guard `app()->isProduction()` di `DatabaseSeeder`/`UsersSeeder`, hapus `rimraf node_modules` di `fix-perms-laravel.sh`, perbaiki bug fatal `ScanStorageOrphansJob`, `UserActivityLogPage`, `TableUserList::export()`, `BackupDatabaseJob`, `LogFailedLogin`, dan `NotificationOrchestrator` retry.
+- **Key Deliverables (Seluruhnya Selesai):**
+  1. **[DONE]** Remediasi 100% `SEC-C01`..`SEC-C12` & `SEC-H01`..`SEC-H16` (IAM authz & hierarki, `UserController::store` & IDOR, `WithSweetAlert` allowlist, `WithCustomTraits::setProperty`, SSRF `PageDinamisForm`, isolasi disk privat, `trustProxies` CIDR, API Notification & penghapusan `notifikasi`, penegakan penuh 18 kebijakan `SecurityPolicyEnforcer` + migrasi `password_histories`, produksi Strict CSP `livewire.csp_safe=true` + 0 inline `on*` + `ToastMagic` nonce + unwrap `eval()` pada `sidebar-menu.js`).
+  2. **[DONE]** Lockdown `/waku/dashboard/*` (`WAKU_DASHBOARD_ENABLED=false` + `iam.permission:whatsapp.manage`), penghapusan `xdiego1st/laravel-mapku` (3 route `/api/mapping/*`) + 8 paket unused lainnya, penghapusan `ImageEditorController`, `GeocodeController`, `UserActivityLogPage` (redirect ke `/system/audit?stream=USER_ACTIVITY`), dan `/{slug}/summary`.
+  3. **[DONE]** Upgrade `laravel/framework` (`v13.45.0`), Symfony (`v8.2.0`), `phpunit/phpunit` (`13.5.1`), `web-auth/webauthn-lib` (`5.3.18`), Vite (`8.4.1`), `laravel-vite-plugin` (`3.2.1`), Tailwind (`3.4.19`), hapus `axios`.
+  4. **[DONE]** Guard `app()->isProduction()` di `DatabaseSeeder`/`UsersSeeder` (kredensial lokal tidak diubah), hapus `rimraf node_modules` di `fix-perms-laravel.sh`, sinkronisasi 10 ekstensi aktual, perbaikan bug `ScanStorageOrphansJob::progressSet()`, `TableUserList::export()`, `BackupDatabaseJob`, `LogFailedLogin`, `NotificationOrchestrator` retry, `AuditIntegrityVerifier` prefix-deletion, `RecordAuditEventJob` `LockTimeoutException`, dan isolasi `storage/` pada 7 test file.
 - **Dependencies:** Tidak ada (tahap fondasi mutlak).
-- **Expected Outcomes:** 0 temuan Critical, 0 Critical/High CVE langsung, UI + Logout + Livewire lulus 100% di `APP_ENV=production` dengan CSP aktif.
-- **Risks:** Migrasi 55 inline `on*` dan pengaktifan `livewire.csp_safe` dapat memunculkan regresi Alpine pada beberapa halaman admin kompleks (`FormBuilder`, `UniversalImportWizard`, `WebSettings`).
-- **Acceptance Criteria:**
-  - Seluruh negative authorization test IAM & API lulus (mengembalikan `403`).
-  - `composer audit` & `npm audit` menunjukkan 0 Critical/High pada paket aktif.
-  - Uji browser E2E pada `APP_ENV=production` mencatat 0 CSP violation pada halaman Login, Dashboard, IAM, Users, Forms, dan Logout.
+- **Acceptance Criteria (Terverifikasi 100%):**
+  - [x] Seluruh negative authorization & security regression test IAM, Livewire, Policy, Audit & REST API lulus (**529 passed, 6 skipped, 0 failed — 5.870 assertions**; `./vendor/bin/pint --test` **PASS**).
+  - [x] `composer audit --locked` (**0 advisories**) & `npm audit` (**0 vulnerabilities**).
+  - [x] Uji browser live di **Google Chrome Dev** dengan enforced `Content-Security-Policy` (tanpa `'unsafe-eval'`) mencatat **0 console errors & 0 CSP violations** lintas 10 rute (`/login`, `/dashboard`, `/data/user/ALL/list`, `/system/iam/roles`, `/system/iam/settings`, `/system/audit`, `/system/forms`, `/system/storage-center`, `/system/security-center`, `/system/queue-monitor`).
 
 ---
 
