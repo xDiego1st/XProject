@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <radialGradient id="eyeScleraGrad" cx="45%" cy="40%" r="50%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="85%" stop-color="#f8fafc"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+        </radialGradient>
+
+        <radialGradient id="eyeIrisGrad" cx="40%" cy="35%" r="55%">
+            <stop offset="0%" stop-color="#78350f"/>
+            <stop offset="60%" stop-color="#451a03"/>
+            <stop offset="100%" stop-color="#1c0a00"/>
+        </radialGradient>
+    </defs>
+
+    <g id="character-eyes-assembly">
+        <!-- Eyebrows -->
+        <g id="character-eyebrows" stroke="#451a03" stroke-width="3" stroke-linecap="round" fill="none">
+            <path d="M 533 273 Q 541 268 549 275"/>
+            <path d="M 564 275 Q 572 268 580 273"/>
+        </g>
+
+        <!-- EYES: OPEN STATE (Default / Idle / Observing) -->
+        <g id="eyes-open-state" class="eye-state-open">
+            <!-- Left Eye -->
+            <g id="eye-left" transform="translate(541, 295)">
+                <ellipse cx="0" cy="0" rx="8" ry="10" fill="url(#eyeScleraGrad)"/>
+                <circle cx="1" cy="0" r="5.5" fill="url(#eyeIrisGrad)"/>
+                <circle cx="1" cy="0" r="3.2" fill="#09090b"/>
+                <circle cx="-1" cy="-2" r="1.8" fill="#ffffff"/>
+                <circle cx="2.5" cy="2" r="1" fill="#ffffff"/>
+                <path d="M -8 -4 Q 0 -12 8 -4" fill="none" stroke="#270e02" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+
+            <!-- Right Eye -->
+            <g id="eye-right" transform="translate(572, 294)">
+                <ellipse cx="0" cy="0" rx="8" ry="10" fill="url(#eyeScleraGrad)"/>
+                <circle cx="-1" cy="0" r="5.5" fill="url(#eyeIrisGrad)"/>
+                <circle cx="-1" cy="0" r="3.2" fill="#09090b"/>
+                <circle cx="-3" cy="-2" r="1.8" fill="#ffffff"/>
+                <circle cx="0.5" cy="2" r="1" fill="#ffffff"/>
+                <path d="M -8 -4 Q 0 -12 8 -4" fill="none" stroke="#270e02" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+        </g>
+
+        <!-- EYES: CLOSED STATE (For Password Focus) -->
+        <g id="eyes-closed-state" class="eye-state-closed" style="display: none;">
+            <path d="M 533 294 Q 541 300 549 294" stroke="#271004" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M 564 293 Q 572 299 580 293" stroke="#271004" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </g>
+    </g>
+</svg>

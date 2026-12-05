@@ -1,0 +1,125 @@
+/* ==========================================================================
+   Global Admin Shimmer Skeleton System & Loading Veil (Dual-Theme)
+   Supports Light Mode & all 5 Quad-Ancestor Dark Mode Selectors
+   ========================================================================== */
+
+.admin-shimmer-surface {
+    background-color: var(--app-surface, #ffffff);
+    border: 1px solid var(--app-border, #e5e9f2);
+    border-radius: var(--app-radius-lg, 14px);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.admin-shimmer-metric-card {
+    background-color: var(--app-surface, #ffffff);
+    border: 1px solid var(--app-border, #e5e9f2);
+    border-radius: var(--app-radius-lg, 14px);
+    padding: 1.15rem 1.25rem;
+    min-height: 98px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.admin-shimmer-grid-card {
+    padding: 1.15rem;
+    min-height: 196px;
+}
+
+.admin-shimmer-toolbar {
+    background-color: rgba(248, 250, 252, 0.72);
+    border-bottom: 1px solid #e5e9f2;
+}
+
+.admin-shimmer-thead {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e5e9f2;
+}
+
+.admin-shimmer-tr {
+    border-bottom: 1px solid #eef2f7;
+}
+
+.admin-shimmer-tr:last-child {
+    border-bottom: none;
+}
+
+.admin-table-loading-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(1px);
+    -webkit-backdrop-filter: blur(1px);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+/* 5 Quad-Ancestor Dark Mode Selectors */
+.dark-mode .admin-shimmer-surface,
+[data-theme="dark"] .admin-shimmer-surface,
+[data-bs-theme="dark"] .admin-shimmer-surface,
+html.dark-mode .admin-shimmer-surface,
+body.dark-mode .admin-shimmer-surface,
+.dark-mode .admin-shimmer-metric-card,
+[data-theme="dark"] .admin-shimmer-metric-card,
+[data-bs-theme="dark"] .admin-shimmer-metric-card,
+html.dark-mode .admin-shimmer-metric-card,
+body.dark-mode .admin-shimmer-metric-card {
+    background-color: #141c26 !important;
+    border-color: #203247 !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.dark-mode .admin-shimmer-toolbar,
+[data-theme="dark"] .admin-shimmer-toolbar,
+[data-bs-theme="dark"] .admin-shimmer-toolbar,
+html.dark-mode .admin-shimmer-toolbar,
+body.dark-mode .admin-shimmer-toolbar,
+.dark-mode .admin-shimmer-thead,
+[data-theme="dark"] .admin-shimmer-thead,
+[data-bs-theme="dark"] .admin-shimmer-thead,
+html.dark-mode .admin-shimmer-thead,
+body.dark-mode .admin-shimmer-thead {
+    background-color: #0e1726 !important;
+    border-color: #243244 !important;
+}
+
+.dark-mode .admin-shimmer-tr,
+[data-theme="dark"] .admin-shimmer-tr,
+[data-bs-theme="dark"] .admin-shimmer-tr,
+html.dark-mode .admin-shimmer-tr,
+body.dark-mode .admin-shimmer-tr {
+    border-color: #223044 !important;
+}
+
+.dark-mode .admin-table-loading-veil,
+[data-theme="dark"] .admin-table-loading-veil,
+[data-bs-theme="dark"] .admin-table-loading-veil,
+html.dark-mode .admin-table-loading-veil,
+body.dark-mode .admin-table-loading-veil {
+    background: rgba(15, 23, 42, 0.56) !important;
+}
+
+/* Sidebar Deferred Counter Badge Shimmer (Dual-Theme) */
+@keyframes sidebarBadgeShimmerWave {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.sidebar-badge-shimmer {
+    min-width: 24px !important;
+    height: 18px !important;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) !important;
+    background-size: 200% 100% !important;
+    animation: sidebarBadgeShimmerWave 1.4s infinite linear !important;
+    color: transparent !important;
+    border-color: transparent !important;
+}
+
+.dark-mode .sidebar-badge-shimmer,
+[data-theme="dark"] .sidebar-badge-shimmer,
+[data-bs-theme="dark"] .sidebar-badge-shimmer,
+html.dark-mode .sidebar-badge-shimmer,
+body.dark-mode .sidebar-badge-shimmer {
+    background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
+    background-size: 200% 100% !important;
+}

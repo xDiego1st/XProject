@@ -1,0 +1,70 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Laravel\Telescope\TelescopeApplicationServiceProvider;
+
+/*
+ * |--------------------------------------------------------------------------
+ * | Console Routes
+ * |--------------------------------------------------------------------------
+ * |
+ * | This file is where you may define all of your Closure based console
+ * | commands. Each Closure is bound to a command instance allowing a
+ * | simple approach to interacting with each command's IO methods.
+ * |
+ */
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+Schedule::command('scheduler-tasks:reconcile')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->description('Rekonsiliasi tugas latar belakang TrackedJob yang terhenti atau kehilangan heartbeat.');
+
+Schedule::command('model:prune')
+    ->daily()
+    ->description('Model Pruning: Menghapus baris data usang (expired / retensi 30 hari) secara permanen dari database.');
+
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->daily()
+    ->description('Membersihkan token Sanctum yang sudah kedaluwarsa lebih dari 24 jam secara terjadwal.');
+
+if (class_exists(TelescopeApplicationServiceProvider::class)) {
+    Schedule::command('telescope:prune --hours=48')
+        ->daily()
+        ->description('Menghapus data telescope yang lebih tua dari 48 jam.');
+}
+
+Schedule::command('notifications:clean --days=60')
+    ->monthlyOn(1, '02:00')
+    ->description('Membersihkan notifikasi lama lebih dari 60 hari.');
+
+Schedule::command('audit:archive')
+    ->daily()
+    ->description('Mengarsipkan log audit sistem yang melewati masa retensi ke penyimpanan terenkripsi beserta manifest SHA-256.');
+
+Schedule::command('backup:run')
+    ->dailyAt('02:00')
+    ->withoutOverlapping()
+    ->description('Menjalankan pencadangan otomatis aplikasi dan basis data via Spatie Backup.');
+
+Schedule::command('backup:clean')
+    ->dailyAt('03:00')
+    ->withoutOverlapping()
+    ->description('Membersihkan arsip cadangan lama sesuai kebijakan retensi Spatie Backup.');
+
+Schedule::command('db:monitor-snapshot')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->description('Mengambil snapshot metrik database secara berkala dan mengevaluasi anomali koneksi/deadlock.');
+
+if (config('platform.extensions.campaigns.enabled', true)) {
+    Schedule::command('campaigns:dispatch')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->description('Mengirimkan kampanye notifikasi terjadwal yang telah jatuh tempo.');
+}

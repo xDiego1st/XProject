@@ -1,0 +1,140 @@
+{
+  "total_users": 440,
+  "users_sha256": "e93397b7ab3cc53bed9d0c9add997b869a4cbb866d1c893b044ed02836b0546c",
+  "total_roles": 8,
+  "roles": [
+    {
+      "id": 1,
+      "name": "SUPER-ADMIN",
+      "guard_name": "web"
+    },
+    {
+      "id": 2,
+      "name": "WALIKOTA",
+      "guard_name": "web"
+    },
+    {
+      "id": 3,
+      "name": "ADMIN",
+      "guard_name": "web"
+    },
+    {
+      "id": 4,
+      "name": "ADMIN-KECAMATAN",
+      "guard_name": "web"
+    },
+    {
+      "id": 5,
+      "name": "ADMIN-KELURAHAN",
+      "guard_name": "web"
+    },
+    {
+      "id": 6,
+      "name": "ADMIN-RW",
+      "guard_name": "web"
+    },
+    {
+      "id": 7,
+      "name": "ADMIN-RT",
+      "guard_name": "web"
+    },
+    {
+      "id": 8,
+      "name": "USER",
+      "guard_name": "web"
+    }
+  ],
+  "total_permissions": 17,
+  "permissions": [
+    {
+      "id": 1,
+      "name": "mapblock.view",
+      "guard_name": "web"
+    },
+    {
+      "id": 2,
+      "name": "mapblock.create",
+      "guard_name": "web"
+    },
+    {
+      "id": 3,
+      "name": "mapblock.update",
+      "guard_name": "web"
+    },
+    {
+      "id": 4,
+      "name": "mapblock.delete",
+      "guard_name": "web"
+    },
+    {
+      "id": 5,
+      "name": "surveyanswer.view",
+      "guard_name": "web"
+    },
+    {
+      "id": 6,
+      "name": "surveyanswer.create",
+      "guard_name": "web"
+    },
+    {
+      "id": 7,
+      "name": "surveyanswer.update",
+      "guard_name": "web"
+    },
+    {
+      "id": 8,
+      "name": "surveyanswer.delete",
+      "guard_name": "web"
+    },
+    {
+      "id": 9,
+      "name": "user.view",
+      "guard_name": "web"
+    },
+    {
+      "id": 10,
+      "name": "user.create",
+      "guard_name": "web"
+    },
+    {
+      "id": 11,
+      "name": "user.update",
+      "guard_name": "web"
+    },
+    {
+      "id": 12,
+      "name": "user.delete",
+      "guard_name": "web"
+    },
+    {
+      "id": 13,
+      "name": "user.reset_password",
+      "guard_name": "web"
+    },
+    {
+      "id": 14,
+      "name": "user.reset_2fa",
+      "guard_name": "web"
+    },
+    {
+      "id": 15,
+      "name": "media.view",
+      "guard_name": "web"
+    },
+    {
+      "id": 16,
+      "name": "media.download",
+      "guard_name": "web"
+    },
+    {
+      "id": 17,
+      "name": "media.delete",
+      "guard_name": "web"
+    }
+  ],
+  "total_model_has_roles": 440,
+  "model_has_roles_sha256": "a0e3b3f6cbec4bf32f96fc676948df265b811610d77747ad10dd8d9678378d85",
+  "total_role_has_permissions": 76,
+  "role_has_permissions_sha256": "4a23e985699a9a56762998a2fc102e72248ad5f0645be1d3df73b2b3887d7470",
+  "total_tokens": 2829
+}

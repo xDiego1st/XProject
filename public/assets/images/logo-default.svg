@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Application Logo">
+    <defs>
+        <linearGradient id="appLogoGradPrimary" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2563eb" />
+            <stop offset="55%" stop-color="#4f46e5" />
+            <stop offset="100%" stop-color="#0ea5e9" />
+        </linearGradient>
+        <linearGradient id="appLogoGradAccent" x1="20" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
+            <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.9" />
+        </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#appLogoGradPrimary)" />
+    <rect x="5" y="5" width="54" height="54" rx="15" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" />
+    <path d="M21 20.5L32 14L43 20.5V33.5L32 40L21 33.5V20.5Z" fill="url(#appLogoGradAccent)" />
+    <path d="M32 27L43 20.5V33.5L32 40V27Z" fill="#93c5fd" fill-opacity="0.55" />
+    <path d="M21 38.5L32 45L43 38.5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="32" cy="27" r="3.5" fill="#1d4ed8" />
+</svg>

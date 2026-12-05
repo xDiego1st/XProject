@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\System\Iam;
+
+use App\Models\Iam\IamAccessRequest;
+use App\Models\Iam\IamAccessRequestComment;
+use App\Models\Iam\IamUserOverride;
+use App\Models\Permission;
+use App\Platform\Audit\SystemAuditLog;
+use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Iam\SudoModeService;
+use App\Platform\Iam\UnifiedAuthorizationService;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class IamAccessRequestDetail extends Component
+{
+    #[Locked]
+    public int $requestId;
+
+    public ?IamAccessRequest $accessRequest = null;
+
+    public string $reviewerNotes = '';
+
+    public string $newComment = '';
+
+    public bool $isInternalComment = false;
+
+    public function mount(int $id): void
+    {
+        $this->requestId = $id;
+        $this->loadRequest();
+    }
+
+    public function loadRequest(): void
+    {
+        $this->accessRequest = IamAccessRequest::with(['requester', 'reviewer', 'comments.user'])->findOrFail($this->requestId);
+    }
+
+    public function addComment(): void
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.view')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $this->validate([
+            'newComment' => 'required|string|max:2000',
+        ]);
+
+        IamAccessRequestComment::create([
+            'access_request_id' => $this->accessRequest->id,
+            'user_id' => auth()->id(),
+            'comment' => trim($this->newComment),
+            'is_internal' => $this->isInternalComment,
+        ]);
+
+        $this->reset(['newComment', 'isInternalComment']);
+        $this->loadRequest();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Komentar Ditambahkan', text: 'Catatan diskusi berhasil disimpan.');
+    }
+
+    public function approve(): void
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        if (! in_array($this->accessRequest->status, ['submitted', 'under_review', 'pending'], true)) {
+            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Pengajuan ini tidak lagi berstatus menunggu tinjauan.');
+
+            return;
+        }
+
+        $this->validate([
+            'reviewerNotes' => 'nullable|string|max:1000',
+        ]);
+
+        $requester = $this->accessRequest->requester;
+        $targets = $this->accessRequest->requested_targets;
+
+        if ($this->accessRequest->request_type === 'permission' && $requester) {
+            foreach ($targets as $permName) {
+                $permission = Permission::where('name', $permName)->first();
+                if ($permission) {
+                    IamUserOverride::updateOrCreate(
+                        [
+                            'user_id' => $requester->id,
+                            'permission_id' => $permission->id,
+                        ],
+                        [
+                            'effect' => 'allow',
+                            'reason' => "Approval Request #{$this->accessRequest->id}: ".($this->accessRequest->business_justification ?? $this->accessRequest->reason),
+                            'granted_by' => auth()->id(),
+                            'approved_by' => auth()->id(),
+                            'expires_at' => $this->accessRequest->requested_expires_at,
+                            'is_active' => true,
+                        ]
+                    );
+                }
+            }
+            app(UnifiedAuthorizationService::class)->invalidateCache($requester);
+        } elseif ($this->accessRequest->request_type === 'role' && $requester) {
+            foreach ($targets as $roleName) {
+                if (strtoupper($roleName) === 'SUPER-ADMIN') {
+                    app(SudoModeService::class)->ensureActive('Sudo Mode diperlukan untuk menyetujui pengajuan peran SUPER-ADMIN.');
+                }
+                $requester->syncRoles([$roleName]);
+            }
+            app(UnifiedAuthorizationService::class)->invalidateCache($requester);
+        }
+
+        $this->accessRequest->status = 'approved';
+        $this->accessRequest->reviewer_id = auth()->id();
+        $this->accessRequest->reviewer_notes = $this->reviewerNotes;
+        $this->accessRequest->reviewed_at = now();
+        $this->accessRequest->applied_at = now();
+        $this->accessRequest->applied_by = auth()->id();
+        $this->accessRequest->save();
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'access_request.approved',
+            subject: $requester,
+            metadata: ['description' => "Menyetujui pengajuan hak akses #{$this->accessRequest->id}"],
+            module: 'iam',
+        );
+
+        $this->loadRequest();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Disetujui', text: 'Pengajuan berhasil disetujui dan hak akses telah diberikan.');
+        $this->dispatch('close-modal', modal: '#modalReview');
+    }
+
+    public function reject(): void
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        if (! in_array($this->accessRequest->status, ['submitted', 'under_review', 'pending'], true)) {
+            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Pengajuan ini tidak lagi berstatus menunggu tinjauan.');
+
+            return;
+        }
+
+        $this->validate([
+            'reviewerNotes' => 'required|string|max:1000',
+        ], [
+            'reviewerNotes.required' => 'Catatan penolakan wajib diisi.',
+        ]);
+
+        $this->accessRequest->status = 'rejected';
+        $this->accessRequest->reviewer_id = auth()->id();
+        $this->accessRequest->reviewer_notes = $this->reviewerNotes;
+        $this->accessRequest->reviewed_at = now();
+        $this->accessRequest->save();
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'access_request.rejected',
+            subject: $this->accessRequest->requester,
+            metadata: ['description' => "Menolak pengajuan hak akses #{$this->accessRequest->id}"],
+            module: 'iam',
+            severity: 'warning',
+        );
+
+        $this->loadRequest();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Ditolak', text: 'Pengajuan telah ditolak.');
+        $this->dispatch('close-modal', modal: '#modalReview');
+    }
+
+    public function render()
+    {
+        return view('livewire.system.iam.iam-access-request-detail')
+            ->layout('layouts.base')
+            ->layoutData(['title' => 'IAM Center — Review Access Request']);
+    }
+}

@@ -1,0 +1,135 @@
+/* Premium Dashboard Cards */
+.card-hover-modern {
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    background: #ffffff;
+    overflow: hidden;
+    position: relative;
+    border-radius: 16px !important;
+    z-index: 1;
+}
+
+.card-hover-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 100%);
+    transform: skewX(-25deg);
+    transition: all 0.7s ease;
+    z-index: -1;
+}
+
+.card-hover-modern:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 5px 15px rgba(0, 0, 0, 0.04) !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+.card-hover-modern:hover::before {
+    left: 200%;
+}
+
+.icon-circle-modern {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    margin-right: 18px;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03) inset;
+}
+
+.card-hover-modern:hover .icon-circle-modern {
+    transform: scale(1.15) rotate(8deg);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.icon-circle-modern em,
+.icon-circle-modern i {
+    font-size: 32px;
+    transition: all 0.3s ease;
+}
+
+.card-hover-modern:hover .icon-circle-modern em {
+    transform: scale(1.05);
+}
+
+.welcome-box-modern {
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.welcome-box-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.2) 100%);
+    border-radius: inherit;
+    z-index: 1;
+}
+
+.welcome-box-modern .card-body {
+    z-index: 2;
+}
+
+.skeleton-box {
+    display: inline-block;
+    height: 1em;
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+    width: 100%;
+}
+
+.skeleton-box::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg,
+            rgba(255, 255, 255, 0) 0,
+            rgba(255, 255, 255, 0.2) 20%,
+            rgba(255, 255, 255, 0.5) 60%,
+            rgba(255, 255, 255, 0));
+    animation: shimmer 2s infinite;
+    content: '';
+}
+
+@keyframes shimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+/* Banner Role Styles */
+.banner-user {
+    background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+}
+
+.banner-admin {
+    background: linear-gradient(135deg, #d63031 0%, #ff7675 100%);
+}
+
+.banner-camat {
+    background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+}
+
+.banner-lurah {
+    background: linear-gradient(135deg, #00b894 0%, #55efc4 100%);
+}
+
+.banner-default {
+    background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+}

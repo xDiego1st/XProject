@@ -1,0 +1,23 @@
+/* Vendor CSS diurutkan sama seperti di HTML */
+@import url('./libs/fontawesome-icons.css');
+@import url('./libs/themify-icons.css');
+@import url('./libs/bootstrap-icons.css');
+@import url('./libs/animate.min.css');
+
+@import url('./sidebar-menu.css');
+@import url('./apexcharts.css');
+@import url('./prism.css');
+@import url('./rangeslider.css');
+@import url('./google-icon.css');
+@import url('./remixicon.css');
+@import url('./swiper-bundle.min.css');
+@import url('./fullcalendar.main.css');
+@import url('./jsvectormap.min.css');
+@import url('./lightpick.css');
+@import url('./style.css');
+@import url('./dashlite.css');
+@import url('./theme.css');
+@import url('./editors/summernote.css');
+@import url('./editors/tinymce.css');
+@import url('./editors/quill.css');
+@import url('./custom.css');

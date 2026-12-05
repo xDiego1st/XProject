@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" fill="none">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#7c3aed" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#4f46e5" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Icon: Modern Geometric Shield + Rocket/Spark -->
+  <g transform="translate(20, 15)" filter="url(#shadow)">
+    <rect width="90" height="90" rx="24" fill="url(#grad1)" />
+    <!-- Inner Geometric Cube / Shield -->
+    <path d="M45 22L70 35V60L45 73L20 60V35L45 22Z" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" />
+    <path d="M45 22V48M45 48L70 60M45 48L20 60" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" opacity="0.8" />
+    <circle cx="45" cy="48" r="6" fill="url(#accent)" />
+    <!-- Dynamic Accent Ring -->
+    <path d="M68 28C74 34 78 42 78 52" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+  </g>
+
+  <!-- Typography -->
+  <text x="135" y="65" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="#0f172a" letter-spacing="-0.03em">
+    Project<tspan fill="url(#grad1)">Starter</tspan>
+  </text>
+  <text x="136" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#64748b" letter-spacing="0.12em">
+    ENTERPRISE LARAVEL &amp; LIVEWIRE BOILERPLATE
+  </text>
+</svg>
+

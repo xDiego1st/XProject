@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Livewire\System\Iam;
+
+use App\Models\Iam\IamFeatureFlag;
+use App\Models\Iam\IamFeatureFlagTarget;
+use App\Models\Role;
+use App\Models\User;
+use App\Platform\Audit\SystemAuditLog;
+use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Iam\UnifiedAuthorizationService;
+use Livewire\Component;
+
+class IamFeatureFlagDetail extends Component
+{
+    public int $flagId;
+
+    public $flag;
+
+    public $activeTab = 'targets';
+
+    // Target Assignment Form
+    public $targetType = 'role';
+
+    public $targetId;
+
+    public $targetIsEnabled = false; // By default flags are ON globally, targets usually used to OFF it for specific roles
+
+    public $targetReason = '';
+
+    // Data for select
+    public $roles = [];
+
+    public $users = [];
+
+    public function mount(int $id)
+    {
+        $this->flagId = $id;
+        $this->loadFlag();
+        $this->roles = Role::orderBy('name')->get()->toArray();
+        $this->users = User::orderBy('name')->limit(100)->get(['id', 'name', 'email'])->toArray();
+    }
+
+    public function loadFlag()
+    {
+        $this->flag = IamFeatureFlag::with(['targets'])->findOrFail($this->flagId);
+    }
+
+    public function switchTab($tab)
+    {
+        $this->activeTab = $tab;
+    }
+
+    public function toggleGlobal()
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $this->flag->is_enabled = ! $this->flag->is_enabled;
+        $this->flag->updated_by = auth()->id();
+        $this->flag->save();
+
+        app(UnifiedAuthorizationService::class)->invalidateAllCache();
+
+        $status = $this->flag->is_enabled ? 'ON' : 'OFF';
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'feature_flag.toggled',
+            subject: $this->flag,
+            metadata: ['description' => "Mengubah feature flag menjadi {$status} secara global"],
+            module: 'iam',
+        );
+
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: "Status global diubah menjadi {$status}.");
+    }
+
+    public function addTarget()
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $this->validate([
+            'targetType' => 'required|in:role,user',
+            'targetId' => 'required|integer',
+            'targetIsEnabled' => 'boolean',
+            'targetReason' => 'nullable|string|max:255',
+        ]);
+
+        if ($this->targetType === 'role') {
+            Role::findOrFail($this->targetId); // Validate existence
+        } else {
+            User::findOrFail($this->targetId); // Validate existence
+        }
+
+        // Check exists
+        $exists = IamFeatureFlagTarget::where('feature_flag_id', $this->flagId)
+            ->where('target_type', $this->targetType)
+            ->where('target_id', $this->targetId)
+            ->exists();
+
+        if ($exists) {
+            $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'Target tersebut sudah memiliki aturan (override) pada feature flag ini.');
+
+            return;
+        }
+
+        IamFeatureFlagTarget::create([
+            'feature_flag_id' => $this->flagId,
+            'target_type' => $this->targetType,
+            'target_id' => $this->targetId,
+            'is_enabled' => $this->targetIsEnabled,
+            'reason' => $this->targetReason,
+            'created_by' => auth()->id(),
+        ]);
+
+        // Invalidate cache
+        if ($this->targetType === 'user') {
+            $user = User::find($this->targetId);
+            if ($user) {
+                app(UnifiedAuthorizationService::class)->invalidateCache($user);
+            }
+        } else {
+            // For role, we must invalidate all cache or specific users with that role
+            app(UnifiedAuthorizationService::class)->invalidateAllCache();
+        }
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'feature_flag.target_added',
+            subject: $this->flag,
+            metadata: ['description' => "Menambahkan target override ({$this->targetType}) = ".($this->targetIsEnabled ? 'ON' : 'OFF')],
+            module: 'iam',
+        );
+
+        $this->reset(['targetId', 'targetReason', 'targetIsEnabled']);
+        $this->loadFlag();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Target override berhasil ditambahkan.');
+        $this->dispatch('close-modal', modal: '#modalAddTarget');
+    }
+
+    public function removeTarget($id)
+    {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $target = IamFeatureFlagTarget::findOrFail($id);
+        $target->delete();
+
+        app(UnifiedAuthorizationService::class)->invalidateAllCache();
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'feature_flag.target_removed',
+            subject: $this->flag,
+            metadata: ['description' => 'Menghapus target override'],
+            module: 'iam',
+        );
+
+        $this->loadFlag();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Berhasil', text: 'Target override berhasil dihapus.');
+    }
+
+    public function render()
+    {
+        return view('livewire.system.iam.iam-feature-flag-detail')
+            ->layout('layouts.base')
+            ->layoutData(['title' => 'IAM Center — Feature Flag Detail']);
+    }
+}

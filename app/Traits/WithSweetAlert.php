@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Traits;
+
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
+
+trait WithSweetAlert
+{
+    public function alertMessage($icon, $title, $text, $timer = 0)
+    {
+        $status = match (strtolower((string) $icon)) {
+            'success' => 'success',
+            'warning' => 'warning',
+            'info' => 'info',
+            default => 'error',
+        };
+
+        $this->dispatch(
+            'toastMagic',
+            status: $status,
+            title: $title,
+            message: $text,
+        );
+    }
+
+    public function alertEvent($icon, $title, $text, $emitEvent, $data = [])
+    {
+        $this->dispatch(
+            'swal:alert',
+            title: $title,
+            text: $text,
+            icon: $icon,
+            showConfirmButton: true,
+            showCancelButton: true,
+            cancelButtonText: 'Tidak',
+            confirmButtonText: 'Ya',
+            emitEvent: $emitEvent,  // Nama event yang akan diemit oleh Livewire
+            data: $data,  // data yang dikirimkan
+        );
+    }
+
+    public function alertEventTo($icon, $title, $text, $emitEvent, $data, $id)
+    {
+        $this->dispatch(
+            'swal:alertto',
+            title: $title,
+            text: $text,
+            icon: $icon,
+            showConfirmButton: true,
+            showCancelButton: true,
+            cancelButtonText: 'Tidak',
+            confirmButtonText: 'Ya',
+            emitEvent: $emitEvent,
+            data: $data,
+            componentId: $id,  // <<— penting: id instance komponen ini
+        );
+    }
+
+    public function alertMessageSuccess($textSuccess)
+    {
+        $this->alertMessage('success', 'Berhasil', $textSuccess, 4000);
+    }
+
+    public function alertMessageError($textError)
+    {
+        $this->alertMessage('error', 'Gagal :(', $textError, 6000);
+    }
+
+    public function confirmDialog($do, $id)
+    {
+        $data['id'] = $id;
+        $data['do'] = $do;
+        $this->alertEvent('warning', 'Are You Sure?', 'Kamu Akan Melakukan '.$do.' Terhadap Data #'.$id, 'confirmAction', $data);
+    }
+
+    #[On('showAlert')]
+    public function handleAlert($msg)
+    {
+        $this->alertMessage('success', 'Success', $msg, 5000);
+    }
+
+    public function validateWithAlert(): void
+    {
+        try {
+            // validasi pakai $this->rules
+            $this->validate();
+        } catch (ValidationException $e) {
+            $messages = $e->validator->errors()->all();
+            $bullet = Str::title('❌ '.implode("\n❌ ", $messages));
+
+            // Dispatch ke Livewire event showAlertError
+            $this->dispatch('showAlertError', [
+                'type' => 'error',
+                'title' => 'Validasi Gagal',  // nanti di JS diformat Title Case
+                'msg' => $bullet,
+                'timeout' => 15000,
+            ]);
+
+            throw $e;  // opsional biar error field tetap muncul
+        }
+    }
+
+    #[On('showAlertError')]
+    public function handleAlertError(array $data): void
+    {
+        // Ambil payload dengan default aman
+        $type = $data['type'] ?? 'success';
+        $title = $data['title'] ?? '';
+        $message = $data['msg'] ?? '';
+        $timeout = $data['timeout'] ?? 5000;
+
+        // Panggil util/kustom alert kamu
+        // Misal: alertMessage($type, $title, $message, $timeout)
+        $this->alertMessage($type, $title, $message, (int) $timeout);
+    }
+
+    public function confirm(string $method, array $params = [], array $swal = []): void
+    {
+        // default config swal
+        $config = array_merge([
+            'title' => 'Apakah kamu yakin?',
+            'text' => '',
+            'icon' => 'warning',
+            'showCancelButton' => true,
+            'confirmButtonText' => 'Ya',
+            'cancelButtonText' => 'Tidak',
+            'timer' => null,
+            'timerProgressBar' => true,
+        ], $swal);
+
+        $this->dispatch(
+            'swal:confirm',
+            config: $config,
+            method: $method,
+            params: array_values($params),
+            componentId: method_exists($this, 'getId') ? $this->getId() : null,
+        );
+    }
+
+    public function confirmWithPassword(string $method, array $params = [], array $swal = []): void
+    {
+        $config = array_merge([
+            'title' => 'Konfirmasi Keamanan',
+            'text' => 'Silakan masukkan kata sandi Anda untuk melanjutkan aksi ini:',
+            'icon' => 'warning',
+            'input' => 'password',
+            'inputPlaceholder' => 'Kata sandi Anda...',
+            'inputAttributes' => [
+                'autocapitalize' => 'off',
+                'autocorrect' => 'off',
+            ],
+            'showCancelButton' => true,
+            'confirmButtonText' => 'Verifikasi & Lanjutkan',
+            'cancelButtonText' => 'Batal',
+        ], $swal);
+
+        $this->dispatch(
+            'swal:confirmWithPassword',
+            config: $config,
+            method: $method,
+            params: array_values($params),
+            componentId: method_exists($this, 'getId') ? $this->getId() : null,
+        );
+    }
+
+    public function verifyPasswordAndCall(string $password, string $method, array $params = [])
+    {
+        if (! Hash::check($password, auth()->user()->password)) {
+            $this->alertMessageError('Autentikasi gagal! Kata sandi yang Anda masukkan salah.');
+
+            return;
+        }
+
+        // Jika benar, jalankan method yang dituju
+        $this->{$method}(...$params);
+    }
+}

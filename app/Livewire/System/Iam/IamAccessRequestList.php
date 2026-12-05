@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Livewire\System\Iam;
+
+use App\Models\Iam\IamAccessRequest;
+use App\Traits\WithCustomPagination;
+use App\Traits\WithTableFilter;
+use Livewire\Component;
+
+class IamAccessRequestList extends Component
+{
+    use WithCustomPagination, WithTableFilter;
+
+    public string $search = '';
+
+    public string $filter_status = '';
+
+    public string $filter_priority = '';
+
+    public function mount()
+    {
+        $this->bulkModel = IamAccessRequest::class;
+    }
+
+    protected function filterDefinitions(): array
+    {
+        return [
+            'filter_status' => [
+                'type' => 'column',
+                'column' => 'status',
+            ],
+            'filter_priority' => [
+                'type' => 'column',
+                'column' => 'priority',
+            ],
+        ];
+    }
+
+    public function filterFields(): array
+    {
+        return [
+            [
+                'key' => 'filter_status',
+                'label' => 'Status Pengajuan',
+                'type' => 'select',
+                'options' => 'statusOptions',
+                'placeholder' => 'Semua Status',
+                'col' => 'col-md-6',
+            ],
+            [
+                'key' => 'filter_priority',
+                'label' => 'Prioritas',
+                'type' => 'select',
+                'options' => 'priorityOptions',
+                'placeholder' => 'Semua Prioritas',
+                'col' => 'col-md-6',
+            ],
+        ];
+    }
+
+    public function getStatusOptionsProperty(): array
+    {
+        return [
+            'submitted' => 'Submitted (Menunggu)',
+            'under_review' => 'Under Review (Ditinjau)',
+            'approved' => 'Approved (Disetujui)',
+            'rejected' => 'Rejected (Ditolak)',
+            'revoked' => 'Revoked (Dicabut)',
+        ];
+    }
+
+    public function getPriorityOptionsProperty(): array
+    {
+        return [
+            'low' => 'Rendah',
+            'medium' => 'Sedang',
+            'high' => 'Tinggi',
+            'urgent' => 'Mendesak',
+        ];
+    }
+
+    public function search()
+    {
+        $query = IamAccessRequest::with(['requester', 'reviewer']);
+
+        if ($this->search) {
+            $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($outer) use ($likeOp): void {
+                $outer->whereHas('requester', function ($q) use ($likeOp) {
+                    $q->where('name', $likeOp, "%{$this->search}%")
+                        ->orWhere('email', $likeOp, "%{$this->search}%");
+                })
+                    ->orWhere('request_type', $likeOp, "%{$this->search}%")
+                    ->orWhere('target_name', $likeOp, "%{$this->search}%")
+                    ->orWhere('business_justification', $likeOp, "%{$this->search}%");
+            });
+        }
+
+        $query = $this->applyFilters($query);
+
+        if ($this->sortColumn) {
+            $query->orderBy($this->sortColumn, $this->sortDirection);
+        } else {
+            $query->orderByRaw("CASE WHEN status IN ('submitted', 'under_review', 'pending') THEN 0 ELSE 1 END")
+                ->orderBy('created_at', 'desc');
+        }
+
+        return $query;
+    }
+
+    public function render()
+    {
+        return view('livewire.system.iam.iam-access-request-list', [
+            'data' => $this->search()->paginate($this->perPage),
+        ])->layout('layouts.base')->layoutData(['title' => 'IAM Center — Access Requests']);
+    }
+}

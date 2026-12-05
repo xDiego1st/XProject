@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <linearGradient id="leafGradBack" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="45%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#15803d"/>
+        </linearGradient>
+
+        <linearGradient id="leafGradMid" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#86efac"/>
+            <stop offset="40%" stop-color="#34d399"/>
+            <stop offset="100%" stop-color="#059669"/>
+        </linearGradient>
+
+        <linearGradient id="leafGradFront" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#a7f3d0"/>
+            <stop offset="50%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#047857"/>
+        </linearGradient>
+
+        <radialGradient id="leafSunHighlight" cx="30%" cy="25%" r="60%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.45)"/>
+            <stop offset="50%" stop-color="rgba(255,255,255,0)"/>
+        </radialGradient>
+    </defs>
+
+    <g id="svg-environment">
+        <!-- Distant Tree Canopy (Behind Facility & Pipe) -->
+        <g id="distant-trees" transform="translate(480, 260)">
+            <circle cx="80" cy="80" r="50" fill="url(#leafGradBack)"/>
+            <circle cx="80" cy="80" r="50" fill="url(#leafSunHighlight)"/>
+            <circle cx="140" cy="65" r="58" fill="url(#leafGradBack)"/>
+            <circle cx="140" cy="65" r="58" fill="url(#leafSunHighlight)"/>
+            <circle cx="205" cy="85" r="45" fill="url(#leafGradBack)"/>
+            <circle cx="205" cy="85" r="45" fill="url(#leafSunHighlight)"/>
+            <circle cx="40" cy="110" r="40" fill="url(#leafGradMid)"/>
+            <circle cx="110" cy="100" r="45" fill="url(#leafGradMid)"/>
+            <circle cx="170" cy="115" r="48" fill="url(#leafGradMid)"/>
+        </g>
+
+        <!-- Lush Bushes Around Concrete Foundation & Pipeline -->
+        <g id="foreground-bushes">
+            <!-- Left Pedestal Bush -->
+            <path d="M 330 670 C 330 620, 380 590, 420 610 C 450 580, 500 590, 510 630 C 540 620, 560 660, 550 690 C 540 720, 370 730, 330 670 Z" fill="url(#leafGradFront)"/>
+            <circle cx="400" cy="625" r="26" fill="url(#leafSunHighlight)"/>
+            <circle cx="460" cy="615" r="30" fill="url(#leafSunHighlight)"/>
+
+            <!-- Right Pipe Base Foliage -->
+            <path d="M 640 680 C 650 640, 700 620, 740 645 C 770 625, 805 650, 800 690 C 795 730, 650 740, 640 680 Z" fill="url(#leafGradFront)"/>
+            <circle cx="700" cy="655" r="28" fill="url(#leafSunHighlight)"/>
+            <circle cx="760" cy="655" r="26" fill="url(#leafSunHighlight)"/>
+        </g>
+    </g>
+</svg>

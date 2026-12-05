@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <radialGradient id="bubbleBodyGrad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.75)"/>
+            <stop offset="40%" stop-color="rgba(224,242,254,0.45)"/>
+            <stop offset="80%" stop-color="rgba(56,189,248,0.28)"/>
+            <stop offset="100%" stop-color="rgba(14,165,233,0.55)"/>
+        </radialGradient>
+    </defs>
+
+    <g id="svg-water-bubbles">
+        <!-- Floating Bubble 1 (Upper Right) -->
+        <g id="bubble-1" transform="translate(680, 220)" class="svg-bubble-1">
+            <circle cx="0" cy="0" r="22" fill="url(#bubbleBodyGrad)" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/>
+            <ellipse cx="-7" cy="-8" rx="6" ry="4" fill="#ffffff" opacity="0.85" transform="rotate(-30 -7 -8)"/>
+            <circle cx="7" cy="8" r="2.5" fill="#ffffff" opacity="0.5"/>
+        </g>
+
+        <!-- Floating Bubble 2 (Top Far Right) -->
+        <g id="bubble-2" transform="translate(710, 130)" class="svg-bubble-2">
+            <circle cx="0" cy="0" r="14" fill="url(#bubbleBodyGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+            <ellipse cx="-4" cy="-5" rx="4" ry="2.5" fill="#ffffff" opacity="0.85" transform="rotate(-30 -4 -5)"/>
+        </g>
+
+        <!-- Floating Bubble 3 (Mid Left) -->
+        <g id="bubble-3" transform="translate(420, 580)" class="svg-bubble-3">
+            <circle cx="0" cy="0" r="16" fill="url(#bubbleBodyGrad)" stroke="rgba(255,255,255,0.6)" stroke-width="1"/>
+            <ellipse cx="-5" cy="-5" rx="4" ry="2.5" fill="#ffffff" opacity="0.8" transform="rotate(-30 -5 -5)"/>
+        </g>
+    </g>
+</svg>

@@ -1,0 +1,741 @@
+/* ==========================================================================
+   ProjectStarter Queue Monitor — Enterprise Dual-Theme Stylesheet
+   Strict 5 Quad-Ancestor Dark Mode Selectors & Anti-Invisible Badge Rules
+   ========================================================================== */
+
+/* 1. Live Control Bar */
+.qm-control-bar {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 10px 16px;
+    box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+}
+
+/* 2. High Backlog Alert Banner */
+.qm-backlog-banner {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border: 1px solid #fecdd3;
+    border-left: 4px solid #e11d48;
+    border-radius: 14px;
+    padding: 14px 18px;
+    color: #9f1239;
+}
+
+/* 3. Scrollable Queue Channel Tabs Card & Buttons */
+.qm-tabs-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.1);
+}
+
+.qm-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    text-decoration: none !important;
+}
+
+.qm-tab-btn:hover:not(.active):not(:disabled) {
+    background: #eef2ff;
+    color: #4338ca;
+    border-color: #c7d2fe;
+    transform: translateY(-1px);
+}
+
+.qm-tab-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.qm-tab-btn.active {
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28) !important;
+}
+
+.qm-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 19px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.qm-tab-count.is-danger {
+    background: #ffe4e6;
+    color: #be123c;
+}
+
+.qm-tab-count.is-neutral {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.qm-tab-count.is-pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.qm-tab-btn.active .qm-tab-count {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+.qm-tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.qm-tab-dot.is-idle {
+    background-color: #10b981;
+}
+
+.qm-tab-dot.is-busy {
+    background-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+
+.qm-tab-dot.is-failed {
+    background-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+
+/* 4. Tab-Switch Loading Overlay (Anti-Premature Safe: inner div handles display:flex) */
+.qm-tab-loading-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 25;
+    background: rgba(248, 250, 252, 0.72);
+    backdrop-filter: blur(2px);
+    border-radius: 16px;
+}
+
+.qm-tab-loading-inner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: min(100%, calc(100vh - 240px));
+    min-height: 220px;
+    margin: 0 auto;
+    padding: 24px;
+    text-align: center;
+}
+
+.qm-tab-loading-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.22);
+}
+
+.qm-tab-content-dimmed {
+    opacity: 0.45;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+/* 5. Table Row & Identity Elements */
+.qm-job-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+    flex-shrink: 0;
+    font-size: 16px;
+}
+
+.qm-uuid-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    max-width: 100%;
+}
+
+.qm-copy-btn {
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    padding: 0 2px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+}
+
+.qm-copy-btn:hover {
+    color: #4f46e5;
+}
+
+.qm-exception-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #ef4444;
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+.qm-action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    transition: all 0.15s ease;
+}
+
+.qm-action-btn.is-inspect {
+    color: #4f46e5;
+}
+
+.qm-action-btn.is-inspect:hover:not(:disabled) {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+.qm-action-btn.is-retry {
+    color: #d97706;
+}
+
+.qm-action-btn.is-retry:hover:not(:disabled) {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.qm-action-btn.is-delete {
+    color: #e11d48;
+}
+
+.qm-action-btn.is-delete:hover:not(:disabled) {
+    background: #fff1f2;
+    border-color: #fecdd3;
+}
+
+/* 6. Anti-Invisible Contrast-Safe Badges (Compound selector + --bs-badge-color + !important) */
+.qm-badge-soft,
+.badge.qm-badge-soft,
+.qm-scope .badge.qm-badge-soft {
+    --bs-badge-color: #334155;
+    background-color: #e2e8f0 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+    font-weight: 600;
+}
+
+.qm-badge-queue,
+.badge.qm-badge-queue,
+.qm-scope .badge.qm-badge-queue {
+    --bs-badge-color: #0369a1;
+    background-color: #e0f2fe !important;
+    color: #0369a1 !important;
+    border: 1px solid #bae6fd !important;
+    font-weight: 700;
+}
+
+.qm-badge-conn,
+.badge.qm-badge-conn,
+.qm-scope .badge.qm-badge-conn {
+    --bs-badge-color: #4338ca;
+    background-color: #eef2ff !important;
+    color: #4338ca !important;
+    border: 1px solid #c7d2fe !important;
+    font-weight: 600;
+}
+
+.qm-badge-exc,
+.badge.qm-badge-exc,
+.qm-scope .badge.qm-badge-exc {
+    --bs-badge-color: #be123c;
+    background-color: #ffe4e6 !important;
+    color: #be123c !important;
+    border: 1px solid #fecdd3 !important;
+    font-weight: 700;
+}
+
+.qm-badge-selected,
+.badge.qm-badge-selected,
+.qm-scope .badge.qm-badge-selected {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+    font-weight: 700;
+}
+
+/* 7. Exception & Payload Inspector Modal */
+.qm-modal-meta-strip {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 20px;
+}
+
+.qm-modal-tab-bar {
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 20px;
+}
+
+.qm-modal-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.qm-modal-tab-btn.active {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+}
+
+.qm-modal-code {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px 20px;
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 460px;
+    overflow-y: auto;
+}
+
+.qm-modal-footer {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* ==========================================================================
+   QUAD-ANCESTOR DARK MODE OVERRIDES (MANDATORY 5 SELECTORS)
+   ========================================================================== */
+
+.dark-mode .qm-control-bar,
+[data-theme="dark"] .qm-control-bar,
+[data-bs-theme="dark"] .qm-control-bar,
+html.dark-mode .qm-control-bar,
+body.dark-mode .qm-control-bar,
+.dark-mode .qm-tabs-card,
+[data-theme="dark"] .qm-tabs-card,
+[data-bs-theme="dark"] .qm-tabs-card,
+html.dark-mode .qm-tabs-card,
+body.dark-mode .qm-tabs-card,
+.dark-mode .qm-scope .user-mgmt-card,
+[data-theme="dark"] .qm-scope .user-mgmt-card,
+[data-bs-theme="dark"] .qm-scope .user-mgmt-card,
+html.dark-mode .qm-scope .user-mgmt-card,
+body.dark-mode .qm-scope .user-mgmt-card {
+    background: #141c26 !important;
+    border-color: #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-backlog-banner,
+[data-theme="dark"] .qm-backlog-banner,
+[data-bs-theme="dark"] .qm-backlog-banner,
+html.dark-mode .qm-backlog-banner,
+body.dark-mode .qm-backlog-banner {
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.16) 0%, #141c26 100%) !important;
+    border-color: rgba(244, 63, 94, 0.35) !important;
+    border-left-color: #f43f5e !important;
+    color: #fda4af !important;
+}
+
+.dark-mode .qm-tab-btn,
+[data-theme="dark"] .qm-tab-btn,
+[data-bs-theme="dark"] .qm-tab-btn,
+html.dark-mode .qm-tab-btn,
+body.dark-mode .qm-tab-btn {
+    background: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-tab-btn:hover:not(.active):not(:disabled),
+[data-theme="dark"] .qm-tab-btn:hover:not(.active):not(:disabled),
+[data-bs-theme="dark"] .qm-tab-btn:hover:not(.active):not(:disabled),
+html.dark-mode .qm-tab-btn:hover:not(.active):not(:disabled),
+body.dark-mode .qm-tab-btn:hover:not(.active):not(:disabled) {
+    background: #1e2d40 !important;
+    border-color: #6366f1 !important;
+    color: #f8fafc !important;
+}
+
+.dark-mode .qm-tab-count.is-danger,
+[data-theme="dark"] .qm-tab-count.is-danger,
+[data-bs-theme="dark"] .qm-tab-count.is-danger,
+html.dark-mode .qm-tab-count.is-danger,
+body.dark-mode .qm-tab-count.is-danger {
+    background: rgba(244, 63, 94, 0.22) !important;
+    color: #fda4af !important;
+}
+
+.dark-mode .qm-tab-count.is-neutral,
+[data-theme="dark"] .qm-tab-count.is-neutral,
+[data-bs-theme="dark"] .qm-tab-count.is-neutral,
+html.dark-mode .qm-tab-count.is-neutral,
+body.dark-mode .qm-tab-count.is-neutral {
+    background: #243548 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-tab-count.is-pending,
+[data-theme="dark"] .qm-tab-count.is-pending,
+[data-bs-theme="dark"] .qm-tab-count.is-pending,
+html.dark-mode .qm-tab-count.is-pending,
+body.dark-mode .qm-tab-count.is-pending {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fcd34d !important;
+}
+
+.dark-mode .qm-tab-loading-overlay,
+[data-theme="dark"] .qm-tab-loading-overlay,
+[data-bs-theme="dark"] .qm-tab-loading-overlay,
+html.dark-mode .qm-tab-loading-overlay,
+body.dark-mode .qm-tab-loading-overlay {
+    background: rgba(15, 23, 42, 0.68) !important;
+}
+
+.dark-mode .qm-tab-loading-card,
+[data-theme="dark"] .qm-tab-loading-card,
+[data-bs-theme="dark"] .qm-tab-loading-card,
+html.dark-mode .qm-tab-loading-card,
+body.dark-mode .qm-tab-loading-card {
+    background: #182230 !important;
+    border-color: #2b3d52 !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55) !important;
+}
+
+.dark-mode .qm-job-avatar,
+[data-theme="dark"] .qm-job-avatar,
+[data-bs-theme="dark"] .qm-job-avatar,
+html.dark-mode .qm-job-avatar,
+body.dark-mode .qm-job-avatar {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #f87171 !important;
+}
+
+.dark-mode .qm-uuid-chip,
+[data-theme="dark"] .qm-uuid-chip,
+[data-bs-theme="dark"] .qm-uuid-chip,
+html.dark-mode .qm-uuid-chip,
+body.dark-mode .qm-uuid-chip {
+    background: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-copy-btn,
+[data-theme="dark"] .qm-copy-btn,
+[data-bs-theme="dark"] .qm-copy-btn,
+html.dark-mode .qm-copy-btn,
+body.dark-mode .qm-copy-btn {
+    color: #94a3b8 !important;
+}
+
+.dark-mode .qm-copy-btn:hover,
+[data-theme="dark"] .qm-copy-btn:hover,
+[data-bs-theme="dark"] .qm-copy-btn:hover,
+html.dark-mode .qm-copy-btn:hover,
+body.dark-mode .qm-copy-btn:hover {
+    color: #818cf8 !important;
+}
+
+.dark-mode .qm-exception-box,
+[data-theme="dark"] .qm-exception-box,
+[data-bs-theme="dark"] .qm-exception-box,
+html.dark-mode .qm-exception-box,
+body.dark-mode .qm-exception-box {
+    background: #192534 !important;
+    border-color: #2b3d52 !important;
+    border-left-color: #f43f5e !important;
+}
+
+.dark-mode .qm-action-btn,
+[data-theme="dark"] .qm-action-btn,
+[data-bs-theme="dark"] .qm-action-btn,
+html.dark-mode .qm-action-btn,
+body.dark-mode .qm-action-btn {
+    background: #192534 !important;
+    border-color: #2b3d52 !important;
+}
+
+.dark-mode .qm-action-btn.is-retry,
+[data-theme="dark"] .qm-action-btn.is-retry,
+[data-bs-theme="dark"] .qm-action-btn.is-retry,
+html.dark-mode .qm-action-btn.is-retry,
+body.dark-mode .qm-action-btn.is-retry {
+    color: #fbbf24 !important;
+}
+
+.dark-mode .qm-action-btn.is-retry:hover:not(:disabled),
+[data-theme="dark"] .qm-action-btn.is-retry:hover:not(:disabled),
+[data-bs-theme="dark"] .qm-action-btn.is-retry:hover:not(:disabled),
+html.dark-mode .qm-action-btn.is-retry:hover:not(:disabled),
+body.dark-mode .qm-action-btn.is-retry:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.2) !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+.dark-mode .qm-action-btn.is-delete,
+[data-theme="dark"] .qm-action-btn.is-delete,
+[data-bs-theme="dark"] .qm-action-btn.is-delete,
+html.dark-mode .qm-action-btn.is-delete,
+body.dark-mode .qm-action-btn.is-delete {
+    color: #fb7185 !important;
+}
+
+.dark-mode .qm-action-btn.is-delete:hover:not(:disabled),
+[data-theme="dark"] .qm-action-btn.is-delete:hover:not(:disabled),
+[data-bs-theme="dark"] .qm-action-btn.is-delete:hover:not(:disabled),
+html.dark-mode .qm-action-btn.is-delete:hover:not(:disabled),
+body.dark-mode .qm-action-btn.is-delete:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.2) !important;
+    border-color: rgba(244, 63, 94, 0.45) !important;
+}
+
+.dark-mode .qm-badge-soft,
+[data-theme="dark"] .qm-badge-soft,
+[data-bs-theme="dark"] .qm-badge-soft,
+html.dark-mode .qm-badge-soft,
+body.dark-mode .qm-badge-soft,
+.dark-mode .badge.qm-badge-soft,
+[data-theme="dark"] .badge.qm-badge-soft,
+[data-bs-theme="dark"] .badge.qm-badge-soft,
+html.dark-mode .badge.qm-badge-soft,
+body.dark-mode .badge.qm-badge-soft,
+.dark-mode .qm-scope .badge.qm-badge-soft,
+[data-theme="dark"] .qm-scope .badge.qm-badge-soft,
+[data-bs-theme="dark"] .qm-scope .badge.qm-badge-soft,
+html.dark-mode .qm-scope .badge.qm-badge-soft,
+body.dark-mode .qm-scope .badge.qm-badge-soft {
+    --bs-badge-color: #e2e8f0;
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+.dark-mode .qm-badge-queue,
+[data-theme="dark"] .qm-badge-queue,
+[data-bs-theme="dark"] .qm-badge-queue,
+html.dark-mode .qm-badge-queue,
+body.dark-mode .qm-badge-queue,
+.dark-mode .badge.qm-badge-queue,
+[data-theme="dark"] .badge.qm-badge-queue,
+[data-bs-theme="dark"] .badge.qm-badge-queue,
+html.dark-mode .badge.qm-badge-queue,
+body.dark-mode .badge.qm-badge-queue,
+.dark-mode .qm-scope .badge.qm-badge-queue,
+[data-theme="dark"] .qm-scope .badge.qm-badge-queue,
+[data-bs-theme="dark"] .qm-scope .badge.qm-badge-queue,
+html.dark-mode .qm-scope .badge.qm-badge-queue,
+body.dark-mode .qm-scope .badge.qm-badge-queue {
+    --bs-badge-color: #38bdf8;
+    background-color: rgba(14, 165, 233, 0.18) !important;
+    color: #38bdf8 !important;
+    border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+.dark-mode .qm-badge-conn,
+[data-theme="dark"] .qm-badge-conn,
+[data-bs-theme="dark"] .qm-badge-conn,
+html.dark-mode .qm-badge-conn,
+body.dark-mode .qm-badge-conn,
+.dark-mode .badge.qm-badge-conn,
+[data-theme="dark"] .badge.qm-badge-conn,
+[data-bs-theme="dark"] .badge.qm-badge-conn,
+html.dark-mode .badge.qm-badge-conn,
+body.dark-mode .badge.qm-badge-conn,
+.dark-mode .qm-scope .badge.qm-badge-conn,
+[data-theme="dark"] .qm-scope .badge.qm-badge-conn,
+[data-bs-theme="dark"] .qm-scope .badge.qm-badge-conn,
+html.dark-mode .qm-scope .badge.qm-badge-conn,
+body.dark-mode .qm-scope .badge.qm-badge-conn {
+    --bs-badge-color: #a5b4fc;
+    background-color: rgba(99, 102, 241, 0.18) !important;
+    color: #a5b4fc !important;
+    border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+.dark-mode .qm-badge-exc,
+[data-theme="dark"] .qm-badge-exc,
+[data-bs-theme="dark"] .qm-badge-exc,
+html.dark-mode .qm-badge-exc,
+body.dark-mode .qm-badge-exc,
+.dark-mode .badge.qm-badge-exc,
+[data-theme="dark"] .badge.qm-badge-exc,
+[data-bs-theme="dark"] .badge.qm-badge-exc,
+html.dark-mode .badge.qm-badge-exc,
+body.dark-mode .badge.qm-badge-exc,
+.dark-mode .qm-scope .badge.qm-badge-exc,
+[data-theme="dark"] .qm-scope .badge.qm-badge-exc,
+[data-bs-theme="dark"] .qm-scope .badge.qm-badge-exc,
+html.dark-mode .qm-scope .badge.qm-badge-exc,
+body.dark-mode .qm-scope .badge.qm-badge-exc {
+    --bs-badge-color: #fda4af;
+    background-color: rgba(244, 63, 94, 0.18) !important;
+    color: #fda4af !important;
+    border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+.dark-mode .qm-scope .text-dark,
+[data-theme="dark"] .qm-scope .text-dark,
+[data-bs-theme="dark"] .qm-scope .text-dark,
+html.dark-mode .qm-scope .text-dark,
+body.dark-mode .qm-scope .text-dark {
+    color: #f1f5f9 !important;
+}
+
+.dark-mode .qm-scope .modal-content,
+[data-theme="dark"] .qm-scope .modal-content,
+[data-bs-theme="dark"] .qm-scope .modal-content,
+html.dark-mode .qm-scope .modal-content,
+body.dark-mode .qm-scope .modal-content {
+    background: #141c26 !important;
+    border-color: #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-modal-meta-strip,
+[data-theme="dark"] .qm-modal-meta-strip,
+[data-bs-theme="dark"] .qm-modal-meta-strip,
+html.dark-mode .qm-modal-meta-strip,
+body.dark-mode .qm-modal-meta-strip,
+.dark-mode .qm-modal-footer,
+[data-theme="dark"] .qm-modal-footer,
+[data-bs-theme="dark"] .qm-modal-footer,
+html.dark-mode .qm-modal-footer,
+body.dark-mode .qm-modal-footer {
+    background: #182230 !important;
+    border-color: #203247 !important;
+}
+
+.dark-mode .qm-modal-tab-bar,
+[data-theme="dark"] .qm-modal-tab-bar,
+[data-bs-theme="dark"] .qm-modal-tab-bar,
+html.dark-mode .qm-modal-tab-bar,
+body.dark-mode .qm-modal-tab-bar {
+    background: #141c26 !important;
+    border-color: #203247 !important;
+}
+
+.dark-mode .qm-modal-tab-btn,
+[data-theme="dark"] .qm-modal-tab-btn,
+[data-bs-theme="dark"] .qm-modal-tab-btn,
+html.dark-mode .qm-modal-tab-btn,
+body.dark-mode .qm-modal-tab-btn {
+    background: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-modal-tab-btn.active,
+[data-theme="dark"] .qm-modal-tab-btn.active,
+[data-bs-theme="dark"] .qm-modal-tab-btn.active,
+html.dark-mode .qm-modal-tab-btn.active,
+body.dark-mode .qm-modal-tab-btn.active {
+    background: #4f46e5 !important;
+    border-color: #6366f1 !important;
+    color: #ffffff !important;
+}
+
+.dark-mode .qm-scope .dropdown-menu,
+[data-theme="dark"] .qm-scope .dropdown-menu,
+[data-bs-theme="dark"] .qm-scope .dropdown-menu,
+html.dark-mode .qm-scope .dropdown-menu,
+body.dark-mode .qm-scope .dropdown-menu {
+    background: #182230 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-scope .dropdown-item,
+[data-theme="dark"] .qm-scope .dropdown-item,
+[data-bs-theme="dark"] .qm-scope .dropdown-item,
+html.dark-mode .qm-scope .dropdown-item,
+body.dark-mode .qm-scope .dropdown-item {
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .qm-scope .dropdown-item:hover,
+[data-theme="dark"] .qm-scope .dropdown-item:hover,
+[data-bs-theme="dark"] .qm-scope .dropdown-item:hover,
+html.dark-mode .qm-scope .dropdown-item:hover,
+body.dark-mode .qm-scope .dropdown-item:hover {
+    background: #1f2d3f !important;
+    color: #f8fafc !important;
+}
+
+@media (max-width: 767.98px) {
+    .qm-action-btn {
+        min-width: 38px;
+        min-height: 38px;
+    }
+
+    .qm-control-bar {
+        padding: 10px 12px;
+    }
+}

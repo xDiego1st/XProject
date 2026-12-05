@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <linearGradient id="waveDeepGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="40%" stop-color="#0369a1"/>
+            <stop offset="100%" stop-color="#0c4a6e"/>
+        </linearGradient>
+
+        <linearGradient id="waveMidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="60%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#075985"/>
+        </linearGradient>
+
+        <linearGradient id="waveFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#7dd3fc"/>
+            <stop offset="40%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+    </defs>
+
+    <g id="svg-water-wave" transform="translate(0, 680)">
+        <!-- Deep Wave Layer (Back) -->
+        <path d="M 0 40 Q 180 15 360 48 T 770 32 L 770 178 L 0 178 Z" fill="url(#waveDeepGrad)"/>
+        <path d="M 0 40 Q 180 15 360 48 T 770 32" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+
+        <!-- Middle Wave Layer -->
+        <path d="M 0 65 Q 200 95 420 55 T 770 68 L 770 178 L 0 178 Z" fill="url(#waveMidGrad)"/>
+        <path d="M 0 65 Q 200 95 420 55 T 770 68" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5"/>
+
+        <!-- Forefront Wave Layer (Smooth Swell with Highlights) -->
+        <path d="M 0 90 Q 160 65 340 100 T 770 85 L 770 178 L 0 178 Z" fill="url(#waveFrontGrad)"/>
+        <path d="M 0 90 Q 160 65 340 100 T 770 85" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3"/>
+
+        <!-- Crest Foam Streaks -->
+        <ellipse cx="260" cy="95" rx="80" ry="6" fill="rgba(255,255,255,0.35)"/>
+        <ellipse cx="580" cy="90" rx="95" ry="7" fill="rgba(255,255,255,0.3)"/>
+        <ellipse cx="140" cy="115" rx="60" ry="4" fill="rgba(255,255,255,0.25)"/>
+    </g>
+</svg>

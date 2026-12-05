@@ -1,0 +1,33 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "php",
+            "args": [
+                "artisan",
+                "boost:mcp",
+                "--env=local"
+            ],
+            "env": {
+                "APP_ENV": "local"
+            }
+        },
+        "postgres-local": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "mcp-postgres-server"
+            ],
+            "env": {
+                "DATABASE_URL": "postgresql://rasyidabdulhalim:root@127.0.0.1:5432/db_sidak",
+                "PG_ALLOW_WRITE": "false",
+                "PG_ENABLE_RUNTIME_CONNECT": "true",
+                "PG_STATEMENT_TIMEOUT": "10000",
+                "PG_MAX_RESULT_BYTES": "32768"
+            },
+            "disabledTools": [
+                "execute",
+                "connect_db"
+            ]
+        }
+    }
+}

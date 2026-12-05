@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <!-- Outer Cylindrical Shading for Industrial Pipe -->
+        <linearGradient id="pipeCylinderGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#476982"/>
+            <stop offset="18%" stop-color="#769fb8"/>
+            <stop offset="35%" stop-color="#a8cfdf"/>
+            <stop offset="50%" stop-color="#567e99"/>
+            <stop offset="78%" stop-color="#2c4c62"/>
+            <stop offset="100%" stop-color="#182e3d"/>
+        </linearGradient>
+
+        <!-- Pipe Rim Flange Metallic Gradient -->
+        <linearGradient id="flangeRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8bb2c9"/>
+            <stop offset="35%" stop-color="#cbe6f2"/>
+            <stop offset="70%" stop-color="#446a82"/>
+            <stop offset="100%" stop-color="#1f3747"/>
+        </linearGradient>
+
+        <!-- Interior Dark Pipe Cavity -->
+        <radialGradient id="pipeInnerCavity" cx="45%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#0a1824"/>
+            <stop offset="60%" stop-color="#08141f"/>
+            <stop offset="100%" stop-color="#040b12"/>
+        </radialGradient>
+
+        <!-- Concrete Pedestal Foundation Support -->
+        <linearGradient id="concretePedestalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#cfdbe2"/>
+            <stop offset="45%" stop-color="#edf4f8"/>
+            <stop offset="85%" stop-color="#b6c8d2"/>
+            <stop offset="100%" stop-color="#8e9fa8"/>
+        </linearGradient>
+    </defs>
+
+    <g id="svg-pipeline-main">
+        <!-- Concrete Foundation Support Steps under Character's Feet -->
+        <g id="concrete-pedestal">
+            <!-- Upper Pedestal Step Block -->
+            <polygon points="410 650, 480 635, 525 650, 455 665" fill="#f1f7fa"/>
+            <polygon points="410 650, 455 665, 455 725, 410 710" fill="#b9c9d1"/>
+            <polygon points="455 665, 525 650, 525 710, 455 725" fill="url(#concretePedestalGrad)"/>
+
+            <!-- Lower Stepping Block -->
+            <polygon points="380 685, 435 675, 470 685, 415 695" fill="#f5fafd"/>
+            <polygon points="380 685, 415 695, 415 750, 380 740" fill="#a4b6bf"/>
+            <polygon points="415 695, 470 685, 470 740, 415 750" fill="#cbd7de"/>
+        </g>
+
+        <!-- Main Horizontal Industrial Pipe Barrel (Sitting Under Character) -->
+        <path d="M 420 510 L 630 510 C 645 510, 655 525, 655 570 L 655 660 C 655 705, 645 720, 630 720 L 420 720 Z" fill="url(#pipeCylinderGrad)"/>
+
+        <!-- Pipe Joint Flange Collar Rings (Ribs) -->
+        <g id="pipe-collars">
+            <path d="M 440 505 L 460 505 L 460 725 L 440 725 Z" fill="url(#flangeRimGrad)"/>
+            <path d="M 540 505 L 560 505 L 560 725 L 540 725 Z" fill="url(#flangeRimGrad)"/>
+        </g>
+
+        <!-- Specular Highlight Strip along top of pipe -->
+        <path d="M 420 530 L 620 530" stroke="rgba(255,255,255,0.4)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M 420 542 L 620 542" stroke="rgba(255,255,255,0.2)" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- Main Pipe Mouth Opening (Large Right Flange & Interior Void) -->
+        <g id="pipe-mouth">
+            <!-- Outermost Flange Ring -->
+            <ellipse cx="660" cy="615" rx="72" ry="115" fill="url(#flangeRimGrad)"/>
+            <!-- Flange Bolting Ring -->
+            <ellipse cx="660" cy="615" rx="60" ry="102" fill="#243f52"/>
+
+            <!-- Flange Bolts Array -->
+            <g fill="#9dc1d4">
+                <circle cx="660" cy="518" r="4"/>
+                <circle cx="695" cy="532" r="4"/>
+                <circle cx="714" cy="572" r="4"/>
+                <circle cx="718" cy="615" r="4"/>
+                <circle cx="714" cy="658" r="4"/>
+                <circle cx="695" cy="698" r="4"/>
+                <circle cx="660" cy="712" r="4"/>
+                <circle cx="625" cy="698" r="4"/>
+                <circle cx="606" cy="658" r="4"/>
+                <circle cx="602" cy="615" r="4"/>
+                <circle cx="606" cy="572" r="4"/>
+                <circle cx="625" cy="532" r="4"/>
+            </g>
+
+            <!-- Inner Flange Lip -->
+            <ellipse cx="658" cy="615" rx="52" ry="90" fill="#152b38"/>
+            <!-- Interior Dark Pipe Void -->
+            <ellipse cx="655" cy="615" rx="46" ry="82" fill="url(#pipeInnerCavity)"/>
+        </g>
+    </g>
+</svg>

@@ -1,0 +1,355 @@
+/* ==========================================================================
+   Web Settings, Brand Preview & System Setting Modal (Dual-Theme)
+   Supports Light Mode & all 5 Quad-Ancestor Dark Mode Selectors
+   ========================================================================== */
+
+.web-settings-wrapper .brand-preview-box {
+    width: 84px;
+    height: 64px;
+    border-radius: 10px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.web-settings-wrapper .brand-preview-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.web-settings-wrapper .brand-preview-box-dark {
+    background-color: #0f172a;
+    border-color: #203247;
+}
+
+.web-settings-wrapper .preview-overlay-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.42);
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.web-settings-wrapper .brand-preview-wrap:hover .preview-overlay-icon {
+    opacity: 1;
+}
+
+.web-settings-checkerboard {
+    max-height: 380px;
+    min-height: 200px;
+    background-color: #f8fafc;
+    background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.web-settings-map-preview {
+    height: 220px;
+    background: #f8fafc;
+}
+
+.web-settings-soft-panel {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+.web-settings-dropzone {
+    background-color: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.web-settings-dropzone:hover {
+    border-color: var(--app-primary, #0971fe);
+    background-color: #eff6ff;
+}
+
+.web-settings-quill-surface {
+    background-color: #ffffff;
+    height: 280px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.web-settings-thead {
+    background-color: #f8fafc;
+}
+
+.badge.web-settings-soft-chip {
+    --bs-badge-color: #475569;
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: #cbd5e1 !important;
+}
+
+.web-settings-strong {
+    color: #0f172a;
+}
+
+.system-setting-modal-backdrop {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+}
+
+.web-settings-modal-content {
+    background-color: #ffffff;
+}
+
+.web-settings-modal-header {
+    background-color: #f8fafc;
+}
+
+/* 5 Quad-Ancestor Dark Mode Selectors */
+.dark-mode .web-settings-wrapper .brand-preview-box:not(.brand-preview-box-dark),
+[data-theme="dark"] .web-settings-wrapper .brand-preview-box:not(.brand-preview-box-dark),
+[data-bs-theme="dark"] .web-settings-wrapper .brand-preview-box:not(.brand-preview-box-dark),
+html.dark-mode .web-settings-wrapper .brand-preview-box:not(.brand-preview-box-dark),
+body.dark-mode .web-settings-wrapper .brand-preview-box:not(.brand-preview-box-dark),
+.dark-mode .web-settings-map-preview,
+[data-theme="dark"] .web-settings-map-preview,
+[data-bs-theme="dark"] .web-settings-map-preview,
+html.dark-mode .web-settings-map-preview,
+body.dark-mode .web-settings-map-preview,
+.dark-mode .web-settings-soft-panel,
+[data-theme="dark"] .web-settings-soft-panel,
+[data-bs-theme="dark"] .web-settings-soft-panel,
+html.dark-mode .web-settings-soft-panel,
+body.dark-mode .web-settings-soft-panel,
+.dark-mode .web-settings-dropzone,
+[data-theme="dark"] .web-settings-dropzone,
+[data-bs-theme="dark"] .web-settings-dropzone,
+html.dark-mode .web-settings-dropzone,
+body.dark-mode .web-settings-dropzone {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .web-settings-dropzone:hover,
+[data-theme="dark"] .web-settings-dropzone:hover,
+[data-bs-theme="dark"] .web-settings-dropzone:hover,
+html.dark-mode .web-settings-dropzone:hover,
+body.dark-mode .web-settings-dropzone:hover {
+    border-color: var(--app-primary, #3b82f6) !important;
+    background-color: #1e293b !important;
+}
+
+.dark-mode .web-settings-checkerboard,
+[data-theme="dark"] .web-settings-checkerboard,
+[data-bs-theme="dark"] .web-settings-checkerboard,
+html.dark-mode .web-settings-checkerboard,
+body.dark-mode .web-settings-checkerboard {
+    background-color: #0f172a !important;
+    border-color: #203247 !important;
+    background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%) !important;
+}
+
+.dark-mode .web-settings-quill-surface,
+[data-theme="dark"] .web-settings-quill-surface,
+[data-bs-theme="dark"] .web-settings-quill-surface,
+html.dark-mode .web-settings-quill-surface,
+body.dark-mode .web-settings-quill-surface {
+    background-color: #192534 !important;
+    color: #f1f5f9 !important;
+    border-color: #2b3d52 !important;
+}
+
+.dark-mode .web-settings-thead,
+[data-theme="dark"] .web-settings-thead,
+[data-bs-theme="dark"] .web-settings-thead,
+html.dark-mode .web-settings-thead,
+body.dark-mode .web-settings-thead {
+    background-color: #0e1726 !important;
+    color: #94a3b8 !important;
+}
+
+.dark-mode .badge.web-settings-soft-chip,
+[data-theme="dark"] .badge.web-settings-soft-chip,
+[data-bs-theme="dark"] .badge.web-settings-soft-chip,
+html.dark-mode .badge.web-settings-soft-chip,
+body.dark-mode .badge.web-settings-soft-chip {
+    --bs-badge-color: #cbd5e1;
+    background-color: #1e293b !important;
+    color: #cbd5e1 !important;
+    border-color: #334155 !important;
+}
+
+.dark-mode .web-settings-strong,
+[data-theme="dark"] .web-settings-strong,
+[data-bs-theme="dark"] .web-settings-strong,
+html.dark-mode .web-settings-strong,
+body.dark-mode .web-settings-strong {
+    color: #f1f5f9 !important;
+}
+
+.dark-mode .web-settings-modal-content,
+[data-theme="dark"] .web-settings-modal-content,
+[data-bs-theme="dark"] .web-settings-modal-content,
+html.dark-mode .web-settings-modal-content,
+body.dark-mode .web-settings-modal-content {
+    background-color: #141c26 !important;
+    border: 1px solid #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .web-settings-modal-header,
+[data-theme="dark"] .web-settings-modal-header,
+[data-bs-theme="dark"] .web-settings-modal-header,
+html.dark-mode .web-settings-modal-header,
+body.dark-mode .web-settings-modal-header {
+    background-color: #192534 !important;
+    border-color: #203247 !important;
+    color: #f1f5f9 !important;
+}
+
+/* Compact Settings UI & Tooltip Info Triggers */
+.ws-section-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ws-section-card:hover {
+    border-color: #cbd5e1;
+}
+
+.ws-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.ws-section-body {
+    padding: 14px 16px;
+}
+
+.ws-help-tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    color: #64748b;
+    background-color: #f1f5f9;
+    font-size: 11px;
+    cursor: help;
+    transition: all 0.16s ease;
+    flex-shrink: 0;
+}
+
+.ws-help-tip:hover {
+    color: #ffffff;
+    background-color: var(--app-primary, #4f46e5);
+}
+
+.ws-contact-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+    padding: 12px 14px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ws-contact-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.ws-contact-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.ws-tiktok-icon {
+    color: #0f172a;
+}
+
+@media (max-width: 575.98px) {
+    .web-settings-wrapper .card-inner {
+        padding: 14px 12px !important;
+    }
+
+    .ws-section-head,
+    .ws-section-body {
+        padding: 12px !important;
+    }
+
+    .web-settings-wrapper .brand-preview-box {
+        width: 68px;
+        height: 52px;
+    }
+}
+
+.dark-mode .ws-section-card,
+[data-theme="dark"] .ws-section-card,
+[data-bs-theme="dark"] .ws-section-card,
+html.dark-mode .ws-section-card,
+body.dark-mode .ws-section-card,
+.dark-mode .ws-contact-card,
+[data-theme="dark"] .ws-contact-card,
+[data-bs-theme="dark"] .ws-contact-card,
+html.dark-mode .ws-contact-card,
+body.dark-mode .ws-contact-card {
+    background-color: #141c26 !important;
+    border-color: #203247 !important;
+}
+
+.dark-mode .ws-section-head,
+[data-theme="dark"] .ws-section-head,
+[data-bs-theme="dark"] .ws-section-head,
+html.dark-mode .ws-section-head,
+body.dark-mode .ws-section-head {
+    border-bottom-color: #203247 !important;
+}
+
+.dark-mode .ws-help-tip,
+[data-theme="dark"] .ws-help-tip,
+[data-bs-theme="dark"] .ws-help-tip,
+html.dark-mode .ws-help-tip,
+body.dark-mode .ws-help-tip {
+    background-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+.dark-mode .ws-help-tip:hover,
+[data-theme="dark"] .ws-help-tip:hover,
+[data-bs-theme="dark"] .ws-help-tip:hover,
+html.dark-mode .ws-help-tip:hover,
+body.dark-mode .ws-help-tip:hover {
+    background-color: var(--app-primary, #3b82f6) !important;
+    color: #ffffff !important;
+}
+
+.dark-mode .ws-tiktok-icon,
+[data-theme="dark"] .ws-tiktok-icon,
+[data-bs-theme="dark"] .ws-tiktok-icon,
+html.dark-mode .ws-tiktok-icon,
+body.dark-mode .ws-tiktok-icon {
+    color: #f8fafc !important;
+}

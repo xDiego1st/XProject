@@ -1,0 +1,448 @@
+/* ==========================================================================
+   System Management Center — Modern Bento Command Cockpit (Dual-Theme)
+   Supports Light Mode + 5 Quad-Ancestor Dark Mode Selectors
+   ========================================================================== */
+
+.smc-shell {
+    --smc-surface: #ffffff;
+    --smc-surface-subtle: #f8fafc;
+    --smc-border: #e2e8f0;
+    --smc-border-hover: #cbd5e1;
+    --smc-text: #0f172a;
+    --smc-text-muted: #64748b;
+    --smc-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    --smc-shadow-hover: 0 10px 28px rgba(15, 23, 42, 0.08);
+    --smc-track: #e2e8f0;
+    --smc-chip-bg: #f1f5f9;
+    --smc-chip-text: #334155;
+}
+
+.dark-mode .smc-shell,
+[data-theme="dark"] .smc-shell,
+[data-bs-theme="dark"] .smc-shell,
+html.dark-mode .smc-shell,
+body.dark-mode .smc-shell {
+    --smc-surface: #141c26;
+    --smc-surface-subtle: #192534;
+    --smc-border: #203247;
+    --smc-border-hover: #2d445f;
+    --smc-text: #f1f5f9;
+    --smc-text-muted: #94a3b8;
+    --smc-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+    --smc-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.4);
+    --smc-track: #1f2e40;
+    --smc-chip-bg: #1e2d3f;
+    --smc-chip-text: #cbd5e1;
+}
+
+/* Section Headers */
+.smc-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.smc-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--smc-text);
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.smc-section-title .smc-section-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(9, 113, 254, 0.1);
+    color: var(--app-primary, #0971fe);
+    font-size: 0.95rem;
+}
+
+.smc-uptime-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    background-color: var(--smc-surface);
+    border: 1px solid var(--smc-border);
+    color: var(--smc-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: var(--smc-shadow);
+}
+
+.smc-uptime-pill strong {
+    color: var(--smc-text);
+}
+
+/* Base Bento Card */
+.smc-card {
+    background-color: var(--smc-surface);
+    border: 1px solid var(--smc-border);
+    border-radius: 16px;
+    box-shadow: var(--smc-shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
+}
+
+.smc-card--interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--smc-shadow-hover);
+    border-color: var(--smc-border-hover);
+}
+
+/* Hero Status & Maintenance Control Panel */
+.smc-hero-card {
+    position: relative;
+    background-color: var(--smc-surface);
+    border: 1px solid var(--smc-border);
+    border-radius: 18px;
+    box-shadow: var(--smc-shadow);
+    overflow: hidden;
+}
+
+.smc-hero-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, #10b981, #06b6d4, #6366f1);
+}
+
+.smc-hero-card--maintenance {
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 55%, #b91c1c 100%) !important;
+    border-color: rgba(254, 202, 202, 0.25) !important;
+    color: #ffffff;
+}
+
+.smc-hero-card--maintenance::before {
+    background: linear-gradient(90deg, #fbbf24, #fde047, #f97316);
+}
+
+.smc-hero-emblem {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    flex-shrink: 0;
+}
+
+.smc-hero-emblem--live {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 182, 212, 0.16));
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.dark-mode .smc-hero-emblem--live,
+[data-theme="dark"] .smc-hero-emblem--live,
+[data-bs-theme="dark"] .smc-hero-emblem--live,
+html.dark-mode .smc-hero-emblem--live,
+body.dark-mode .smc-hero-emblem--live {
+    color: #34d399;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.18));
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+.smc-hero-emblem--down {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.smc-hero-divider {
+    border-color: var(--smc-border) !important;
+}
+
+.smc-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    background-color: var(--smc-chip-bg);
+    color: var(--smc-chip-text);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.smc-maintenance-panel {
+    background-color: var(--smc-surface-subtle);
+    border: 1px solid var(--smc-border);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+}
+
+.smc-input {
+    background-color: var(--smc-surface) !important;
+    border: 1px solid var(--smc-border) !important;
+    color: var(--smc-text) !important;
+    border-radius: 10px !important;
+    font-size: 0.85rem !important;
+}
+
+.smc-input:focus {
+    border-color: var(--app-primary, #0971fe) !important;
+    box-shadow: 0 0 0 3px rgba(9, 113, 254, 0.12) !important;
+}
+
+/* Telemetry Cards (CPU, RAM, Disk) */
+.smc-telemetry-card {
+    background-color: var(--smc-surface);
+    border: 1px solid var(--smc-border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    box-shadow: var(--smc-shadow);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.smc-telemetry-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--smc-shadow-hover);
+    border-color: var(--smc-border-hover);
+}
+
+.smc-telemetry-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.smc-telemetry-icon--success { background: rgba(16, 185, 129, 0.14); color: #059669; }
+.smc-telemetry-icon--info    { background: rgba(6, 182, 212, 0.14); color: #0284c7; }
+.smc-telemetry-icon--primary { background: rgba(79, 70, 229, 0.14); color: #4f46e5; }
+.smc-telemetry-icon--warning { background: rgba(245, 158, 11, 0.14); color: #d97706; }
+.smc-telemetry-icon--danger  { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+
+.dark-mode .smc-telemetry-icon--success,
+[data-theme="dark"] .smc-telemetry-icon--success,
+[data-bs-theme="dark"] .smc-telemetry-icon--success,
+html.dark-mode .smc-telemetry-icon--success,
+body.dark-mode .smc-telemetry-icon--success { color: #34d399; background: rgba(16, 185, 129, 0.2); }
+
+.dark-mode .smc-telemetry-icon--info,
+[data-theme="dark"] .smc-telemetry-icon--info,
+[data-bs-theme="dark"] .smc-telemetry-icon--info,
+html.dark-mode .smc-telemetry-icon--info,
+body.dark-mode .smc-telemetry-icon--info { color: #38bdf8; background: rgba(6, 182, 212, 0.2); }
+
+.dark-mode .smc-telemetry-icon--primary,
+[data-theme="dark"] .smc-telemetry-icon--primary,
+[data-bs-theme="dark"] .smc-telemetry-icon--primary,
+html.dark-mode .smc-telemetry-icon--primary,
+body.dark-mode .smc-telemetry-icon--primary { color: #818cf8; background: rgba(99, 102, 241, 0.2); }
+
+.dark-mode .smc-telemetry-icon--warning,
+[data-theme="dark"] .smc-telemetry-icon--warning,
+[data-bs-theme="dark"] .smc-telemetry-icon--warning,
+html.dark-mode .smc-telemetry-icon--warning,
+body.dark-mode .smc-telemetry-icon--warning { color: #fbbf24; background: rgba(245, 158, 11, 0.2); }
+
+.dark-mode .smc-telemetry-icon--danger,
+[data-theme="dark"] .smc-telemetry-icon--danger,
+[data-bs-theme="dark"] .smc-telemetry-icon--danger,
+html.dark-mode .smc-telemetry-icon--danger,
+body.dark-mode .smc-telemetry-icon--danger { color: #f87171; background: rgba(239, 68, 68, 0.2); }
+
+.smc-telemetry-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--smc-text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+.smc-meter-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: var(--smc-track);
+    overflow: hidden;
+    margin: 0.85rem 0 0.65rem;
+}
+
+.smc-meter-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.smc-meter-fill--success { background: linear-gradient(90deg, #10b981, #34d399); }
+.smc-meter-fill--info    { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.smc-meter-fill--primary { background: linear-gradient(90deg, #4f46e5, #818cf8); }
+.smc-meter-fill--warning { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.smc-meter-fill--danger  { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+/* Infrastructure Service Tiles */
+.smc-service-card {
+    position: relative;
+    background-color: var(--smc-surface);
+    border: 1px solid var(--smc-border);
+    border-radius: 16px;
+    padding: 1.15rem 1rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: var(--smc-shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
+}
+
+.smc-service-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: #94a3b8;
+    opacity: 0.75;
+}
+
+.smc-service-card--success::before { background: #10b981; }
+.smc-service-card--warning::before { background: #f59e0b; }
+.smc-service-card--danger::before  { background: #ef4444; }
+.smc-service-card--info::before    { background: #06b6d4; }
+.smc-service-card--primary::before { background: #6366f1; }
+
+.smc-service-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--smc-shadow-hover);
+    border-color: var(--smc-border-hover);
+}
+
+.smc-service-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.smc-service-meta {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    font-size: 0.74rem;
+    color: var(--smc-text-muted);
+    width: 100%;
+    border-top: 1px dashed var(--smc-border);
+    margin-top: 0.75rem;
+}
+
+/* Optimization & Cache Action Tiles */
+.smc-cache-tile {
+    background-color: var(--smc-surface-subtle);
+    border: 1px solid var(--smc-border);
+    border-radius: 14px;
+    padding: 1rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.smc-cache-tile:hover {
+    border-color: var(--smc-border-hover);
+    transform: translateY(-1px);
+}
+
+.smc-cache-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+/* Environment Spec Grid */
+.smc-env-item {
+    background-color: var(--smc-surface-subtle);
+    border: 1px solid var(--smc-border);
+    border-radius: 12px;
+    padding: 0.7rem 0.85rem;
+    height: 100%;
+}
+
+.smc-env-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--smc-text-muted);
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+.smc-env-value {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--smc-text);
+    word-break: break-word;
+}
+
+/* Terminal Log Viewer Card */
+.smc-terminal-card {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.22);
+    background-color: #0b1120;
+}
+
+.smc-terminal-header {
+    background: linear-gradient(180deg, #162032 0%, #0f172a 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 0.85rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.smc-terminal-body {
+    background-color: #070b14;
+    padding: 1.15rem 1.25rem;
+    max-height: 440px;
+    overflow: auto;
+}
+
+.smc-terminal-pre {
+    color: #4ade80;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    margin: 0;
+}

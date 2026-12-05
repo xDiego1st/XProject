@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 858" width="100%" height="100%">
+    <defs>
+        <linearGradient id="laptopLidGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="45%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+
+        <linearGradient id="laptopScreenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+    </defs>
+
+    <g id="character-laptop" transform="translate(485, 450)">
+        <!-- Screen Glow on Face & Chest -->
+        <polygon points="30 25, 110 25, 125 -5, 15 -5" fill="rgba(56, 189, 248, 0.22)"/>
+
+        <!-- Laptop Screen & Lid Facing Character -->
+        <polygon points="25 25, 115 25, 110 85, 30 85" fill="url(#laptopLidGrad)" stroke="#64748b" stroke-width="1.2"/>
+        <polygon points="28 27, 112 27, 108 82, 32 82" fill="url(#laptopScreenGrad)"/>
+
+        <!-- Glowing Water-Drop Icon on Laptop Lid/Screen -->
+        <circle cx="70" cy="55" r="4" fill="#ffffff" opacity="0.9"/>
+        <path d="M 70 47 C 67 52, 65 55, 65 57 C 65 60, 67 62, 70 62 C 73 62, 75 60, 75 57 C 75 55, 73 52, 70 47 Z" fill="#38bdf8"/>
+
+        <!-- Keyboard Deck in Perspective -->
+        <polygon points="30 85, 110 85, 130 108, 10 108" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+        <polygon points="38 87, 102 87, 120 102, 20 102" fill="#1e293b"/>
+        <!-- Power Status LED -->
+        <circle cx="112" cy="92" r="1.6" fill="#22c55e"/>
+    </g>
+</svg>

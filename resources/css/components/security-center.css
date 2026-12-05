@@ -1,0 +1,138 @@
+/* ==========================================================================
+   Security Center & Threat Defense — Dual-Theme (Light + 5 Quad-Ancestor Dark)
+   ========================================================================== */
+
+.sec-center-surface-alt {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.sec-center-rule-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left-width: 4px !important;
+}
+
+.sec-center-rule-card.is-warning {
+    border-left-color: #f59e0b !important;
+}
+
+.sec-center-rule-card.is-danger {
+    border-left-color: #ef4444 !important;
+}
+
+.sec-center-rule-card.is-info {
+    border-left-color: #06b6d4 !important;
+}
+
+.sec-center-rule-card.is-primary {
+    border-left-color: #3b82f6 !important;
+}
+
+.sec-center-rule-card.is-purple {
+    border-left-color: #8b5cf6 !important;
+}
+
+.sec-center-rule-card.is-success {
+    border-left-color: #10b981 !important;
+}
+
+.sec-center-rule-card.is-teal {
+    border-left-color: #14b8a6 !important;
+}
+
+.sec-center-modal-footer {
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+.sec-center-chip {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+.sec-center-warning-box {
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+.sec-center-warning-box.is-critical {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+/* 5 Quad-Ancestor Dark Mode Selectors */
+.dark-mode .sec-center-surface-alt,
+[data-theme="dark"] .sec-center-surface-alt,
+[data-bs-theme="dark"] .sec-center-surface-alt,
+html.dark-mode .sec-center-surface-alt,
+body.dark-mode .sec-center-surface-alt {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sec-center-rule-card,
+[data-theme="dark"] .sec-center-rule-card,
+[data-bs-theme="dark"] .sec-center-rule-card,
+html.dark-mode .sec-center-rule-card,
+body.dark-mode .sec-center-rule-card {
+    background-color: #141c26 !important;
+    border-color: #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sec-center-rule-card .text-dark,
+[data-theme="dark"] .sec-center-rule-card .text-dark,
+[data-bs-theme="dark"] .sec-center-rule-card .text-dark,
+html.dark-mode .sec-center-rule-card .text-dark,
+body.dark-mode .sec-center-rule-card .text-dark,
+.dark-mode .sec-center-surface-alt .text-dark,
+[data-theme="dark"] .sec-center-surface-alt .text-dark,
+[data-bs-theme="dark"] .sec-center-surface-alt .text-dark,
+html.dark-mode .sec-center-surface-alt .text-dark,
+body.dark-mode .sec-center-surface-alt .text-dark {
+    color: #f1f5f9 !important;
+}
+
+.dark-mode .sec-center-modal-footer,
+[data-theme="dark"] .sec-center-modal-footer,
+[data-bs-theme="dark"] .sec-center-modal-footer,
+html.dark-mode .sec-center-modal-footer,
+body.dark-mode .sec-center-modal-footer {
+    background-color: #141c26 !important;
+    border-color: #203247 !important;
+}
+
+.dark-mode .sec-center-chip,
+[data-theme="dark"] .sec-center-chip,
+[data-bs-theme="dark"] .sec-center-chip,
+html.dark-mode .sec-center-chip,
+body.dark-mode .sec-center-chip {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #e2e8f0 !important;
+}
+
+.dark-mode .sec-center-warning-box,
+[data-theme="dark"] .sec-center-warning-box,
+[data-bs-theme="dark"] .sec-center-warning-box,
+html.dark-mode .sec-center-warning-box,
+body.dark-mode .sec-center-warning-box {
+    background-color: rgba(245, 158, 11, 0.12) !important;
+    border-color: rgba(245, 158, 11, 0.35) !important;
+    color: #fcd34d !important;
+}
+
+.dark-mode .sec-center-warning-box.is-critical,
+[data-theme="dark"] .sec-center-warning-box.is-critical,
+[data-bs-theme="dark"] .sec-center-warning-box.is-critical,
+html.dark-mode .sec-center-warning-box.is-critical,
+body.dark-mode .sec-center-warning-box.is-critical {
+    background-color: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.38) !important;
+    color: #fca5a5 !important;
+}
