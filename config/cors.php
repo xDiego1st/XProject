@@ -1,5 +1,18 @@
 <?php
 
+$parseCorsOrigins = static function (?string $raw): array {
+    if (is_string($raw) && trim($raw) !== '') {
+        $origins = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        if ($origins !== []) {
+            return $origins;
+        }
+    }
+
+    $appUrl = trim((string) env('APP_URL', 'http://localhost'));
+
+    return $appUrl !== '' ? [$appUrl] : ['http://localhost'];
+};
+
 return [
 
     /*
@@ -7,11 +20,8 @@ return [
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
     |
-    | Here you may configure your settings for cross-origin resource sharing
-    | or "CORS". This determines what cross-origin operations may execute
-    | in web browsers. You are free to adjust these settings as needed.
-    |
-    | To learn more: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
+    | Configure allowed origins via CORS_ALLOWED_ORIGINS (comma-separated).
+    | Defaults safely to APP_URL instead of a wildcard.
     |
     */
 
@@ -19,7 +29,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => $parseCorsOrigins(env('CORS_ALLOWED_ORIGINS')),
 
     'allowed_origins_patterns' => [],
 
@@ -29,6 +39,6 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => false,
+    'supports_credentials' => (bool) env('CORS_SUPPORTS_CREDENTIALS', false),
 
 ];

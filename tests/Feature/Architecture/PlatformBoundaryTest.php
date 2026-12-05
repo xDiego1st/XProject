@@ -103,4 +103,71 @@ class PlatformBoundaryTest extends TestCase
         $this->assertTrue($revoked);
         $this->assertSame(0, app(SessionInventoryService::class)->queryPersonalSessions($user)->count());
     }
+
+    public function test_zero_direct_env_calls_outside_config_and_clean_devops_defaults(): void
+    {
+        $violations = [];
+        foreach ([app_path(), base_path('bootstrap'), base_path('routes')] as $dir) {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    continue;
+                }
+                if (str_contains($file->getPathname(), DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR)) {
+                    continue;
+                }
+
+                $content = file_get_contents($file->getPathname()) ?: '';
+                $tokens = token_get_all($content);
+                $prevSignificant = null;
+                $foundEnvCall = false;
+
+                for ($i = 0, $count = count($tokens); $i < $count; $i++) {
+                    $token = $tokens[$i];
+                    if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                        continue;
+                    }
+
+                    if (is_array($token) && $token[0] === T_STRING && strtolower($token[1]) === 'env') {
+                        // Look ahead for '('
+                        $next = null;
+                        for ($j = $i + 1; $j < $count; $j++) {
+                            if (is_array($tokens[$j]) && in_array($tokens[$j][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                                continue;
+                            }
+                            $next = $tokens[$j];
+                            break;
+                        }
+
+                        $isMethodOrStatic = is_array($prevSignificant) && in_array($prevSignificant[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true);
+                        if ($next === '(' && ! $isMethodOrStatic) {
+                            $foundEnvCall = true;
+                            break;
+                        }
+                    }
+
+                    $prevSignificant = $token;
+                }
+
+                if ($foundEnvCall) {
+                    $violations[] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, 'Direct env() calls outside config/ break config:cache: '.implode(', ', $violations));
+        $this->assertNull(config('database.connections.mbtiles'));
+        $this->assertIsArray(config('cors.allowed_origins'));
+        $this->assertNotEmpty(config('cors.allowed_origins'));
+        $this->assertIsArray(config('reverb.apps.apps.0.allowed_origins'));
+        $this->assertNotEmpty(config('reverb.apps.apps.0.allowed_origins'));
+
+        $envExample = file_get_contents(base_path('.env.example')) ?: '';
+        $this->assertStringContainsString('DEBUGBAR_ENABLED=false', $envExample);
+        $this->assertStringContainsString('CORS_ALLOWED_ORIGINS=', $envExample);
+        $this->assertStringContainsString('REVERB_ALLOWED_ORIGINS=', $envExample);
+        $this->assertStringNotContainsString('EXT_WORKFLOW_ENABLED', $envExample);
+    }
 }

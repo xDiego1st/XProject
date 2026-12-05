@@ -21,6 +21,7 @@ use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobQueueing;
@@ -90,6 +91,17 @@ class AppServiceProvider extends ServiceProvider
                 };
             }
         });
+
+        // Configure Trusted Proxies from cached config (zero env() calls outside config/).
+        $rawProxies = config('security.trusted_proxies');
+        if (is_string($rawProxies) && trim($rawProxies) !== '') {
+            $trimmedProxies = trim($rawProxies);
+            TrustProxies::at(
+                $trimmedProxies === '*'
+                    ? '*'
+                    : array_values(array_filter(array_map('trim', explode(',', $trimmedProxies))))
+            );
+        }
 
         // Jangan pakai request() di sini. Cukup cek env/konfigurasi.
         if (config('app.env') === 'production' || str_starts_with((string) config('app.url'), 'https://')) {

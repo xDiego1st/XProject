@@ -1,5 +1,18 @@
 <?php
 
+$parseReverbOrigins = static function (?string $raw): array {
+    if (is_string($raw) && trim($raw) !== '') {
+        $origins = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        if ($origins !== []) {
+            return $origins;
+        }
+    }
+
+    $appHost = parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST);
+
+    return $appHost ? [$appHost] : ['localhost', '127.0.0.1'];
+};
+
 return [
 
     /*
@@ -82,7 +95,7 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => ['*'],
+                'allowed_origins' => $parseReverbOrigins(env('REVERB_ALLOWED_ORIGINS')),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),

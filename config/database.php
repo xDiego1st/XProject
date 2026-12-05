@@ -87,12 +87,6 @@ return [
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
-        'mbtiles' => [
-            'driver' => 'sqlite',
-            'database' => storage_path('app/tiles/blocks.mbtiles'),
-            'prefix' => '',
-            'foreign_key_constraints' => false,
-        ],
     ],
 
     /*

@@ -1,0 +1,83 @@
+name: CI — Quality, Security & Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: PHP 8.4 + Node 22 Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, pdo_pgsql, gd, intl, bcmath, exif
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Composer Security Audit
+        run: composer audit --locked
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: NPM Security Audit
+        run: npm audit --audit-level=moderate
+
+      - name: Build Frontend Assets (Vite)
+        run: npm run build
+
+      - name: Prepare Laravel testing environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          mkdir -p storage/framework/{sessions,views,cache} storage/logs bootstrap/cache
+
+      - name: Code Style Check (Laravel Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Validate Laravel Config Cache
+        run: |
+          php artisan config:cache
+          php artisan config:clear
+
+      - name: Run PHPUnit Feature & Unit Test Suite
+        run: php artisan test --do-not-record-test-run-history
+        env:
+          APP_ENV: testing
+          APP_DEBUG: false
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          BROADCAST_CONNECTION: 'null'
+          TELESCOPE_ENABLED: false
+          DEBUGBAR_ENABLED: false

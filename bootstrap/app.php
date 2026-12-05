@@ -43,17 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php')
     ->withMiddleware(function (Middleware $middleware): void {
-        $rawProxies = env('TRUSTED_PROXIES');
-        $trustedProxies = null;
-        if (is_string($rawProxies) && trim($rawProxies) !== '') {
-            $trimmedProxies = trim($rawProxies);
-            $trustedProxies = $trimmedProxies === '*'
-                ? '*'
-                : array_values(array_filter(array_map('trim', explode(',', $trimmedProxies))));
-        }
-
+        // Trusted proxy IPs are configured from cached config('security.trusted_proxies') in AppServiceProvider::boot().
         $middleware->trustProxies(
-            at: $trustedProxies,
+            at: null,
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
