@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Extensions\ImportExport\Export\FormulaInjectionSanitizer;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -104,14 +105,16 @@ class UserExport implements FromQuery, ShouldAutoSize, WithDrawings, WithEvents,
     public function map($user): array
     {
         $this->rowNumber++;
+        $sanitizer = new FormulaInjectionSanitizer;
+        $isActive = (int) ($user->status_account ?? 1) === 1;
 
         return [
             $this->rowNumber,
-            $user->name,
-            $user->username,
-            $user->email,
-            $user->role_name ?? '-',
-            $user->is_active ? 'Aktif' : 'Non-Aktif',
+            $sanitizer->escapeForSpreadsheetExport($user->name),
+            $sanitizer->escapeForSpreadsheetExport($user->username),
+            $sanitizer->escapeForSpreadsheetExport($user->email),
+            $sanitizer->escapeForSpreadsheetExport($user->role_name ?? '-'),
+            $isActive ? 'Aktif' : 'Non-Aktif',
             $user->created_at ? $user->created_at->format('Y-m-d H:i:s') : '',
         ];
     }

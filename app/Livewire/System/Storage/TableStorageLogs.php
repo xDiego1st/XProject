@@ -2,11 +2,13 @@
 
 namespace App\Livewire\System\Storage;
 
+use App\Policies\StoragePolicy;
 use App\Services\System\StorageService;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
@@ -29,7 +31,7 @@ class TableStorageLogs extends Component
 
     public function mount()
     {
-        //
+        Gate::authorize('viewAny', StoragePolicy::class);
     }
 
     protected function filterDefinitions(): array
@@ -205,6 +207,8 @@ class TableStorageLogs extends Component
 
     public function render()
     {
+        Gate::authorize('viewAny', StoragePolicy::class);
+
         $data = $this->search()->paginate($this->perPage, ['*'], 'logsPage', $this->getPage('logsPage'));
         $this->totalData = $data->total();
 

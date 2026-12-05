@@ -82,7 +82,14 @@ class AuditIntegrityVerifier
                 }
 
                 if ($isFirstInQuery) {
-                    if ($actualSeq === 1 && ! hash_equals(SystemAuditLog::genesisPrevHmac(), $actualPrevHmac)) {
+                    if ($actualSeq !== 1) {
+                        $brokenEntries[] = [
+                            'id' => (int) $log->id,
+                            'partition_key' => (string) $partitionKey,
+                            'chain_seq' => $actualSeq,
+                            'reason' => "Missing leading audit chain entries (expected chain_seq 1, got {$actualSeq})",
+                        ];
+                    } elseif (! hash_equals(SystemAuditLog::genesisPrevHmac(), $actualPrevHmac)) {
                         $brokenEntries[] = [
                             'id' => (int) $log->id,
                             'partition_key' => (string) $partitionKey,

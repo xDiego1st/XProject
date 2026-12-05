@@ -7,6 +7,7 @@ namespace App\Jobs\Tracked;
 use App\Models\ScheduledTaskLog;
 use App\Models\System\IpBlacklist;
 use App\Platform\Security\FirewallService;
+use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,13 +71,21 @@ class BulkFirewallActionJob extends TrackedJob implements ShouldQueue
             }
 
             if ($this->isAllMatching) {
+                $lastId = 0;
                 while (true) {
-                    $chunk = (clone $query)->orderBy('id')->limit($chunkSize)->get(['id', 'ip_address']);
+                    AbortIfTaskCancelled::check($this->token);
+
+                    $chunk = (clone $query)
+                        ->where('id', '>', $lastId)
+                        ->orderBy('id')
+                        ->limit($chunkSize)
+                        ->get(['id', 'ip_address']);
                     if ($chunk->isEmpty()) {
                         break;
                     }
 
                     foreach ($chunk as $record) {
+                        $lastId = max($lastId, (int) $record->id);
                         $firewall->unblock((string) $record->ip_address, 'Bulk Firewall Task');
                         $processed++;
                     }
@@ -86,6 +95,8 @@ class BulkFirewallActionJob extends TrackedJob implements ShouldQueue
             } else {
                 $targetIds = array_values(array_unique(array_map('intval', $this->ids)));
                 foreach (array_chunk($targetIds, $chunkSize) as $chunkIds) {
+                    AbortIfTaskCancelled::check($this->token);
+
                     $records = IpBlacklist::whereIn('id', $chunkIds)->get(['id', 'ip_address']);
                     foreach ($records as $record) {
                         $firewall->unblock((string) $record->ip_address, 'Bulk Firewall Task');

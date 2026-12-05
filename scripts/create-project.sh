@@ -78,7 +78,7 @@ Options:
   --description, --desc      Brief description of the project
   --tagline <tagline>        Application tagline (APP_TAGLINE)
   --extensions <list>        Comma-separated extension keys, "all" (default), or "none"
-                             Available: dynamic_forms, workflow, service_catalog,
+                             Available: dynamic_forms, service_catalog,
                              import_export, campaigns, organization_scope,
                              document_numbering, digital_signature, api_access_keys,
                              visitor_analytics, short_urls
@@ -96,7 +96,7 @@ Options:
 
 Examples:
   ./scripts/create-project.sh --dry-run --name="Demo App" --target=/tmp/demo_app
-  ./scripts/create-project.sh --name "Acme Portal" --slug acme-portal --extensions dynamic_forms,workflow --path ~/Projects/acme-portal
+  ./scripts/create-project.sh --name "Acme Portal" --slug acme-portal --extensions dynamic_forms,service_catalog --path ~/Projects/acme-portal
 EOF
 }
 

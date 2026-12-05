@@ -60,7 +60,8 @@ class LetterFormatSeeder extends Seeder
         ];
 
         foreach ($defaults as $item) {
-            LetterFormat::updateOrCreate(['code' => $item['code']], $item);
+            // Preserve current_sequence & last_reset_at on existing records (never reset live numbering!)
+            LetterFormat::firstOrCreate(['code' => $item['code']], $item);
         }
     }
 }

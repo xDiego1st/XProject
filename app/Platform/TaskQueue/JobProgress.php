@@ -224,6 +224,46 @@ class JobProgress
         });
     }
 
+    public static function set(string $token, int $done, ?int $total = null, ?string $message = null): void
+    {
+        if ($token === '' || self::isCancelled($token)) {
+            return;
+        }
+
+        self::withLock($token, static function () use ($token, $done, $total, $message): void {
+            if (self::isCancelled($token)) {
+                return;
+            }
+
+            $data = Cache::get(self::key($token));
+            if (! is_array($data) || ! in_array($data['status'] ?? null, ['running', 'retrying'], true)) {
+                return;
+            }
+
+            $nowStr = now()->toDateTimeString();
+            $resolvedTotal = max(1, $total ?? (int) ($data['total'] ?? 1));
+            $resolvedDone = min($resolvedTotal, max(0, $done));
+            $percent = (int) floor(($resolvedDone / $resolvedTotal) * 100);
+
+            $data['status'] = 'running';
+            $data['total'] = $resolvedTotal;
+            $data['done'] = $resolvedDone;
+            $data['percent'] = $percent;
+            if ($message !== null) {
+                $data['message'] = $message;
+                if (! str_starts_with($message, 'DOWNLOAD:')) {
+                    $data['display_message'] = $message;
+                }
+            }
+            $data['heartbeat_at'] = $nowStr;
+            $data['is_stalled'] = false;
+            $data['stall_reason'] = null;
+            $data['updated_at'] = $nowStr;
+
+            Cache::put(self::key($token), $data, self::ttlRunning());
+        });
+    }
+
     public static function message(string $token, string $message): void
     {
         if ($token === '' || self::isCancelled($token)) {
@@ -794,17 +834,35 @@ class JobProgress
         }
 
         try {
-            $serialized = Crypt::decryptString((string) $spec['payload_encrypted']);
-            $job = unserialize($serialized, ['allowed_classes' => true]);
+            $declaredClass = isset($spec['job_class']) && is_string($spec['job_class']) ? $spec['job_class'] : null;
+            if ($declaredClass === null || ! class_exists($declaredClass) || ! is_subclass_of($declaredClass, TrackedJob::class)) {
+                return null;
+            }
 
-            if (! $job instanceof TrackedJob) {
+            $allowedClasses = [
+                $declaredClass,
+                \Illuminate\Contracts\Database\ModelIdentifier::class,
+                \Illuminate\Support\Carbon::class,
+                \Carbon\Carbon::class,
+                \Carbon\CarbonImmutable::class,
+                \DateTime::class,
+                \DateTimeImmutable::class,
+                \DateTimeZone::class,
+                \Illuminate\Support\Collection::class,
+                \Illuminate\Database\Eloquent\Collection::class,
+            ];
+
+            $serialized = Crypt::decryptString((string) $spec['payload_encrypted']);
+            $job = unserialize($serialized, ['allowed_classes' => $allowedClasses]);
+
+            if (! $job instanceof TrackedJob || $job::class !== $declaredClass) {
                 return null;
             }
 
             return [
                 'job' => $job,
                 'queue' => (string) ($spec['queue'] ?? ($job->queue ?? 'default')),
-                'job_class' => (string) ($spec['job_class'] ?? $job::class),
+                'job_class' => $declaredClass,
             ];
         } catch (Throwable) {
             return null;

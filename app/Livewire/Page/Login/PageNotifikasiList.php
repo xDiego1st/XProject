@@ -548,7 +548,9 @@ class PageNotifikasiList extends Component
             'user_ids' => $userIds,
         ];
 
-        if ($this->notificationId) {
+        $isEditing = (bool) $this->notificationId;
+
+        if ($isEditing) {
             Notification::findOrFail($this->notificationId)->update($data);
         } else {
             Notification::create($data);
@@ -557,7 +559,7 @@ class PageNotifikasiList extends Component
         $this->modalFormVisible = false;
         $this->resetForm();
         if (method_exists($this, 'alertMessage')) {
-            $this->alertMessage('success', 'Berhasil', $this->notificationId ? 'Notifikasi diperbarui' : 'Notifikasi berhasil dibuat');
+            $this->alertMessage('success', 'Berhasil', $isEditing ? 'Notifikasi diperbarui' : 'Notifikasi berhasil dibuat');
         }
     }
 

@@ -211,14 +211,19 @@ class GoogleDriveProvider implements StorageProviderContract
 
         $driveService = new Drive($this->client);
         $fileId = trim($remotePath);
-        if ($fileId === '') {
+        if ($fileId === '' || str_contains($fileId, '..') || str_contains($fileId, '/') || str_contains($fileId, '\\')) {
             return false;
         }
 
         try {
             $file = $driveService->files->get($fileId, ['fields' => 'id, trashed, parents']);
+            if (! $file || $file->getTrashed()) {
+                return false;
+            }
 
-            return $file && ! $file->getTrashed();
+            $this->assertFileMetaWithinRoot($file, $driveService);
+
+            return true;
         } catch (Throwable) {
             return false;
         }
@@ -273,9 +278,17 @@ class GoogleDriveProvider implements StorageProviderContract
     {
         $this->ensureValidAccessToken();
 
+        $fileId = trim($remotePath);
+        if ($fileId === '' || str_contains($fileId, '..') || str_contains($fileId, '/') || str_contains($fileId, '\\')) {
+            throw new AuthorizationException('Identifier berkas Google Drive tidak valid.');
+        }
+
+        $driveService = new Drive($this->client);
+        $meta = $driveService->files->get($fileId, ['fields' => 'id, parents']);
+        $this->assertFileMetaWithinRoot($meta, $driveService);
+
         try {
-            $driveService = new Drive($this->client);
-            $driveService->files->delete(trim($remotePath));
+            $driveService->files->delete($fileId);
 
             return true;
         } catch (Throwable $e) {
@@ -283,6 +296,35 @@ class GoogleDriveProvider implements StorageProviderContract
 
             return false;
         }
+    }
+
+    /**
+     * Verify that a Google Drive file's parent hierarchy is strictly inside configured root_folder.
+     *
+     * @throws AuthorizationException
+     */
+    protected function assertFileMetaWithinRoot(Drive\DriveFile $meta, Drive $driveService): void
+    {
+        $rootFolder = trim((string) ($this->connection->root_folder ?? ''));
+        if ($rootFolder === '' || $rootFolder === 'root') {
+            return;
+        }
+
+        $parents = $meta->getParents() ?? [];
+        if (in_array($rootFolder, $parents, true)) {
+            return;
+        }
+
+        foreach ($parents as $parentId) {
+            try {
+                $this->assertFolderWithinRoot((string) $parentId, $driveService);
+
+                return;
+            } catch (AuthorizationException) {
+            }
+        }
+
+        throw new AuthorizationException('Berkas berada di luar root_folder yang diizinkan.');
     }
 
     public function healthCheck(): array

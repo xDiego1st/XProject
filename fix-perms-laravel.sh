@@ -43,40 +43,32 @@ divider
 
 log_step "Deteksi project Laravel…"
 if [ "${1:-}" != "" ]; then
-  # Cek apakah argumen berupa path langsung atau prefix subdomain
   if [ -d "$1" ] && [ -f "$1/artisan" ]; then
     APP_DIR="$1"
   else
-    APP_DIR="$BASE/$1.pekanbaru.go.id/html"
+    APP_DIR="$BASE/$1/html"
   fi
   [ -d "$APP_DIR" ] || die "Folder tidak ditemukan: $APP_DIR"
   [ -f "$APP_DIR/artisan" ] || die "Bukan root Laravel (artisan tidak ada): $APP_DIR"
   ok "Target (override): $APP_DIR"
 else
-  mapfile -t DOCROOTS < <(
-    grep -RhsE '^\s*DocumentRoot\s+' "$APACHE_VHOST_DIR" 2>/dev/null \
-      | awk '{print $2}' | sed 's#"##g' | sort -u
-  )
-
-  for dr in "${DOCROOTS[@]:-}"; do
-    if [[ "$dr" == $BASE/*/html* ]] && [ -f "$dr/artisan" ]; then
-      APP_DIR="$dr"
-      break
-    fi
-  done
-
-  if [ -z "${APP_DIR:-}" ]; then
-    mapfile -t CANDS < <(
-      find "$BASE" -maxdepth 2 -type d -name "*.pekanbaru.go.id" 2>/dev/null \
-        | while read -r d; do
-            [ -f "$d/html/artisan" ] && echo "$d/html"
-          done
+  if [ -f "$(pwd)/artisan" ]; then
+    APP_DIR="$(pwd)"
+  else
+    mapfile -t DOCROOTS < <(
+      grep -RhsE '^\s*DocumentRoot\s+' "$APACHE_VHOST_DIR" 2>/dev/null \
+        | awk '{print $2}' | sed 's#"##g' | sort -u
     )
-    [ "${#CANDS[@]}" -gt 0 ] || die "Tidak menemukan project Laravel (artisan)."
-    APP_DIR="$(ls -td "${CANDS[@]}" 2>/dev/null | head -n 1)"
+
+    for dr in "${DOCROOTS[@]:-}"; do
+      if [[ "$dr" == $BASE/* ]] && [ -f "$dr/artisan" ]; then
+        APP_DIR="$dr"
+        break
+      fi
+    done
   fi
 
-  [ -f "$APP_DIR/artisan" ] || die "Bukan root Laravel (artisan tidak ada): $APP_DIR"
+  [ -n "${APP_DIR:-}" ] && [ -f "$APP_DIR/artisan" ] || die "Tidak menemukan project Laravel (artisan). Berikan path target sebagai argumen."
   ok "Target: $APP_DIR"
 fi
 
@@ -183,17 +175,6 @@ silent rm -rf "$APP_DIR/storage/framework/views/"* || true
 silent rm -rf "$APP_DIR/storage/framework/cache/data/"* || true
 silent rm -rf "$APP_DIR/bootstrap/cache/"*.php || true
 ok "Cache dibersihkan"
-divider
-
-log_step "Rebuild Frontend Assets..."
-cd "$APP_DIR"
-say "    Menghapus node_modules..."
-npx rimraf node_modules || true
-say "    Menjalankan npm install..."
-npm install || true
-say "    Menjalankan npm run build..."
-npm run build || true
-ok "Rebuild frontend selesai"
 divider
 
 log_step "Verifikasi write access…"

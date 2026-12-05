@@ -128,7 +128,7 @@ class Phase8StabilizationAndCliTest extends TestCase
             $this->artisan('platform:init', [
                 '--name' => 'Acme Portal',
                 '--slug' => 'acme-portal',
-                '--extensions' => 'dynamic_forms,workflow',
+                '--extensions' => 'dynamic_forms,service_catalog',
                 '--env-path' => $tempEnv,
                 '--dry-run' => true,
             ])
@@ -152,7 +152,7 @@ class Phase8StabilizationAndCliTest extends TestCase
             'DB_USERNAME=postgres',
             'DB_PASSWORD=do_not_touch_this_password',
             'EXT_DYNAMIC_FORMS_ENABLED=true',
-            'EXT_WORKFLOW_ENABLED=true',
+            'EXT_SERVICE_CATALOG_ENABLED=true',
             'EXT_CAMPAIGNS_ENABLED=true',
             '',
         ]);
@@ -164,7 +164,7 @@ class Phase8StabilizationAndCliTest extends TestCase
                 '--slug' => 'acme-portal',
                 '--tagline' => 'Acme Enterprise Portal',
                 '--url' => 'https://acme.test',
-                '--extensions' => 'dynamic_forms,workflow',
+                '--extensions' => 'dynamic_forms,service_catalog',
                 '--env-path' => $tempEnv,
                 '--force' => true,
             ])->assertExitCode(0);
@@ -178,8 +178,7 @@ class Phase8StabilizationAndCliTest extends TestCase
             $this->assertStringContainsString('DB_PASSWORD=do_not_touch_this_password', $updated);
 
             $this->assertStringContainsString('EXT_DYNAMIC_FORMS_ENABLED=true', $updated);
-            $this->assertStringContainsString('EXT_WORKFLOW_ENABLED=true', $updated);
-            $this->assertStringContainsString('EXT_SERVICE_CATALOG_ENABLED=false', $updated);
+            $this->assertStringContainsString('EXT_SERVICE_CATALOG_ENABLED=true', $updated);
             $this->assertStringContainsString('EXT_IMPORT_EXPORT_ENABLED=false', $updated);
             $this->assertStringContainsString('EXT_CAMPAIGNS_ENABLED=false', $updated);
             $this->assertStringContainsString('EXT_ORGANIZATION_SCOPE_ENABLED=false', $updated);
@@ -640,7 +639,7 @@ class Phase8StabilizationAndCliTest extends TestCase
             './scripts/create-project.sh',
             '--dry-run',
             '--name=Demo App',
-            '--extensions=dynamic_forms,workflow',
+            '--extensions=dynamic_forms,service_catalog',
             '--target='.$dryRunTarget,
         ]);
 

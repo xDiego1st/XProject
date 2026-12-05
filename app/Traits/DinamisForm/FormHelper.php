@@ -5,12 +5,14 @@ namespace App\Traits\DinamisForm;
 use App\Extensions\DynamicForms\FieldTypes\CoreFieldCatalog;
 use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormAnswer;
+use App\Platform\Contracts\FileScannerContract;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 trait FormHelper
@@ -740,9 +742,39 @@ trait FormHelper
                     continue;
                 }
 
+                $realPath = $file->getRealPath();
+                if (! $realPath || ! is_file($realPath)) {
+                    throw ValidationException::withMessages([
+                        $path => 'Berkas unggahan tidak valid atau tidak dapat dibaca.',
+                    ]);
+                }
+
+                // Scan every uploaded file (including non-raster documents) via FileScannerContract
+                $scanResult = app(FileScannerContract::class)->scan($realPath);
+                if (! ($scanResult['clean'] ?? false)) {
+                    $reason = (string) ($scanResult['metadata']['reason'] ?? 'Berkas ditolak oleh pemindai keamanan.');
+                    throw ValidationException::withMessages([
+                        $path => $reason,
+                    ]);
+                }
+
+                // Derive extension strictly from server-detected MIME type (never trust client extension)
+                $safeExt = $file->guessExtension() ?: match (strtolower((string) ($scanResult['metadata']['detected_mime'] ?? ''))) {
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                    'image/gif' => 'gif',
+                    'application/pdf' => 'pdf',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                    'text/csv' => 'csv',
+                    'text/plain' => 'txt',
+                    default => 'bin',
+                };
+
                 $filename = Str::slug(str_replace('.', '_', $path))
-                    .'_'.now()->timestamp
-                    .'.'.$file->getClientOriginalExtension();
+                    .'_'.now()->timestamp.'_'.Str::random(6)
+                    .'.'.$safeExt;
 
                 $media = $answer
                     ->addMedia($file)

@@ -72,23 +72,6 @@ if (! function_exists('getTimeHighlightClass')) {
         return '';
     }
 }
-if (! function_exists('date_today')) {
-
-    /**
-     * Return Date with weekday.
-     *
-     * Carbon Locale will be considered here
-     * Example:
-     * শুক্রবার, ২৪ জুলাই ২০২০
-     * Friday, July 24, 2020
-     */
-    function date_today()
-    {
-        $str = Carbon::now()->isoFormat('dddd, LL');
-
-        return $str;
-    }
-}
 if (! function_exists('convert_date')) {
 
     /**
@@ -155,7 +138,7 @@ if (! function_exists('convert_date4')) {
      */
     function convert_date4($date)
     {
-        $formattedDate = Carbon::parse($date)->translatedFormat('l, d F Y | h:m');
+        $formattedDate = Carbon::parse($date)->translatedFormat('l, d F Y | H:i');
 
         return $formattedDate;
     }

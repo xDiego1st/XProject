@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Platform\Audit;
 
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -113,13 +114,12 @@ class RecordAuditEventJob implements ShouldQueue
 
         try {
             Cache::lock("audit:hmac_chain:{$partitionKey}", 10)->block(5, $writeCallback);
-        } catch (\Throwable $e) {
-            // Fallback directly to DB transaction if cache store does not support atomic locks
-            if (str_contains(strtolower($e->getMessage()), 'lock') || $e instanceof \BadMethodCallException) {
-                $writeCallback();
-            } else {
-                throw $e;
-            }
+        } catch (LockTimeoutException $e) {
+            // NEVER bypass lock contention — allow queue retry to preserve strict HMAC chain ordering
+            throw $e;
+        } catch (\BadMethodCallException) {
+            // Fallback directly to DB transaction ONLY when cache driver does not support atomic locks
+            $writeCallback();
         }
     }
 

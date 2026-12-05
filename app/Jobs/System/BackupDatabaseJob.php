@@ -23,7 +23,7 @@ class BackupDatabaseJob implements ShouldQueue
     public function __construct(
         public Backup $backup
     ) {
-        $this->onQueue('backup');
+        $this->onQueue('backups');
     }
 
     public function handle(BackupService $service): void

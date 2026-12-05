@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Data;
 
-use App\Exports\UsersExport;
+use App\Exports\UserExport;
 use App\Models\User;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
@@ -262,10 +262,18 @@ class TableUserList extends Component
 
     public function exportExcel()
     {
+        $actor = Auth::user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('users.view') && ! $actor->can('user.view'))) {
+            $this->alertMessage('warning', 'Akses Ditolak', 'Anda tidak memiliki izin untuk melakukan export data user.', 2500);
+
+            return;
+        }
+
         // 1. Dapatkan filter yang sedang aktif
         $filters = [
             'role' => $this->filter_role,
             'selected' => $this->selected,  // Sertakan data yang dicentang
+            'excluded_ids' => $this->selectAllMatching ? $this->excludedIds : [],
         ];
 
         // 2. Kirim background job menggunakan string alias (akan dibaca dari job-registry.php)
@@ -464,7 +472,8 @@ class TableUserList extends Component
 
     public function export()
     {
-        if (! Auth::user() || ! Auth::user()->can('user.view')) {
+        $actor = Auth::user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('users.view') && ! $actor->can('user.view'))) {
             $this->alertMessage('warning', 'Akses Ditolak', 'Anda tidak memiliki izin untuk melakukan export data user.', 2500);
 
             return;
@@ -472,12 +481,15 @@ class TableUserList extends Component
 
         try {
             return Excel::download(
-                new UsersExport,
+                new UserExport([
+                    'role' => $this->filter_role,
+                    'selected' => $this->selected,
+                ]),
                 'users_export_'.now()->format('YmdHis').'.xlsx'
             );
         } catch (\Throwable $e) {
             report($e);
-            $this->alertMessage('error', 'Terjadi Kesalahan', 'Gagal mengexport data user: '.$e->getMessage(), 4000);
+            $this->alertMessage('error', 'Terjadi Kesalahan', config('app.debug') ? 'Gagal mengexport data user: '.$e->getMessage() : 'Gagal mengexport data user.', 4000);
         }
     }
 
@@ -490,8 +502,10 @@ class TableUserList extends Component
     {
         try {
             $decryptId = decrypt($id);
-        } catch (\Throwable $th) {
+        } catch (\Throwable) {
             $this->alertMessageError('Payload Gagal');
+
+            return;
         }
         $user = User::withTrashed()->select('id', 'username')->findOrFail($decryptId);
         $this->alertEvent(
@@ -508,8 +522,10 @@ class TableUserList extends Component
     {
         try {
             $decryptId = decrypt($data['id']);
-        } catch (\Throwable $th) {
+        } catch (\Throwable) {
             $this->alertMessageError('Payload Gagal');
+
+            return;
         }
         if ($data['action'] === 'Reset Password') {
             $this->resetPassword($decryptId);

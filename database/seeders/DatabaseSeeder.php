@@ -12,6 +12,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->error('DatabaseSeeder diblokir di environment production demi keamanan data.');
+
+            return;
+        }
+
         if (! app()->runningUnitTests()) {
             $this->command?->warn('Clearing queue jobs...');
             Artisan::call('queue:clear', ['--force' => true], $this->command?->getOutput());

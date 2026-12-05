@@ -393,7 +393,7 @@ class FormSubmissions extends Component
 
             // Batch load workflow states without N+1
             $submissionIds = collect($submissions->items())->pluck('id')->map(static fn ($id): string => (string) $id)->all();
-            if ($submissionIds !== [] && Schema::hasTable('workflow_states')) {
+            if ($submissionIds !== [] && class_exists(WorkflowState::class) && Schema::hasTable('workflow_states')) {
                 $workflowStatusesBySubmissionId = WorkflowState::query()
                     ->with('currentStatus:id,key,label,category')
                     ->where('subject_type', FormSubmission::class)

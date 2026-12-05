@@ -10,6 +10,12 @@ class UsersSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn('UsersSeeder dilewati di environment production (gunakan CLI/admin provisioning untuk akun produksi).');
+
+            return;
+        }
+
         $users = [
             [
                 'name' => 'Super Administrator',

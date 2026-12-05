@@ -282,7 +282,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         $this
             ->addMediaCollection('signature')
             ->singleFile()
-            ->useDisk('signatures');
+            ->useDisk((string) config('platform.storage.private_disk', 'private'));
     }
 
     public function uploadedFile(?UploadedFile $file, string $collectionName, string $filePrefix): array

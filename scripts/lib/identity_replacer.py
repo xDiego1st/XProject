@@ -20,11 +20,11 @@ import argparse
 import json
 import os
 import re
+import secrets
 import sys
 
 CANONICAL_EXTENSIONS = [
     "dynamic_forms",
-    "workflow",
     "service_catalog",
     "import_export",
     "campaigns",
@@ -125,8 +125,8 @@ def update_env_file(
 
     db_name = sanitize_slug_for_db(slug)
     reverb_id = slug.replace("-", "") or "app"
-    reverb_key = f"{slug}-key"
-    reverb_secret = f"{slug}-secret"
+    reverb_key = secrets.token_hex(16)
+    reverb_secret = secrets.token_hex(32)
     escaped_name = app_name.replace("\\", "\\\\").replace('"', '\\"')
     escaped_tagline = (tagline or app_name).replace("\\", "\\\\").replace('"', '\\"')
 

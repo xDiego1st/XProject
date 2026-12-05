@@ -2,7 +2,7 @@
 
 <h1>ProjectStarter v2.0 (XProject)</h1>
 
-<p>Enterprise Application Platform Foundation — Modular Laravel 13, Livewire 4, Unified IAM, Append-Only Audit Ledger, Scheduler Task V.1.0, Cloud Storage, Multi-Channel Notifications, &amp; 11 Configurable Extensions.</p>
+<p>Enterprise Application Platform Foundation — Modular Laravel 13, Livewire 4, Unified IAM, Append-Only Audit Ledger, Scheduler Task V.1.0, Cloud Storage, Multi-Channel Notifications, &amp; 10 Configurable Extensions.</p>
 
 <p>
   <img src="https://img.shields.io/badge/PHP-%5E8.3-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP ^8.3">
@@ -19,7 +19,7 @@
 ## Daftar Isi
 
 - [Arsitektur Modular 4 Lapisan](#arsitektur-modular-4-lapisan)
-- [Kontrol Ekstensi 2-Lapis (11 Ekstensi Bawaan)](#kontrol-ekstensi-2-lapis-11-ekstensi-bawaan)
+- [Kontrol Ekstensi 2-Lapis (10 Ekstensi Bawaan)](#kontrol-ekstensi-2-lapis-10-ekstensi-bawaan)
 - [Inisialisasi & Provisioning CLI (`platform:init` & `create-project.sh`)](#inisialisasi--provisioning-cli)
 - [Dual-Theme UI Kit & Scheduler Task V.1.0](#dual-theme-ui-kit--scheduler-task-v10)
 - [Instalasi & Pengembangan Lokal](#instalasi--pengembangan-lokal)
@@ -46,7 +46,7 @@ app/
 │   ├── Notification/      # NotificationOrchestrator (In-App, Mail, WAKU WhatsApp, Reverb)
 │   ├── Settings/          # TypedWebSettingsRepository, SidebarService, SmartNavigationService
 │   └── UI/Traits/         # WithCustomPagination, WithBulkAction, WithTableFilter, WithProgressiveDeferredLoad
-├── Extensions/            # Layer 3: 11 Ekstensi Konfigurabel (di-gate oleh config/platform.php)
+├── Extensions/            # Layer 3: 10 Ekstensi Konfigurabel (di-gate oleh config/platform.php)
 └── Modules/               # Layer 4: Ruang modul bisnis aplikasi turunan (bersih secara default)
 ```
 
@@ -59,7 +59,7 @@ app/
 
 ---
 
-## Kontrol Ekstensi 2-Lapis (11 Ekstensi Bawaan)
+## Kontrol Ekstensi 2-Lapis (10 Ekstensi Bawaan)
 
 Seluruh ekstensi aktif secara default dan dikendalikan melalui dua lapisan (`DEC-05`, `DEC-14`):
 
@@ -71,7 +71,6 @@ Seluruh ekstensi aktif secara default dan dikendalikan melalui dua lapisan (`DEC
 | Kunci Ekstensi | Variabel `.env` | Deskripsi |
 | :--- | :--- | :--- |
 | `dynamic_forms` | `EXT_DYNAMIC_FORMS_ENABLED` | Studio Form Dinamis ber-versi (`form_versions`), Schema Builder 18+ field, Hybrid Storage |
-| `workflow` | `EXT_WORKFLOW_ENABLED` | Mesin workflow polimorfik multi-peran & transisi status |
 | `service_catalog` | `EXT_SERVICE_CATALOG_ENABLED` | Katalog layanan & pemetaan SOP opsional |
 | `import_export` | `EXT_IMPORT_EXPORT_ENABLED` | `UniversalImportWizard` & `StreamingXlsxWriter` (`O(1)` RAM, anti formula injection) |
 | `campaigns` | `EXT_CAMPAIGNS_ENABLED` | Kampanye siaran notifikasi terjadwal lintas kanal |
@@ -88,14 +87,14 @@ Seluruh ekstensi aktif secara default dan dikendalikan melalui dua lapisan (`DEC
 
 ### 1. Inisialisasi Identitas & Ekstensi Proyek Eksisting (`php artisan platform:init`)
 
-Perintah ini memperbarui identitas aplikasi (`APP_NAME`, `PLATFORM_APP_SLUG`, `APP_TAGLINE`, `APP_URL`) dan seluruh 11 flag `EXT_*_ENABLED` pada `.env` secara aman tanpa menyentuh kredensial database maupun menjalankan migrasi destruktif:
+Perintah ini memperbarui identitas aplikasi (`APP_NAME`, `PLATFORM_APP_SLUG`, `APP_TAGLINE`, `APP_URL`) dan seluruh 10 flag `EXT_*_ENABLED` pada `.env` secara aman tanpa menyentuh kredensial database maupun menjalankan migrasi destruktif:
 
 ```bash
 # Simulasi pratinjau tanpa menulis file
 php artisan platform:init \
     --name="Acme Portal" \
     --slug=acme-portal \
-    --extensions=dynamic_forms,workflow \
+    --extensions=dynamic_forms,service_catalog \
     --dry-run
 
 # Eksekusi non-interaktif
@@ -104,7 +103,7 @@ php artisan platform:init \
     --slug=acme-portal \
     --tagline="Enterprise Application Portal" \
     --url=https://acme.test \
-    --extensions=dynamic_forms,workflow \
+    --extensions=dynamic_forms,service_catalog \
     --force
 ```
 
@@ -125,7 +124,7 @@ Untuk membuat repositori proyek turunan baru lengkap dengan penyesuaian `compose
 ./scripts/create-project.sh \
     --name="Acme Portal" \
     --slug=acme-portal \
-    --extensions=dynamic_forms,workflow \
+    --extensions=dynamic_forms,service_catalog \
     --owner=my-org \
     --visibility=private \
     --target=~/Projects/acme-portal \

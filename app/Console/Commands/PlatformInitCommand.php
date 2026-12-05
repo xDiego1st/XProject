@@ -10,13 +10,12 @@ use Illuminate\Support\Str;
 class PlatformInitCommand extends Command
 {
     /**
-     * Canonical list of the 11 configurable platform extensions (DEC-05, DEC-14, DEC-16).
+     * Canonical list of the 10 configurable platform extensions (DEC-05, DEC-14, DEC-16).
      *
      * @var array<int, string>
      */
     private const CANONICAL_EXTENSIONS = [
         'dynamic_forms',
-        'workflow',
         'service_catalog',
         'import_export',
         'campaigns',
@@ -38,7 +37,7 @@ class PlatformInitCommand extends Command
                             {--dry-run : Preview planned identity and extension settings without writing any files}
                             {--force : Apply changes non-interactively without confirmation prompts}';
 
-    protected $description = 'Initialize application identity, .env variables, and 11 extension toggles (DEC-16)';
+    protected $description = 'Initialize application identity, .env variables, and 10 extension toggles (DEC-16)';
 
     public function handle(): int
     {

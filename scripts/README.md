@@ -1,6 +1,6 @@
 # ProjectStarter v2.0 Provisioning Scripts
 
-Direktori ini berisi skrip automasi provisioning proyek baru dari fondasi **ProjectStarter v2.0** (`XProject`) yang terintegrasi dengan `config/platform.php`, 11 ekstensi modular (`EXT_*_ENABLED`), serta perintah Artisan `php artisan platform:init`.
+Direktori ini berisi skrip automasi provisioning proyek baru dari fondasi **ProjectStarter v2.0** (`XProject`) yang terintegrasi dengan `config/platform.php`, 10 ekstensi modular (`EXT_*_ENABLED`), serta perintah Artisan `php artisan platform:init`.
 
 ---
 
@@ -32,7 +32,7 @@ Berjalan tanpa menyentuh disk, GitHub, jaringan, maupun database:
     --dry-run \
     --name="Demo App" \
     --slug=demo-app \
-    --extensions=dynamic_forms,workflow \
+    --extensions=dynamic_forms,service_catalog \
     --target=/tmp/xproject_cli_dry_run
 ```
 
@@ -43,7 +43,7 @@ Berjalan tanpa menyentuh disk, GitHub, jaringan, maupun database:
     --name="Acme Portal" \
     --slug=acme-portal \
     --tagline="Enterprise Application Portal" \
-    --extensions=dynamic_forms,workflow,import_export \
+    --extensions=dynamic_forms,service_catalog,import_export \
     --owner=my-org \
     --visibility=private \
     --target=~/Projects/acme-portal \
@@ -58,7 +58,7 @@ Jika proyek sudah di-clone secara manual, gunakan perintah Artisan bawaan:
 php artisan platform:init \
     --name="Acme Portal" \
     --slug=acme-portal \
-    --extensions=dynamic_forms,workflow \
+    --extensions=dynamic_forms,service_catalog \
     --force
 ```
 
@@ -70,12 +70,11 @@ php artisan platform:init --dry-run --name="Acme Portal" --extensions=all
 
 ---
 
-## Daftar 11 Ekstensi Konfigurabel (`--extensions`)
+## Daftar 10 Ekstensi Konfigurabel (`--extensions`)
 
 Nilai yang diterima oleh `--extensions`: `all` (default), `none`, atau daftar dipisahkan koma dari kunci berikut:
 
 - `dynamic_forms` (`EXT_DYNAMIC_FORMS_ENABLED`)
-- `workflow` (`EXT_WORKFLOW_ENABLED`)
 - `service_catalog` (`EXT_SERVICE_CATALOG_ENABLED`)
 - `import_export` (`EXT_IMPORT_EXPORT_ENABLED`)
 - `campaigns` (`EXT_CAMPAIGNS_ENABLED`)

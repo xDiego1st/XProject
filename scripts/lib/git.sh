@@ -34,10 +34,9 @@ verify_no_secrets_staged() {
     local staged
     staged=$(git -C "$project_dir" diff --cached --name-only 2>/dev/null)
 
-    if echo "$staged" | grep -qE '(^\.env$|\.env\.local$|\.pem$|\.key$)'; then
+    if echo "$staged" | grep -qE '(^|/)\.env($|\.(?!example$))|\.(pem|key|p12|pfx|jks)$|(^|/)id_rsa(\.pub)?$|(^|/)credentials\.json$'; then
         echo "Security Error: Sensitive file detected in git staging area!" >&2
-        git -C "$project_dir" rm --cached .env .env.local *.pem *.key 2>/dev/null || \
-        git -C "$project_dir" reset HEAD .env .env.local *.pem *.key 2>/dev/null || true
+        git -C "$project_dir" reset HEAD -- .env .env.local .env.production '*.pem' '*.key' '*.p12' '*.pfx' '*.jks' 'credentials.json' 2>/dev/null || true
         return 1
     fi
 

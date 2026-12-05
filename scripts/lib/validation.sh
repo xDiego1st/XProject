@@ -10,7 +10,7 @@ if [ "${BASH_SOURCE[0]}" -ef "$0" ]; then
     exit 1
 fi
 
-CANONICAL_EXTENSIONS="dynamic_forms workflow service_catalog import_export campaigns organization_scope document_numbering digital_signature api_access_keys visitor_analytics short_urls"
+CANONICAL_EXTENSIONS="dynamic_forms service_catalog import_export campaigns organization_scope document_numbering digital_signature api_access_keys visitor_analytics short_urls"
 
 validate_slug() {
     local slug="$1"

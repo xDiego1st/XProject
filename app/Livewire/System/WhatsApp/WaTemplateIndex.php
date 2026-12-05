@@ -183,6 +183,7 @@ class WaTemplateIndex extends Component
 
     public function openCreateModal(): void
     {
+        $this->authorizeManage();
         $this->resetEditForm();
         $this->editingTemplateId = null;
         $this->editName = '';
@@ -210,6 +211,7 @@ class WaTemplateIndex extends Component
 
     public function openEditModal(int $templateId): void
     {
+        $this->authorizeManage();
         $template = NotificationTemplate::findOrFail($templateId);
 
         $this->editingTemplateId = $template->id;
@@ -373,15 +375,27 @@ class WaTemplateIndex extends Component
     {
         $this->authorizeManage();
         $template = NotificationTemplate::find($id);
-        if ($template) {
-            $name = $template->name;
-            $template->delete();
-            $this->alertMessage(
-                'success',
-                'Template Dihapus',
-                "Template pesan '{$name}' berhasil dihapus."
-            );
+        if (! $template) {
+            return;
         }
+
+        if ((bool) ($template->is_system ?? false)) {
+            $this->alertMessage(
+                'warning',
+                'Template Dilindungi',
+                "Template sistem '{$template->name}' tidak dapat dihapus."
+            );
+
+            return;
+        }
+
+        $name = $template->name;
+        $template->delete();
+        $this->alertMessage(
+            'success',
+            'Template Dihapus',
+            "Template pesan '{$name}' berhasil dihapus."
+        );
     }
 
     public function openTestModal(int $templateId): void

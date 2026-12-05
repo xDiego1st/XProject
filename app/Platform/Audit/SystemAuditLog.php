@@ -186,9 +186,16 @@ class SystemAuditLog extends Model
 
     public static function hmacSecret(): string
     {
-        $secret = (string) (config('platform.audit.hmac_secret') ?: config('app.key') ?: 'xproject-audit-fallback');
+        $secret = trim((string) (config('platform.audit.hmac_secret') ?: config('app.key') ?: ''));
+        if ($secret !== '') {
+            return $secret;
+        }
 
-        return $secret !== '' ? $secret : 'xproject-audit-fallback';
+        if (app()->isProduction()) {
+            throw new \RuntimeException('AUDIT_HMAC_SECRET or APP_KEY must be configured in production for tamper-evident audit logging.');
+        }
+
+        return hash('sha256', base_path().'|local-audit-ephemeral');
     }
 
     public static function genesisPrevHmac(): string

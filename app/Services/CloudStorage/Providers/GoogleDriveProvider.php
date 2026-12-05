@@ -170,8 +170,32 @@ class GoogleDriveProvider implements CloudStorageProviderInterface
     {
         $this->ensureFreshToken();
 
+        $fileId = trim($cloudFileId);
+        if ($fileId === '' || str_contains($fileId, '..') || str_contains($fileId, '/') || str_contains($fileId, '\\')) {
+            throw new \Illuminate\Auth\Access\AuthorizationException('Identifier berkas Google Drive tidak valid.');
+        }
+
         $driveService = new Drive($this->client);
-        $response = $driveService->files->get($cloudFileId, ['alt' => 'media']);
+        if ($this->platformProvider && $this->connection?->root_folder) {
+            $meta = $driveService->files->get($fileId, ['fields' => 'id, parents']);
+            $parents = $meta->getParents() ?? [];
+            $verified = in_array($this->connection->root_folder, $parents, true);
+            if (! $verified) {
+                foreach ($parents as $parentId) {
+                    try {
+                        $this->platformProvider->assertFolderWithinRoot((string) $parentId, $driveService);
+                        $verified = true;
+                        break;
+                    } catch (\Illuminate\Auth\Access\AuthorizationException) {
+                    }
+                }
+            }
+            if (! $verified) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Berkas berada di luar root_folder yang diizinkan.');
+            }
+        }
+
+        $response = $driveService->files->get($fileId, ['alt' => 'media']);
         $body = $response->getBody();
 
         $handle = fopen($localDestinationPath, 'wb');
@@ -192,11 +216,15 @@ class GoogleDriveProvider implements CloudStorageProviderInterface
 
     public function delete(string $cloudFileId): bool
     {
+        if ($this->platformProvider) {
+            return $this->platformProvider->delete($cloudFileId);
+        }
+
         $this->ensureFreshToken();
 
         $driveService = new Drive($this->client);
         try {
-            $driveService->files->delete($cloudFileId);
+            $driveService->files->delete(trim($cloudFileId));
 
             return true;
         } catch (\Exception $e) {

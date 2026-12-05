@@ -50,6 +50,21 @@ class DispatchNotificationDeliveryJob implements ShouldQueue
             return;
         }
 
-        $orchestrator->deliverRecord($delivery, $this->channelPayload);
+        // Allow Laravel queue retries ($tries = 3, backoff [15, 45, 90]) on transient delivery failure
+        $shouldRetry = $this->attempts() < $this->tries;
+        $orchestrator->deliverRecord($delivery, $this->channelPayload, rethrowOnFailure: $shouldRetry);
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        $delivery = NotificationDelivery::find($this->deliveryId);
+        if (! $delivery || in_array($delivery->status, [NotificationDelivery::STATUS_SENT, NotificationDelivery::STATUS_SKIPPED], true)) {
+            return;
+        }
+
+        $delivery->forceFill([
+            'status' => NotificationDelivery::STATUS_FAILED,
+            'error_message' => mb_substr($e->getMessage(), 0, 500),
+        ])->save();
     }
 }

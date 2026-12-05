@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Extensions\ImportExport\Export\FormulaInjectionSanitizer;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -22,7 +23,14 @@ class PreviewExport implements FromArray, ShouldAutoSize, WithHeadings, WithStyl
 
     public function array(): array
     {
-        return $this->rows;
+        $sanitizer = new FormulaInjectionSanitizer;
+
+        return array_map(
+            static fn (mixed $row): mixed => is_array($row)
+                ? array_map(static fn (mixed $cell): mixed => is_string($cell) ? $sanitizer->escapeForSpreadsheetExport($cell) : $cell, $row)
+                : $row,
+            $this->rows
+        );
     }
 
     public function headings(): array

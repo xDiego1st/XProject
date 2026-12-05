@@ -80,6 +80,12 @@ trait TracksProgress
         JobProgress::advance($token, $step, $message);
     }
 
+    protected function progressSet(string $token, int $done, ?int $total = null, ?string $message = null): void
+    {
+        $this->throwIfCancelled($token);
+        JobProgress::set($token, $done, $total, $message);
+    }
+
     protected function progressMessage(string $token, string $message): void
     {
         $this->throwIfCancelled($token);

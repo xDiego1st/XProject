@@ -140,9 +140,11 @@ class NotificationTemplate extends Model
 
     public static function findActiveByEvent(string $eventKey, ?string $category = null): ?self
     {
-        $query = static::query()->where(function ($q) use ($eventKey): void {
-            $q->where('key', $eventKey)->orWhere('trigger_event', $eventKey);
-        });
+        $query = static::query()
+            ->where('is_active', true)
+            ->where(function ($q) use ($eventKey): void {
+                $q->where('key', $eventKey)->orWhere('trigger_event', $eventKey);
+            });
 
         if ($category !== null && $category !== '') {
             $query->where('category', $category);

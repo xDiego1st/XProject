@@ -40,7 +40,7 @@ return [
     ],
 
     'storage' => [
-        'private_disk' => env('PLATFORM_PRIVATE_DISK', 'local'),
+        'private_disk' => env('PLATFORM_PRIVATE_DISK', 'private'),
         'public_disk' => env('PLATFORM_PUBLIC_DISK', 'public'),
         'signed_url_ttl_minutes' => (int) env('PLATFORM_SIGNED_URL_TTL', 15),
     ],

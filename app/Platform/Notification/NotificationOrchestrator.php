@@ -226,8 +226,11 @@ class NotificationOrchestrator
      *
      * @param  array<string, mixed>  $channelPayload
      */
-    public function deliverRecord(NotificationDelivery $delivery, array $channelPayload): NotificationDelivery
-    {
+    public function deliverRecord(
+        NotificationDelivery $delivery,
+        array $channelPayload,
+        bool $rethrowOnFailure = false
+    ): NotificationDelivery {
         $channel = $this->channel($delivery->channel);
         if ($channel === null) {
             $delivery->update([
@@ -250,6 +253,17 @@ class NotificationOrchestrator
                 $notificationId = (int) $outcome['metadata']['notification_id'];
             }
 
+            if ($rethrowOnFailure && $status === NotificationDelivery::STATUS_FAILED) {
+                $errorMsg = isset($outcome['error']) ? $this->sanitizeError((string) $outcome['error']) : 'Notification delivery failed.';
+                $delivery->forceFill([
+                    'notification_id' => $notificationId,
+                    'status' => NotificationDelivery::STATUS_PENDING,
+                    'error_message' => $errorMsg,
+                ])->save();
+
+                throw new \RuntimeException($errorMsg);
+            }
+
             $delivery->forceFill([
                 'notification_id' => $notificationId,
                 'status' => $status,
@@ -257,6 +271,15 @@ class NotificationOrchestrator
                 'sent_at' => $status === NotificationDelivery::STATUS_SENT ? now() : $delivery->sent_at,
             ])->save();
         } catch (Throwable $e) {
+            if ($rethrowOnFailure) {
+                $delivery->forceFill([
+                    'status' => NotificationDelivery::STATUS_PENDING,
+                    'error_message' => $this->sanitizeError($e->getMessage()),
+                ])->save();
+
+                throw $e;
+            }
+
             $delivery->forceFill([
                 'status' => NotificationDelivery::STATUS_FAILED,
                 'error_message' => $this->sanitizeError($e->getMessage()),

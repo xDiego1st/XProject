@@ -720,7 +720,7 @@ class UniversalImportWizard extends Component
         $editable = [];
 
         foreach ($adapter->fieldSchema()->all() as $field) {
-            if (! $field->isEditableInPreview || $field->sensitivity === 'secret') {
+            if (! $field->editableInPreview || $field->sensitivity === 'secret') {
                 continue;
             }
             $editable[$field->key] = $normalized[$field->key] ?? '';

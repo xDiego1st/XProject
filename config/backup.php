@@ -13,7 +13,7 @@ use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes;
 use Spatie\DbDumper\Compressors\GzipCompressor;
 
-$backupDisk = env('BACKUP_DISK', env('PLATFORM_PRIVATE_DISK', 'local'));
+$backupDisk = env('BACKUP_DISK', env('PLATFORM_PRIVATE_DISK', 'private'));
 $archivePassword = env('BACKUP_ARCHIVE_PASSWORD');
 $appBackupName = Str::slug((string) env('APP_NAME', 'ProjectStarter')) ?: 'projectstarter';
 
@@ -41,6 +41,8 @@ return [
                     storage_path('app/backup-temp'),
                     storage_path('app/backups'),
                     storage_path('app/'.$appBackupName),
+                    storage_path('app/private/backups'),
+                    storage_path('app/private/'.$appBackupName),
                 ],
 
                 'follow_links' => false,

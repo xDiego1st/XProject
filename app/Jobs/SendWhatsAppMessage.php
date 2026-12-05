@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Platform\Notification\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -49,17 +50,19 @@ class SendWhatsAppMessage implements ShouldQueue
                 $resp = WhatsApp::send($phone, $this->message);
             }
 
+            $maskedPhone = WhatsAppChannel::maskPhone($phone) ?? '***';
+
             if (! $resp->isSuccessful()) {
                 $errMsg = $resp->error() ?: 'Unknown WA error';
                 if (str_contains(strtolower($errMsg), 'session') || str_contains(strtolower($errMsg), 'disconnected')) {
-                    Log::warning("[WA Message] Sesi WhatsApp belum terhubung. Pesan ke {$phone} ditunda: {$errMsg}");
+                    Log::warning("[WA Message] Sesi WhatsApp belum terhubung. Pesan ke {$maskedPhone} ditunda: {$errMsg}");
 
                     return;
                 }
                 throw new \RuntimeException("WA Gateway error: {$errMsg}");
             }
 
-            Log::info('WA terkirim via WhatsApp Gateway', ['phone' => $phone]);
+            Log::info('WA terkirim via WhatsApp Gateway', ['phone_masked' => $maskedPhone]);
         } catch (\Throwable $e) {
             if ($this->attempts() >= $this->tries) {
                 Log::warning('Gagal kirim WA setelah retry maksimal: '.$e->getMessage());
@@ -73,7 +76,7 @@ class SendWhatsAppMessage implements ShouldQueue
     public function failed(\Throwable $e): void
     {
         Log::error('Gagal kirim WA setelah retry maksimal.', [
-            'phone' => $this->phone,
+            'phone_masked' => WhatsAppChannel::maskPhone($this->phone),
             'err' => $e->getMessage(),
         ]);
     }
