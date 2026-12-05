@@ -1,4 +1,4 @@
-<div class="container-fluid" @if ($readyToLoad) wire:poll.30s @endif wire:init="loadDataInit">
+<div class="container-fluid" @if ($readyToLoad) wire:poll.visible.30s @endif wire:init="loadDataInit">
     <div class="nk-content-inner">
         <div class="nk-content-body">
 

@@ -1,4 +1,4 @@
-<div class="container-fluid storage-center" wire:init="loadDataInit" @if($readyToLoad) wire:poll.60s @endif>
+<div class="container-fluid storage-center" wire:init="loadDataInit" @if($readyToLoad) wire:poll.visible.60s @endif>
     <x-custom.job-progress-overlay />
     
 

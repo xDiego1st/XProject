@@ -1,4 +1,4 @@
-<div class="container-fluid" wire:init="loadDataInit" @if($readyToLoad && $hasActiveUploads) wire:poll.5s @endif>
+<div class="container-fluid" wire:init="loadDataInit" @if($readyToLoad && $hasActiveUploads) wire:poll.visible.5s @endif>
     <div class="nk-content-inner">
         <div class="nk-content-body">
             <x-custom.table.executive-header

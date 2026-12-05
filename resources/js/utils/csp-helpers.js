@@ -1051,6 +1051,54 @@ if (typeof document !== 'undefined' && !window.__cspDomDelegationBound) {
         }
     });
 
+    // Delegated header fullscreen toggle (replaces legacy Trezo custom.js)
+    document.addEventListener('click', function(event) {
+        const fsBtn = event.target && event.target.closest ? event.target.closest('#fullscreen-button, .fullscreen-btn') : null;
+        if (!fsBtn) return;
+
+        event.preventDefault();
+        const isFullscreen = Boolean(
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.mozFullScreenElement ||
+            document.msFullscreenElement
+        );
+
+        if (!isFullscreen) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+                el.requestFullscreen().catch(() => {});
+            } else if (el.webkitRequestFullscreen) {
+                el.webkitRequestFullscreen();
+            } else if (el.mozRequestFullScreen) {
+                el.mozRequestFullScreen();
+            } else if (el.msRequestFullscreen) {
+                el.msRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            } else if (document.mozCancelFullScreen) {
+                document.mozCancelFullScreen();
+            } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+            }
+        }
+    });
+
+    document.addEventListener('fullscreenchange', function() {
+        const active = Boolean(document.fullscreenElement);
+        document.querySelectorAll('#fullscreen-button, .fullscreen-btn').forEach(function(btn) {
+            btn.classList.toggle('active', active);
+            const icon = btn.querySelector('.material-symbols-outlined');
+            if (icon) {
+                icon.textContent = active ? 'fullscreen_exit' : 'fullscreen';
+            }
+        });
+    });
+
     // Capture-phase image error fallback (replaces inline onerror)
     document.addEventListener('error', function(event) {
         const img = event.target;

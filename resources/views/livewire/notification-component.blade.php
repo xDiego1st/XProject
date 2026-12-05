@@ -1,4 +1,7 @@
-<li class="dropdown notification-dropdown" style="padding:0px;" wire:poll.15s="loadNotifications">
+@php
+    $hasRealtimeBroadcast = in_array(config('broadcasting.default'), ['reverb', 'pusher', 'ably'], true);
+@endphp
+<li class="dropdown notification-dropdown" style="padding:0px;" @if(! $hasRealtimeBroadcast) wire:poll.visible.60s="loadNotifications" @endif>
     <style>
         @keyframes bell-shake {
             0% { transform: rotate(0); }

@@ -94,7 +94,6 @@
 
     @vite([
         'resources/css/app.css',
-        'resources/css/vendor.css',
         'resources/css/auth.css',
         'resources/js/app.js',
         'resources/js/modules/auth/auth-ui.js',

@@ -1,13 +1,7 @@
 <script @nonce src="{{ url('/assets/js/bundle.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/scripts.js') }}?v={{ filemtime(public_path('assets/js/scripts.js')) }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/sidebar-menu.js') }}?v={{ filemtime(public_path('assets/js/sidebar-menu.js')) }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/dragdrop.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/rangeslider.min.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/quill.min.js') }}" data-navigate-once></script>
-{{-- <script @nonce src="{{ url('/assets/js/data-table.js') }}"></script> --}}
-<script @nonce src="{{ url('/assets/js/prism.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/clipboard.min.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/feather.min.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/simplebar.min.js') }}" data-navigate-once></script>
 <script @nonce data-navigate-once>
     /**
@@ -56,24 +50,8 @@
     })();
 </script>
 <script @nonce src="{{ url('/assets/js/apexcharts.min.js') }}" data-navigate-once></script>
-{{-- <script @nonce src="{{ url('/assets/js/echarts.js') }}"></script> --}}
 <script @nonce src="{{ url('/assets/js/swiper-bundle.min.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/fullcalendar.main.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/jsvectormap.min.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/world-merc.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/moment.min.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/lightpick.js') }}" data-navigate-once></script>
-{{-- custom/apexcharts.js is unused template demo code --}}
-<script @nonce src="{{ url('/assets/js/custom/echarts.js') }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/custom/custom.js') }}?v={{ filemtime(public_path('assets/js/custom/custom.js')) }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/custom/custom-scripts.js') }}?v={{ filemtime(public_path('assets/js/custom/custom-scripts.js')) }}" data-navigate-once></script>
-<script @nonce src="{{ asset('assets/js/libs/editors/summernote.js') }}" data-navigate-once></script>
-<script @nonce src="{{ asset('assets/js/editors.js') }}" data-navigate-once></script>
-<script @nonce src="{{ asset('assets/js/libs/editors/tinymce.js') }}" data-navigate-once></script>
-<script @nonce src="{{ asset('assets/js/libs/editors/quill.js') }}" data-navigate-once></script>
-<script @nonce src="{{ asset('assets/js/example-sweetalert.js') }}" data-navigate-once></script>
-
-<script @nonce src="{{ asset('assets/js/charts/chart-ecommerce.js') }}" data-navigate-once></script>
 <!-- MapLibre GL & MapPickerV2 Core Scripts -->
 <script @nonce src="{{ asset('assets/vendor/maplibre/maplibre-gl.js') }}" data-navigate-once></script>
 <script @nonce src="{{ asset('assets/vendor/maplibre/map-picker-v2.js') }}?v={{ file_exists(public_path('assets/vendor/maplibre/map-picker-v2.js')) ? filemtime(public_path('assets/vendor/maplibre/map-picker-v2.js')) : '1.0' }}" data-navigate-once></script>
@@ -196,23 +174,44 @@
     }, true); // Use capture phase to intercept before the package listener
 
     /**
-     * Global Tooltip Anti-Stuck & Lifecycle Supervisor
-     * Prevents tooltips from freezing/sticking on buttons, touch taps, Livewire DOM updates, and modal popups.
+     * Unified Livewire-Aware Tooltip Anti-Stuck & Lifecycle Supervisor
+     * Single canonical supervisor (deduplicated from base.blade.php) preventing ghost/stuck tooltips.
      */
     (function () {
-        function purgeTooltips() {
+        if (window.__appTooltipSupervisorBound) return;
+        window.__appTooltipSupervisorBound = true;
+
+        var tooltipSyncTimer = null;
+        var TOOLTIP_SELECTOR = [
+            '[data-bs-toggle="tooltip"]',
+            '[data-toggle="tooltip"]',
+            '[data-tooltip]',
+            '.btn-tooltip',
+            '.nk-content button[title]',
+            '.nk-content a[title]',
+            '.nk-footer button[title]',
+            '.nk-footer a[title]'
+        ].join(', ');
+
+        function purgeTooltips(forceAll) {
             try {
                 if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
-                    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], .btn-tooltip').forEach(function (el) {
+                    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], [data-tooltip], [data-bs-title], .btn-tooltip').forEach(function (el) {
                         var inst = bootstrap.Tooltip.getInstance(el);
                         if (inst) {
                             try { inst.hide(); } catch (err) {}
                         }
                     });
                 }
-                // Purge any orphaned tooltip elements lingering in the body
                 document.querySelectorAll('.tooltip').forEach(function (tip) {
-                    tip.remove();
+                    if (forceAll !== false) {
+                        tip.remove();
+                        return;
+                    }
+                    var id = tip.getAttribute('id');
+                    if (id && !document.querySelector('[aria-describedby="' + id + '"]')) {
+                        tip.remove();
+                    }
                 });
             } catch (e) {}
         }
@@ -220,24 +219,54 @@
         function safeInitTooltips(root) {
             try {
                 if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+                purgeTooltips(false);
                 var scope = root || document;
-                var list = scope.querySelectorAll('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], .btn-tooltip');
-                list.forEach(function (el) {
+                scope.querySelectorAll(TOOLTIP_SELECTOR).forEach(function (el) {
+                    if (el.closest('.nk-sidebar')) return;
+                    var bsToggle = el.getAttribute('data-bs-toggle');
+                    var hasExplicitDataTooltip = el.hasAttribute('data-tooltip');
+                    if (bsToggle && bsToggle !== 'tooltip' && !hasExplicitDataTooltip) return;
+
+                    var text = el.getAttribute('data-bs-title') || el.getAttribute('data-tooltip') || el.getAttribute('title');
+                    if (!text || !text.trim()) return;
+
+                    var existing = bootstrap.Tooltip.getInstance(el);
+                    if (existing) {
+                        if (typeof existing.setContent === 'function' && el.dataset.lastTipText !== text) {
+                            existing.setContent({ '.tooltip-inner': text });
+                            el.dataset.lastTipText = text;
+                        }
+                        return;
+                    }
+
+                    el.setAttribute('data-bs-title', text);
+                    if (el.hasAttribute('title')) {
+                        el.removeAttribute('title');
+                    }
+                    el.dataset.lastTipText = text;
+
                     bootstrap.Tooltip.getOrCreateInstance(el, {
                         container: 'body',
-                        trigger: 'hover', // Crucial: avoid 'focus' trigger so clicks/taps never keep the tooltip stuck
+                        trigger: 'hover',
+                        delay: { show: 160, hide: 50 },
                         boundary: 'clippingParents'
                     });
                 });
             } catch (e) {}
         }
 
-        window.purgeAllTooltips = purgeTooltips;
-        window.safeInitTooltips = safeInitTooltips;
+        function scheduleTooltipSync() {
+            if (tooltipSyncTimer) clearTimeout(tooltipSyncTimer);
+            tooltipSyncTimer = setTimeout(safeInitTooltips, 80);
+        }
 
-        // 1. Immediately dismiss tooltip and blur button when clicking or tapping ANY button/link/trigger
+        window.purgeAllTooltips = purgeTooltips;
+        window.disposeOrphanedTooltips = purgeTooltips;
+        window.safeInitTooltips = safeInitTooltips;
+        window.syncAppTooltips = safeInitTooltips;
+
         document.addEventListener('click', function (e) {
-            var trigger = e.target.closest('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], .btn-tooltip, button, a.btn');
+            var trigger = e.target && e.target.closest ? e.target.closest('[data-bs-title], [data-bs-toggle="tooltip"], [data-toggle="tooltip"], [data-tooltip], .btn-tooltip, button, a.btn') : null;
             if (trigger) {
                 if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
                     var inst = bootstrap.Tooltip.getInstance(trigger);
@@ -249,15 +278,13 @@
                     trigger.blur();
                 }
             }
-            // Ensure no visible tooltip lingers after a click
             document.querySelectorAll('.tooltip.show').forEach(function (tip) {
                 tip.remove();
             });
         }, true);
 
-        // 2. Mobile touch auto-dismiss: if touched anywhere, purge visible tooltips shortly
         document.addEventListener('touchstart', function (e) {
-            var isInsideTooltip = e.target.closest('.tooltip');
+            var isInsideTooltip = e.target && e.target.closest ? e.target.closest('.tooltip') : null;
             if (!isInsideTooltip) {
                 setTimeout(function () {
                     document.querySelectorAll('.tooltip').forEach(function (tip) {
@@ -267,18 +294,17 @@
             }
         }, { passive: true });
 
-        // 3. Purge tooltips when SweetAlert or Bootstrap Modal opens
         if (typeof MutationObserver !== 'undefined') {
             var observer = new MutationObserver(function (mutations) {
                 mutations.forEach(function (mutation) {
                     if (mutation.addedNodes) {
                         mutation.addedNodes.forEach(function (node) {
                             if (node.nodeType === 1 && (
-                                (node.classList && node.classList.contains('swal2-container')) || 
+                                (node.classList && node.classList.contains('swal2-container')) ||
                                 (node.classList && node.classList.contains('modal-backdrop')) ||
                                 (node.classList && node.classList.contains('modal'))
                             )) {
-                                purgeTooltips();
+                                purgeTooltips(true);
                             }
                         });
                     }
@@ -287,45 +313,26 @@
             observer.observe(document.body, { childList: true });
         }
 
-        // 4. Livewire hooks to eliminate orphan tooltips during DOM morphing
-        if (typeof Livewire !== 'undefined') {
-            Livewire.hook('commit', function () {
-                purgeTooltips();
-            });
-            Livewire.hook('morph.updating', function () {
-                purgeTooltips();
-            });
-            Livewire.hook('morph.updated', function () {
-                safeInitTooltips();
-            });
+        function bindLivewireTooltipHooks() {
+            if (window.__appTooltipLivewireBound || typeof Livewire === 'undefined') return;
+            window.__appTooltipLivewireBound = true;
+            Livewire.hook('commit', function () { purgeTooltips(true); });
+            Livewire.hook('morph.updating', function () { purgeTooltips(true); });
+            Livewire.hook('morph.updated', scheduleTooltipSync);
         }
+
+        bindLivewireTooltipHooks();
         document.addEventListener('livewire:initialized', function () {
-            if (typeof Livewire !== 'undefined') {
-                Livewire.hook('commit', function () {
-                    purgeTooltips();
-                });
-                Livewire.hook('morph.updating', function () {
-                    purgeTooltips();
-                });
-                Livewire.hook('morph.updated', function () {
-                    safeInitTooltips();
-                });
-            }
-            safeInitTooltips();
+            bindLivewireTooltipHooks();
+            scheduleTooltipSync();
         });
-
+        document.addEventListener('livewire:navigating', function () { purgeTooltips(true); });
         document.addEventListener('livewire:navigated', function () {
-            purgeTooltips();
-            safeInitTooltips();
+            purgeTooltips(true);
+            scheduleTooltipSync();
         });
-
-        document.addEventListener('DOMContentLoaded', function () {
-            safeInitTooltips();
-        });
-
-        window.addEventListener('load', function () {
-            safeInitTooltips();
-        });
+        document.addEventListener('DOMContentLoaded', scheduleTooltipSync);
+        window.addEventListener('load', scheduleTooltipSync);
     })();
 
     /**

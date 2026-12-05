@@ -76,9 +76,14 @@ class SidebarExpandAllSubmenuTest extends TestCase
 
         $component = Livewire::test(Sidebar::class);
 
-        // Check CSS styling presence
-        $component->assertSeeHtml('.sidebar-expand-toggle-btn');
-        $component->assertSeeHtml('.sidebar-expand-toggle-btn.is-expanded');
+        // Check compiled CSS styling presence (extracted from inline sidebar <style> into Vite bundle)
+        $sidebarCss = file_get_contents(resource_path('css/components/sidebar.css'));
+        $vendorCss = file_get_contents(resource_path('css/vendor.css'));
+        $this->assertIsString($sidebarCss);
+        $this->assertIsString($vendorCss);
+        $this->assertStringContainsString('./components/sidebar.css', $vendorCss);
+        $this->assertStringContainsString('.sidebar-expand-toggle-btn', $sidebarCss);
+        $this->assertStringContainsString('.sidebar-expand-toggle-btn.is-expanded', $sidebarCss);
 
         // Check JavaScript controller presence
         $component->assertSeeHtml('app_sidebar_expand_all');

@@ -102,13 +102,16 @@ class CardHeaderAndTooltipStandardTest extends TestCase
     public function test_base_layout_contains_global_livewire_aware_tooltip_supervisor(): void
     {
         $baseLayout = file_get_contents(resource_path('views/layouts/base.blade.php'));
+        $scriptsPartial = file_get_contents(resource_path('views/partials/scripts.blade.php'));
 
         $this->assertIsString($baseLayout);
-        $this->assertStringContainsString('window.syncAppTooltips', $baseLayout);
-        $this->assertStringContainsString('disposeOrphanedTooltips', $baseLayout);
-        $this->assertStringContainsString('livewire:navigating', $baseLayout);
-        $this->assertStringContainsString('livewire:navigated', $baseLayout);
+        $this->assertIsString($scriptsPartial);
+        $this->assertStringContainsString("@include('partials.scripts')", $baseLayout);
         $this->assertStringContainsString('.app-tooltip-hint', $baseLayout);
+        $this->assertStringContainsString('window.syncAppTooltips', $scriptsPartial);
+        $this->assertStringContainsString('disposeOrphanedTooltips', $scriptsPartial);
+        $this->assertStringContainsString('livewire:navigating', $scriptsPartial);
+        $this->assertStringContainsString('livewire:navigated', $scriptsPartial);
     }
 
     public function test_toolbar_and_pagination_render_csp_safe_alpine_and_layman_tooltips(): void
@@ -203,10 +206,10 @@ class CardHeaderAndTooltipStandardTest extends TestCase
 
     public function test_no_bootstrap_dropdown_trigger_is_wrapped_inside_tooltip_span(): void
     {
-        $baseLayout = file_get_contents(resource_path('views/layouts/base.blade.php'));
-        $this->assertIsString($baseLayout);
-        $this->assertStringContainsString('hasExplicitDataTooltip', $baseLayout);
-        $this->assertStringContainsString("'[data-tooltip]'", $baseLayout);
+        $scriptsPartial = file_get_contents(resource_path('views/partials/scripts.blade.php'));
+        $this->assertIsString($scriptsPartial);
+        $this->assertStringContainsString('hasExplicitDataTooltip', $scriptsPartial);
+        $this->assertStringContainsString("'[data-tooltip]'", $scriptsPartial);
 
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator(resource_path('views'))

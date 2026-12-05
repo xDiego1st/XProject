@@ -428,6 +428,6 @@
     </style>
 
     @push('scripts')
-        <script @nonce src="{{ asset('assets/js/dinamis-form-alpine-v2.js') . '?v=' . time() }}"></script>
+        <script @nonce src="{{ asset('assets/js/dinamis-form-alpine-v2.js') . '?v=' . filemtime(public_path('assets/js/dinamis-form-alpine-v2.js')) }}" data-navigate-once></script>
     @endpush
 </div>
