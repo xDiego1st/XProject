@@ -9,14 +9,12 @@ use App\Livewire\System\Iam\IamSimulator;
 use App\Livewire\System\Iam\IamUserOverrideManager;
 use App\Models\Iam\IamFeatureFlag;
 use App\Models\Iam\IamPermissionGroup;
-use App\Models\Iam\IamPermissionGroupItem;
 use App\Models\Iam\IamUserOverride;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Iam\AuthorizationService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -58,16 +56,7 @@ class IamCenterUiTest extends TestCase
             'is_active' => true,
             'sort_order' => 1,
         ]);
-        if (Schema::hasTable('iam_permission_group_items')) {
-            IamPermissionGroupItem::firstOrCreate([
-                'group_id' => $group->id,
-                'permission_id' => $this->testPerm->id,
-            ], [
-                'sort_order' => 1,
-            ]);
-        } else {
-            $this->testPerm->update(['group_id' => $group->id]);
-        }
+        $this->testPerm->update(['group_id' => $group->id]);
 
         $this->superAdminUser = User::factory()->create();
         $this->superAdminUser->syncRoles(['SUPER-ADMIN']);

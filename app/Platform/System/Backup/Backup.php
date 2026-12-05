@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Platform\System\Backup;
 
-use App\Models\BackupLog;
 use App\Models\CloudStorageConnection;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -94,11 +92,6 @@ class Backup extends Model
         } finally {
             fclose($stream);
         }
-    }
-
-    public function logs(): HasMany
-    {
-        return $this->hasMany(BackupLog::class, 'backup_id')->orderBy('created_at', 'asc');
     }
 
     public function creator(): BelongsTo

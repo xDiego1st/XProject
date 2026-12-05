@@ -1,9 +1,7 @@
 @props(['permission'])
 
 @php
-    $group = \Illuminate\Support\Facades\Schema::hasTable('iam_permission_group_items')
-        ? $permission->groupItems->first()?->group
-        : $permission->group;
+    $group = $permission->group;
     $color = $group ? $group->color : 'secondary';
     $icon = $group ? $group->icon : 'ni ni-lock-alt';
 @endphp

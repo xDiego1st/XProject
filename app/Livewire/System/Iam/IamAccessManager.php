@@ -33,8 +33,7 @@ class IamAccessManager extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $roles = Role::when($hasMeta, fn ($q) => $q->with('metadata'))
+        $roles = Role::query()
             ->orderBy('level', 'desc')
             ->orderBy('name')
             ->get();
@@ -134,9 +133,7 @@ class IamAccessManager extends Component
             return null;
         }
 
-        $relations = Schema::hasTable('iam_role_metadata') ? ['metadata', 'permissions'] : ['permissions'];
-
-        return Role::with($relations)->find($this->selectedRoleId);
+        return Role::with(['permissions'])->find($this->selectedRoleId);
     }
 
     public function togglePermission(string $permName): void
@@ -173,17 +170,12 @@ class IamAccessManager extends Component
 
         $this->authorizeRolePermissionMutation($role);
 
-        $hasGroupItems = Schema::hasTable('iam_permission_group_items');
-        $group = $hasGroupItems
-            ? IamPermissionGroup::with('items.permission')->find($groupId)
-            : IamPermissionGroup::with('permissions')->find($groupId);
+        $group = IamPermissionGroup::with('permissions')->find($groupId);
         if (! $group) {
             return;
         }
 
-        $permNames = $hasGroupItems
-            ? $group->items->pluck('permission.name')->filter()->toArray()
-            : $group->permissions->pluck('name')->filter()->toArray();
+        $permNames = $group->permissions->pluck('name')->filter()->toArray();
 
         // Enforce TTD prohibition for role USER
         if ($role->name === 'USER') {
@@ -209,17 +201,12 @@ class IamAccessManager extends Component
 
         $this->authorizeRolePermissionMutation($role);
 
-        $hasGroupItems = Schema::hasTable('iam_permission_group_items');
-        $group = $hasGroupItems
-            ? IamPermissionGroup::with('items.permission')->find($groupId)
-            : IamPermissionGroup::with('permissions')->find($groupId);
+        $group = IamPermissionGroup::with('permissions')->find($groupId);
         if (! $group) {
             return;
         }
 
-        $permNames = $hasGroupItems
-            ? $group->items->pluck('permission.name')->filter()->toArray()
-            : $group->permissions->pluck('name')->filter()->toArray();
+        $permNames = $group->permissions->pluck('name')->filter()->toArray();
         $this->selectedPermissions = array_values(array_diff($this->selectedPermissions, $permNames));
     }
 
@@ -298,28 +285,18 @@ class IamAccessManager extends Component
 
     public function render()
     {
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $hasGroupItems = Schema::hasTable('iam_permission_group_items');
-
-        $roles = Role::with($hasMeta ? ['metadata', 'permissions'] : ['permissions'])
+        $roles = Role::with(['permissions'])
             ->withCount(['users', 'permissions'])
             ->orderBy('level', 'desc')
             ->orderBy('name')
             ->get();
 
-        $groupsQuery = $hasGroupItems
-            ? IamPermissionGroup::with(['items.permission' => function ($q) {
-                $q->orderBy('name');
-            }])
-            : IamPermissionGroup::with(['permissions' => function ($q) {
-                $q->orderBy('name');
-            }]);
-
-        $groups = $groupsQuery->where('is_active', true)->orderBy('sort_order')->get();
+        $groups = IamPermissionGroup::with(['permissions' => function ($q) {
+            $q->orderBy('name');
+        }])->where('is_active', true)->orderBy('sort_order')->get();
 
         // Calculate card styling and metadata
-        $roleCards = $roles->map(function ($r) use ($hasMeta) {
-            $meta = $hasMeta ? $r->metadata : null;
+        $roleCards = $roles->map(function ($r) {
             $name = $r->name;
             $isSuperAdmin = ($name === 'SUPER-ADMIN');
             $style = match ($name) {
@@ -353,15 +330,15 @@ class IamAccessManager extends Component
                     'icon' => 'ni ni-layers',
                     'icon_color' => 'text-amber-600 dark:text-amber-400',
                     'ring_active' => 'ring-2 ring-amber-500 shadow-md',
-                    'desc' => $meta?->description ?? $r->description ?? "Role operasional khusus: {$name}",
+                    'desc' => $r->description ?? "Role operasional khusus: {$name}",
                 ],
             };
 
             return [
                 'model' => $r,
                 'name' => $name,
-                'display_name' => $meta?->display_name ?? $name,
-                'is_system' => $meta?->is_system ?? $r->is_system ?? in_array($name, ['SUPER-ADMIN', 'ADMINISTRATOR', 'ADMIN', 'USER']),
+                'display_name' => $name,
+                'is_system' => $r->is_system ?? in_array($name, ['SUPER-ADMIN', 'ADMINISTRATOR', 'ADMIN', 'USER']),
                 'is_super_admin' => $isSuperAdmin,
                 'users_count' => $r->users_count,
                 'permissions_count' => $isSuperAdmin ? 'Semua (Bypass)' : $r->permissions_count,
@@ -378,7 +355,6 @@ class IamAccessManager extends Component
             'roles' => $roles,
             'roleCards' => $roleCards,
             'groups' => $groups,
-            'hasMeta' => $hasMeta,
             'selectedRole' => $this->selectedRole,
             'hasUnsavedChanges' => $this->hasUnsavedChanges,
             'search' => $search,

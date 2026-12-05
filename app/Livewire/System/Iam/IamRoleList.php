@@ -2,7 +2,6 @@
 
 namespace App\Livewire\System\Iam;
 
-use App\Models\Iam\IamRoleMetadata;
 use App\Models\Role;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
@@ -10,7 +9,6 @@ use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 class IamRoleList extends Component
@@ -111,18 +109,12 @@ class IamRoleList extends Component
 
     public function search()
     {
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $query = Role::with($hasMeta ? ['metadata', 'permissions'] : ['permissions'])
+        $query = Role::with(['permissions'])
             ->withCount(['users', 'permissions']);
 
         if ($this->search) {
             $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(function ($q) use ($likeOp, $hasMeta) {
-                $q->where('name', $likeOp, "%{$this->search}%");
-                if ($hasMeta) {
-                    $q->orWhereHas('metadata', fn ($sub) => $sub->where('display_name', $likeOp, "%{$this->search}%"));
-                }
-            });
+            $query->where('name', $likeOp, "%{$this->search}%");
         }
 
         // Apply filters
@@ -147,8 +139,7 @@ class IamRoleList extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $sourceRole = Role::with($hasMeta ? ['permissions', 'metadata'] : ['permissions'])->findOrFail($roleId);
+        $sourceRole = Role::with(['permissions'])->findOrFail($roleId);
         $sourceLevel = (int) ($sourceRole->level ?? Role::getDefaultLevel($sourceRole->name));
 
         if (strtoupper($sourceRole->name) === 'SUPER-ADMIN' || $sourceLevel >= 100) {
@@ -178,27 +169,6 @@ class IamRoleList extends Component
         }
         $newRole->syncPermissions($permsToSync);
 
-        if ($hasMeta) {
-            $sourceMetadata = $sourceRole->metadata;
-            if ($sourceMetadata) {
-                $sourceMetadata->replicate([
-                    'role_id', 'is_system', 'created_at', 'updated_at', 'created_by', 'updated_by',
-                ])->fill([
-                    'role_id' => $newRole->id,
-                    'display_name' => $sourceMetadata->display_name.' (Copy)',
-                    'is_system' => false,
-                    'created_by' => auth()->id(),
-                ])->save();
-            } else {
-                IamRoleMetadata::create([
-                    'role_id' => $newRole->id,
-                    'display_name' => $newRole->name,
-                    'is_system' => false,
-                    'created_by' => auth()->id(),
-                ]);
-            }
-        }
-
         app(UnifiedAuthorizationService::class)->invalidateAllCache();
 
         UnifiedAuditLogger::record(
@@ -219,10 +189,9 @@ class IamRoleList extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $role = Role::with($hasMeta ? 'metadata' : [])->findOrFail($roleId);
+        $role = Role::findOrFail($roleId);
 
-        $isSystem = (bool) $role->is_system || ($hasMeta && (bool) $role->metadata?->is_system);
+        $isSystem = (bool) $role->is_system;
         if ($isSystem || strtoupper($role->name) === 'SUPER-ADMIN') {
             $this->dispatch('sweet-alert', icon: 'error', title: 'Gagal', text: 'System role tidak dapat dihapus.');
 

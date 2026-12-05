@@ -1,12 +1,21 @@
 @props(['role'])
 
 @php
-    $meta = ($role->relationLoaded('metadata') || \Illuminate\Support\Facades\Schema::hasTable('iam_role_metadata')) ? $role->metadata : null;
-    $level = $meta?->level ?? $role->level ?? 10;
-    $color = $meta?->color ?? 'primary';
-    $icon = $meta?->icon ?? 'ni ni-user';
-    $isSystem = (bool) ($meta?->is_system ?? $role->is_system ?? false);
-    $displayName = $meta?->display_name ?? $role->name;
+    $level = $role->level ?? 10;
+    $color = match (strtoupper((string) $role->name)) {
+        'SUPER-ADMIN' => 'danger',
+        'ADMIN', 'ADMINISTRATOR' => 'primary',
+        'MANAGER' => 'info',
+        default => 'secondary',
+    };
+    $icon = match (strtoupper((string) $role->name)) {
+        'SUPER-ADMIN' => 'ni ni-shield-star',
+        'ADMIN', 'ADMINISTRATOR' => 'ni ni-shield-check',
+        'MANAGER' => 'ni ni-briefcase',
+        default => 'ni ni-user',
+    };
+    $isSystem = (bool) ($role->is_system ?? false);
+    $displayName = $role->name;
 @endphp
 
 <span class="badge badge-dim bg-{{ $color }} rounded-pill">

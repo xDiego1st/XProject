@@ -4,7 +4,7 @@
             <div class="nk-content-inner">
                 <div class="nk-content-body">
                     @php
-                        $isSystemRole = (bool) $role->is_system || ($role->relationLoaded('metadata') && (bool) $role->metadata?->is_system);
+                        $isSystemRole = (bool) $role->is_system;
                     @endphp
 
                     <x-custom.table.executive-header

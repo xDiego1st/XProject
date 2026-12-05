@@ -349,7 +349,7 @@
                         <div>
                             <span class="text-muted small fw-bold text-uppercase d-block" style="font-size: 11px;">Role Sedang Dikelola</span>
                             <h4 class="fw-bold mb-0 mt-1 text-dark" style="font-size: clamp(1.1rem, 2vw, 1.4rem);">
-                                {{ $selectedRole ? (($hasMeta ? $selectedRole->metadata?->display_name : null) ?? $selectedRole->name) : '-' }}
+                                {{ $selectedRole ? $selectedRole->name : '-' }}
                             </h4>
                         </div>
                         <div class="sec-icon-circle" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
@@ -519,7 +519,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <h4 class="title fs-15px fw-bold text-dark mb-0">
-                                    Konfigurasi Izin: {{ \Illuminate\Support\Facades\Schema::hasTable('iam_role_metadata') ? ($selectedRole->metadata?->display_name ?? $selectedRole->name) : $selectedRole->name }}
+                                    Konfigurasi Izin: {{ $selectedRole->name }}
                                 </h4>
                                 @if ($selectedRole->name === 'SUPER-ADMIN')
                                     <span class="badge bg-indigo-dim text-indigo border border-indigo-subtle fs-10px rounded-pill"
@@ -609,9 +609,7 @@
                     <div class="row g-3">
                         @forelse ($groups as $group)
                             @php
-                                $groupPerms = $group->relationLoaded('items')
-                                    ? $group->items->pluck('permission')->filter()
-                                    : ($group->relationLoaded('permissions') ? $group->permissions : collect());
+                                $groupPerms = $group->relationLoaded('permissions') ? $group->permissions : collect();
                                 $totalInGroup = $groupPerms->count();
                                 $groupPermNames = $groupPerms->pluck('name')->values()->all();
                                 $groupItemPayload = $groupPerms->map(fn($p) => [

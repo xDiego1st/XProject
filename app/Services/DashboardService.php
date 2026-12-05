@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\User;
 use App\Platform\Iam\FeatureFlagService;
-use App\Platform\Iam\IamRoutePermission;
 use App\Platform\Iam\MenuAccessRegistry;
 use App\Services\System\VisitorService;
 use Carbon\Carbon;
@@ -24,13 +23,6 @@ class DashboardService
      * @var array<string, bool>
      */
     protected array $tableExistsCache = [];
-
-    /**
-     * Request-scoped active iam_route_permissions map keyed by route_name.
-     *
-     * @var array<string, IamRoutePermission>|null
-     */
-    protected ?array $routePermissionRulesCache = null;
 
     protected function tableExists(string $table): bool
     {
@@ -459,30 +451,7 @@ class DashboardService
             }
         }
 
-        // 3. Check iam_route_permissions if configured (memoized per service instance)
-        if ($this->tableExists('iam_route_permissions')) {
-            if ($this->routePermissionRulesCache === null) {
-                $this->routePermissionRulesCache = IamRoutePermission::query()
-                    ->where('is_active', true)
-                    ->with(['permission:id,name', 'featureFlag:id,key'])
-                    ->get()
-                    ->keyBy('route_name')
-                    ->all();
-            }
-
-            $routeRule = $this->routePermissionRulesCache[$routeName] ?? null;
-            if ($routeRule) {
-                if ($routeRule->featureFlag && ! app(FeatureFlagService::class)->isEnabled($routeRule->featureFlag->key, $user)) {
-                    return false;
-                }
-
-                if ($routeRule->permission && ! $user->can($routeRule->permission->name)) {
-                    return false;
-                }
-            }
-        }
-
-        // 4. Check MenuAccessRegistry required permissions
+        // 3. Check MenuAccessRegistry required permissions
         $requiredPermissions = MenuAccessRegistry::getRequiredPermissionsForRoute($routeName);
         if ($requiredPermissions !== []) {
             $hasAny = false;

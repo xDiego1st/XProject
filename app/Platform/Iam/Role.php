@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Platform\Iam;
 
-use App\Models\Iam\IamRoleMetadata;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
@@ -15,11 +13,6 @@ class Role extends SpatieRole
     public function getMorphClass(): string
     {
         return \App\Models\Role::class;
-    }
-
-    public function metadata(): HasOne
-    {
-        return $this->hasOne(IamRoleMetadata::class, 'role_id', 'id');
     }
 
     public static function getDefaultLevel(?string $name): int

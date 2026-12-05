@@ -237,9 +237,7 @@
                                     </td>
                                     <td>
                                         @php
-                                            $permGroup = \Illuminate\Support\Facades\Schema::hasTable('iam_permission_group_items')
-                                                ? $perm->groupItems->first()?->group
-                                                : $perm->group;
+                                            $permGroup = $perm->group;
                                         @endphp
                                         @if ($permGroup)
                                             <span class="badge bg-light text-primary border fs-11px px-2-5 py-1 rounded-pill d-inline-flex align-items-center gap-1">

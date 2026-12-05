@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Platform\Iam;
 
 use App\Models\Iam\IamPermissionGroup;
-use App\Models\Iam\IamPermissionGroupItem;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission as SpatiePermission;
 
@@ -23,14 +21,6 @@ class Permission extends SpatiePermission
     public function group(): BelongsTo
     {
         return $this->belongsTo(IamPermissionGroup::class, 'group_id');
-    }
-
-    /**
-     * Relasi ke group items (untuk mengetahui permission ini masuk ke group mana).
-     */
-    public function groupItems(): HasMany
-    {
-        return $this->hasMany(IamPermissionGroupItem::class, 'permission_id', 'id');
     }
 
     public function getHumanLabelAttribute(): string

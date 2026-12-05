@@ -184,15 +184,7 @@ class FeatureFlagService
     {
         $flags = [];
 
-        // 1. Explicit iam_route_permissions mapping
-        $routePermFlags = $this->getPermissionFlagMap();
-        if (! empty($routePermFlags[$permission])) {
-            foreach ($routePermFlags[$permission] as $flagKey) {
-                $flags[$flagKey] = true;
-            }
-        }
-
-        // 2. Prefix-based module.<key> mapping
+        // 1. Prefix-based module.<key> mapping
         foreach (self::MODULE_PERMISSION_PREFIXES as $prefix => $flagKey) {
             if (str_starts_with($permission, $prefix)) {
                 $flags[$flagKey] = true;
@@ -295,38 +287,6 @@ class FeatureFlagService
             }
 
             return $catalog;
-        });
-    }
-
-    /**
-     * @return array<string, array<int, string>>
-     */
-    private function getPermissionFlagMap(): array
-    {
-        $cacheKey = IamCacheManager::routePermissionsMapKey().':flags';
-
-        return Cache::remember($cacheKey, 3600, function (): array {
-            if (! Schema::hasTable('iam_route_permissions') || ! Schema::hasTable('iam_feature_flags')) {
-                return [];
-            }
-
-            $rows = IamRoutePermission::query()
-                ->where('is_active', true)
-                ->whereNotNull('feature_flag_id')
-                ->whereNotNull('permission_id')
-                ->with(['permission:id,name', 'featureFlag:id,key'])
-                ->get();
-
-            $map = [];
-            foreach ($rows as $row) {
-                $permName = $row->permission?->name;
-                $flagKey = $row->featureFlag?->key;
-                if ($permName && $flagKey) {
-                    $map[$permName][] = $flagKey;
-                }
-            }
-
-            return $map;
         });
     }
 

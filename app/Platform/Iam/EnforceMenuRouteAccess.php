@@ -81,26 +81,7 @@ class EnforceMenuRouteAccess
             }
         }
 
-        // 2. Check iam_route_permissions if configured in database
-        if (Schema::hasTable('iam_route_permissions')) {
-            $routeRule = IamRoutePermission::query()
-                ->where('route_name', $routeName)
-                ->where('is_active', true)
-                ->with(['permission:id,name', 'featureFlag:id,key'])
-                ->first();
-
-            if ($routeRule) {
-                if ($routeRule->featureFlag && ! $this->featureFlags->isEnabled($routeRule->featureFlag->key, $user)) {
-                    abort(403, "Fitur [{$routeRule->featureFlag->key}] sedang dinonaktifkan.");
-                }
-
-                if ($routeRule->permission && ! $this->authService->hasPermission($user, $routeRule->permission->name)) {
-                    abort(403, "Anda tidak memiliki izin untuk mengakses rute ini ({$routeRule->permission->name}).");
-                }
-            }
-        }
-
-        // 3. Enforce route-level UnifiedAuthorizationService permissions for mapped admin routes
+        // 2. Enforce route-level UnifiedAuthorizationService permissions for mapped admin routes
         $requiredPermissions = MenuAccessRegistry::getRequiredPermissionsForRoute($routeName);
         if ($requiredPermissions !== []) {
             $permissionsSeeded = Schema::hasTable('permissions')

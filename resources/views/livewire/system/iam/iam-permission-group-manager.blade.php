@@ -134,7 +134,7 @@
                                                         <code class="small text-primary px-2 py-0.5 border rounded">{{ $group['name'] }}</code>
                                                     </td>
                                                     <td class="text-center">
-                                                        <span class="badge badge-soft-indigo rounded-pill px-2.5 py-1">{{ $group['items_count'] }} Izin</span>
+                                                        <span class="badge badge-soft-indigo rounded-pill px-2.5 py-1">{{ $group['permissions_count'] ?? 0 }} Izin</span>
                                                     </td>
                                                     <td class="text-end pe-4">
                                                         <div class="d-inline-flex align-items-center gap-1">

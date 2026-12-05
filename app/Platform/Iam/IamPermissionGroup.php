@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Platform\Iam;
 
-use App\Models\Iam\IamPermissionGroupItem;
 use App\Models\Permission as AppPermission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,11 +38,6 @@ class IamPermissionGroup extends Model
                 $model->slug = Str::slug($model->name);
             }
         });
-    }
-
-    public function items(): HasMany
-    {
-        return $this->hasMany(IamPermissionGroupItem::class, 'group_id');
     }
 
     public function permissions(): HasMany

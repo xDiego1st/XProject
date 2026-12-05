@@ -3,14 +3,12 @@
 namespace App\Livewire\System\Iam;
 
 use App\Models\Iam\IamPermissionGroup;
-use App\Models\Iam\IamRoleMetadata;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Spatie\Permission\PermissionRegistrar;
@@ -52,12 +50,11 @@ class IamRoleDetail extends Component
 
     public function loadRole()
     {
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $this->role = Role::with($hasMeta ? ['metadata', 'users'] : ['users'])->findOrFail($this->roleId);
-        $this->display_name = ($hasMeta ? $this->role->metadata?->display_name : null) ?? $this->role->name;
-        $this->description = ($hasMeta ? $this->role->metadata?->description : null) ?? $this->role->description ?? '';
-        $this->level = ($hasMeta ? $this->role->metadata?->level : null) ?? $this->role->level ?? 10;
-        $this->color = ($hasMeta ? $this->role->metadata?->color : null) ?? 'primary';
+        $this->role = Role::with(['users'])->findOrFail($this->roleId);
+        $this->display_name = $this->role->name;
+        $this->description = $this->role->description ?? '';
+        $this->level = $this->role->level ?? 10;
+        $this->color = 'primary';
 
         $this->selectedPermissions = $this->role->permissions->pluck('name')->toArray();
     }
@@ -65,28 +62,16 @@ class IamRoleDetail extends Component
     public function loadPermissions()
     {
         $permissions = Permission::all();
-        $hasGroupItems = Schema::hasTable('iam_permission_group_items');
-        $groups = $hasGroupItems
-            ? IamPermissionGroup::with('items.permission')->orderBy('sort_order')->get()
-            : IamPermissionGroup::with('permissions')->orderBy('sort_order')->get();
+        $groups = IamPermissionGroup::with('permissions')->orderBy('sort_order')->get();
 
         $this->groupedPermissions = [];
         $assignedIds = [];
 
         foreach ($groups as $group) {
             $perms = [];
-            if ($hasGroupItems) {
-                foreach ($group->items as $item) {
-                    if ($item->permission) {
-                        $perms[] = $item->permission;
-                        $assignedIds[] = $item->permission->id;
-                    }
-                }
-            } else {
-                foreach ($group->permissions as $perm) {
-                    $perms[] = $perm;
-                    $assignedIds[] = $perm->id;
-                }
+            foreach ($group->permissions as $perm) {
+                $perms[] = $perm;
+                $assignedIds[] = $perm->id;
             }
             if (count($perms) > 0) {
                 $this->groupedPermissions[$group->display_name] = $perms;
@@ -148,8 +133,7 @@ class IamRoleDetail extends Component
         ]);
 
         // Always re-fetch role from locked $roleId to prevent model tampering
-        $hasMeta = Schema::hasTable('iam_role_metadata');
-        $role = Role::with($hasMeta ? ['metadata', 'permissions'] : ['permissions'])->findOrFail($this->roleId);
+        $role = Role::with(['permissions'])->findOrFail($this->roleId);
         $this->role = $role;
 
         $currentLevel = (int) ($role->level ?? Role::getDefaultLevel($role->name));
@@ -202,29 +186,6 @@ class IamRoleDetail extends Component
             'level' => $requestedLevel,
             'description' => $this->description,
         ]);
-
-        // Update Metadata if legacy table exists
-        if ($hasMeta) {
-            if ($role->metadata) {
-                $role->metadata->update([
-                    'display_name' => $this->display_name,
-                    'description' => $this->description,
-                    'level' => $requestedLevel,
-                    'color' => $this->color,
-                    'updated_by' => auth()->id(),
-                ]);
-            } else {
-                IamRoleMetadata::create([
-                    'role_id' => $role->id,
-                    'display_name' => $this->display_name,
-                    'description' => $this->description,
-                    'level' => $requestedLevel,
-                    'color' => $this->color,
-                    'is_system' => false,
-                    'created_by' => auth()->id(),
-                ]);
-            }
-        }
 
         // Sync permissions (do not modify SUPER-ADMIN bypass permissions)
         if (strtoupper($role->name) !== 'SUPER-ADMIN') {

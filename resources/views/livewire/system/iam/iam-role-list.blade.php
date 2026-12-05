@@ -107,9 +107,20 @@
                                     <tbody>
                                         @forelse ($data as $role)
                                             @php
-                                                $roleMeta = $role->relationLoaded('metadata') ? $role->metadata : null;
-                                                $isSysRole = (bool) ($role->is_system || $roleMeta?->is_system);
-                                                $roleLevel = (int) ($role->level ?? $roleMeta?->level ?? 10);
+                                                $isSysRole = (bool) $role->is_system;
+                                                $roleLevel = (int) ($role->level ?? 10);
+                                                $roleColor = match (strtoupper((string) $role->name)) {
+                                                    'SUPER-ADMIN' => 'danger',
+                                                    'ADMIN', 'ADMINISTRATOR' => 'primary',
+                                                    'MANAGER' => 'info',
+                                                    default => 'secondary',
+                                                };
+                                                $roleIcon = match (strtoupper((string) $role->name)) {
+                                                    'SUPER-ADMIN' => 'ni ni-shield-star',
+                                                    'ADMIN', 'ADMINISTRATOR' => 'ni ni-shield-check',
+                                                    'MANAGER' => 'ni ni-briefcase',
+                                                    default => 'ni ni-shield',
+                                                };
                                             @endphp
                                             <tr class="user-row-item" wire:key="role-row-{{ $role->id }}">
                                                 <td class="ps-4">
@@ -122,11 +133,11 @@
                                                 </td>
                                                 <td>
                                                     <a href="/system/iam/roles/{{ $role->id }}" class="d-inline-flex align-items-center gap-2.5 text-decoration-none">
-                                                        <div class="user-avatar sm bg-{{ $roleMeta?->color ?? 'primary' }}">
-                                                            <em class="icon {{ $roleMeta?->icon ?? 'ni ni-shield' }}"></em>
+                                                        <div class="user-avatar sm bg-{{ $roleColor }}">
+                                                            <em class="icon {{ $roleIcon }}"></em>
                                                         </div>
                                                         <div>
-                                                            <div class="fw-bold text-dark">{{ $roleMeta?->display_name ?? $role->name }}</div>
+                                                            <div class="fw-bold text-dark">{{ $role->name }}</div>
                                                             <code class="small text-muted">{{ $role->name }}</code>
                                                         </div>
                                                     </a>

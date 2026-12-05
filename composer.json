@@ -21,7 +21,6 @@
         "league/flysystem-aws-s3-v3": "^3.0",
         "livewire/livewire": "^4.0",
         "maatwebsite/excel": "^3.1",
-        "shetabit/visitor": "^4.4",
         "spatie/image": "^3.8",
         "spatie/image-optimizer": "^1.8",
         "spatie/laravel-backup": "^10.3",
@@ -32,16 +31,13 @@
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.0",
         "barryvdh/laravel-ide-helper": "^3.6",
-        "deployer/deployer": "^7.5",
         "laravel/boost": "^2.10",
         "laravel/pint": "^1.0",
-        "laravel/sail": "^1.18",
         "laravel/telescope": "^5.20",
         "laravel/tinker": "^3.0",
         "mockery/mockery": "^1.4.4",
         "nunomaduro/collision": "^8.0",
-        "phpunit/phpunit": "^13.4",
-        "spatie/laravel-ignition": "^2.0"
+        "phpunit/phpunit": "^13.4"
     },
     "autoload": {
         "psr-4": {

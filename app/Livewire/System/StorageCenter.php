@@ -6,11 +6,9 @@ namespace App\Livewire\System;
 
 use App\Jobs\Storage\ScanStorageOrphansJob;
 use App\Jobs\Tracked\BulkStorageActionJob;
-use App\Models\StorageBrokenLink;
 use App\Models\StorageQuarantinedFile;
 use App\Models\StorageRetentionRule;
 use App\Models\StorageScanHistory;
-use App\Models\StorageUnusedAsset;
 use App\Platform\Storage\Support\PathJail;
 use App\Platform\TaskQueue\WithJobProgress;
 use App\Policies\StoragePolicy;
@@ -679,30 +677,6 @@ class StorageCenter extends Component
                 ];
                 $this->previewModalOpen = true;
             }
-        } elseif (($category === 'unused_assets' || $category === 'unused') && Schema::hasTable('storage_unused_assets')) {
-            $asset = is_numeric($identifier)
-                ? StorageUnusedAsset::find($identifier)
-                : StorageUnusedAsset::where('relative_path', $identifier)->first();
-
-            if ($asset) {
-                $fullPath = base_path($asset->relative_path);
-                $ext = strtolower((string) $asset->extension);
-                $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'ico'], true);
-                $isText = in_array($ext, ['txt', 'json', 'log', 'csv', 'md'], true);
-
-                $this->previewData = [
-                    'title' => $asset->filename,
-                    'path' => $asset->relative_path,
-                    'size' => $asset->formatted_size,
-                    'date' => $asset->last_scanned_at ? $asset->last_scanned_at->format('d M Y H:i') : '-',
-                    'is_image' => $isImage,
-                    'is_pdf' => $ext === 'pdf',
-                    'is_text' => $isText,
-                    'url' => $asset->preview_url,
-                    'text_content' => ($isText && File::exists($fullPath)) ? mb_substr(File::get($fullPath), 0, 5000) : '',
-                ];
-                $this->previewModalOpen = true;
-            }
         }
     }
 
@@ -901,44 +875,7 @@ class StorageCenter extends Component
     {
         $this->authorizeManage();
 
-        if (! Schema::hasTable('storage_unused_assets')) {
-            $this->alertMessage('warning', 'Peringatan', 'Tabel aset template belum tersedia.', 3000);
-
-            return null;
-        }
-
-        if ($this->selectAllMatching) {
-            $excludedIntIds = array_values(array_filter(array_map(
-                static fn (string $id): int => is_numeric($id) ? (int) $id : 0,
-                $this->excludedIds
-            ), static fn (int $id): bool => $id > 0));
-
-            $ids = $this->getUnusedAssetsQuery()
-                ->when($excludedIntIds !== [], fn ($q) => $q->whereNotIn('id', $excludedIntIds))
-                ->limit(150)
-                ->pluck('id')
-                ->toArray();
-        } else {
-            $ids = ! empty($this->selected)
-                ? array_map('intval', $this->selected)
-                : StorageUnusedAsset::where('status', 'detected')->limit(150)->pluck('id')->toArray();
-        }
-
-        if (empty($ids)) {
-            $this->alertMessage('warning', 'Peringatan', 'Tidak ada berkas yang dipilih untuk di-backup.', 3000);
-
-            return null;
-        }
-
-        $zipPath = app(StorageService::class)->generateBackupZip($ids);
-
-        if ($zipPath && file_exists($zipPath)) {
-            $this->alertMessage('success', 'Cadangan Dibuat', 'Arsip ZIP berhasil dibuat dan mulai diunduh.', 3000);
-
-            return response()->download($zipPath)->deleteFileAfterSend(true);
-        }
-
-        $this->alertMessage('error', 'Gagal', 'Tidak dapat membuat arsip ZIP cadangan.', 3000);
+        $this->alertMessage('warning', 'Peringatan', 'Tabel aset template belum tersedia.', 3000);
 
         return null;
     }
@@ -1035,10 +972,6 @@ class StorageCenter extends Component
             return (int) $this->getQuarantineQuery()->count();
         }
 
-        if ($this->activeTab === 'unused_assets' && Schema::hasTable('storage_unused_assets')) {
-            return (int) $this->getUnusedAssetsQuery()->count();
-        }
-
         return (int) ($this->totalData ?? 0);
     }
 
@@ -1055,9 +988,7 @@ class StorageCenter extends Component
         }
 
         if (in_array($action, ['quarantine_unused', 'delete_permanent_unused', 'whitelist_unused'], true)) {
-            return Schema::hasTable('storage_unused_assets')
-                ? (int) $this->getUnusedAssetsQuery()->count()
-                : 0;
+            return 0;
         }
 
         return $this->resolveActiveTabTotalCount();
@@ -1078,10 +1009,6 @@ class StorageCenter extends Component
 
         if ($this->activeTab === 'quarantine' && Schema::hasTable('storage_quarantined_files')) {
             return $this->getQuarantineQuery()->paginate($this->perPage)->pluck('id')->map(fn ($id): string => (string) $id)->toArray();
-        }
-
-        if ($this->activeTab === 'unused_assets' && Schema::hasTable('storage_unused_assets')) {
-            return $this->getUnusedAssetsQuery()->paginate($this->perPage)->pluck('id')->map(fn ($id): string => (string) $id)->toArray();
         }
 
         return [];
@@ -1140,31 +1067,6 @@ class StorageCenter extends Component
         );
     }
 
-    private function getUnusedAssetsQuery()
-    {
-        return StorageUnusedAsset::where('status', 'detected')
-            ->when(! empty($this->searchUnused), function ($q): void {
-                $q->where(function ($sub): void {
-                    $sub->where('filename', 'like', '%'.$this->searchUnused.'%')
-                        ->orWhere('relative_path', 'like', '%'.$this->searchUnused.'%');
-                });
-            })
-            ->when(! empty($this->filterUnusedDir), fn ($q) => $q->where('directory_group', $this->filterUnusedDir))
-            ->when(! empty($this->filterUnusedExt), fn ($q) => $q->where('extension', strtolower($this->filterUnusedExt)))
-            ->when(! empty($this->filterUnusedSize), function ($q): void {
-                if ($this->filterUnusedSize === '<50kb') {
-                    $q->where('size_bytes', '<', 51200);
-                } elseif ($this->filterUnusedSize === '50-500kb') {
-                    $q->whereBetween('size_bytes', [51200, 512000]);
-                } elseif ($this->filterUnusedSize === '>500kb') {
-                    $q->where('size_bytes', '>', 512000);
-                } elseif ($this->filterUnusedSize === '>1mb') {
-                    $q->where('size_bytes', '>', 1048576);
-                }
-            })
-            ->latest('size_bytes');
-    }
-
     private function getQuarantineQuery()
     {
         return StorageQuarantinedFile::where('status', 'active')
@@ -1220,8 +1122,6 @@ class StorageCenter extends Component
         $largeFiles = null;
         $logFiles = null;
 
-        $hasUnused = Schema::hasTable('storage_unused_assets');
-        $hasBroken = Schema::hasTable('storage_broken_links');
         $hasQuarantine = Schema::hasTable('storage_quarantined_files');
 
         if ($this->activeTab === 'orphaned') {
@@ -1236,36 +1136,22 @@ class StorageCenter extends Component
                 ])
                 ->values();
         } elseif ($this->activeTab === 'unused_assets') {
-            $unusedAssets = $hasUnused
-                ? $this->getUnusedAssetsQuery()->paginate($this->perPage)
-                : new LengthAwarePaginator([], 0, $this->perPage ?: 15);
-            $this->totalData = $unusedAssets->total();
-            $unusedDirStats = $hasUnused
-                ? StorageUnusedAsset::where('status', 'detected')
-                    ->select('directory_group', DB::raw('count(*) as count'), DB::raw('sum(size_bytes) as total_size'))
-                    ->groupBy('directory_group')
-                    ->get()
-                : collect();
-            $unusedExtensions = $hasUnused
-                ? StorageUnusedAsset::where('status', 'detected')
-                    ->select('extension', DB::raw('count(*) as count'), DB::raw('sum(size_bytes) as total_size'))
-                    ->groupBy('extension')
-                    ->get()
-                : collect();
+            $unusedAssets = new LengthAwarePaginator([], 0, $this->perPage ?: 15);
+            $this->totalData = 0;
+            $unusedDirStats = collect();
+            $unusedExtensions = collect();
         } elseif ($this->activeTab === 'broken') {
-            if ($hasBroken) {
-                $brokenLinks = StorageBrokenLink::when(! empty($this->searchBroken), function ($q): void {
-                    $q->where(function ($sub): void {
-                        $sub->where('missing_file_path', 'like', '%'.$this->searchBroken.'%')
-                            ->orWhere('target_table', 'like', '%'.$this->searchBroken.'%')
-                            ->orWhere('record_id', 'like', '%'.$this->searchBroken.'%');
-                    });
-                })->latest('id')->paginate($this->perPage);
-            } else {
-                $brokenItems = collect(is_array($latestScan?->scan_summary['broken_links'] ?? null) ? $latestScan->scan_summary['broken_links'] : [])
-                    ->map(static fn (array $item): object => (object) $item);
-                $brokenLinks = $this->paginateCollection($brokenItems, $this->perPage);
-            }
+            $brokenItems = collect(is_array($latestScan?->scan_summary['broken_links'] ?? null) ? $latestScan->scan_summary['broken_links'] : [])
+                ->when(! empty($this->searchBroken), function (Collection $items): Collection {
+                    $needle = strtolower($this->searchBroken);
+
+                    return $items->filter(static fn (array $item): bool => str_contains(strtolower((string) ($item['missing_file_path'] ?? '')), $needle)
+                        || str_contains(strtolower((string) ($item['target_table'] ?? '')), $needle)
+                        || str_contains(strtolower((string) ($item['record_id'] ?? '')), $needle));
+                })
+                ->map(static fn (array $item): object => (object) $item)
+                ->values();
+            $brokenLinks = $this->paginateCollection($brokenItems, $this->perPage);
             $this->totalData = $brokenLinks->total();
         } elseif ($this->activeTab === 'duplicates') {
             $duplicates = $service->getDuplicateFiles();
@@ -1287,8 +1173,8 @@ class StorageCenter extends Component
 
         $counts = [
             'orphaned' => (int) ($health['orphaned_count'] ?? 0),
-            'unused' => $hasUnused ? StorageUnusedAsset::where('status', 'detected')->count() : 0,
-            'unused_bytes' => $hasUnused ? (int) StorageUnusedAsset::where('status', 'detected')->sum('size_bytes') : 0,
+            'unused' => 0,
+            'unused_bytes' => 0,
             'broken' => (int) ($health['broken_links_count'] ?? 0),
             'quarantine' => $hasQuarantine ? StorageQuarantinedFile::where('status', 'active')->count() : 0,
         ];

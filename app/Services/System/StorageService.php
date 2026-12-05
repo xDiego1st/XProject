@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use App\Models\Media;
-use App\Models\StorageBrokenLink;
-use App\Models\StorageOrphanedFile;
 use App\Models\StorageQuarantinedFile;
 use App\Models\StorageRetentionRule;
 use App\Models\StorageScanHistory;
-use App\Models\StorageUnusedAsset;
-use App\Models\StorageWhitelist;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Storage\Support\PathJail;
 use Illuminate\Support\Collection;
@@ -208,27 +204,6 @@ class StorageService
 
             $orphanedBytes = (int) array_sum(array_column($orphanedFiles, 'file_size'));
 
-            // Optional compatibility mirror if legacy table exists
-            if (! empty($orphanedFiles) && Schema::hasTable('storage_orphaned_files')) {
-                $rows = array_map(static fn (array $item): array => [
-                    'scan_id' => $item['scan_id'],
-                    'file_path' => $item['file_path'],
-                    'file_name' => $item['file_name'],
-                    'file_extension' => $item['file_extension'],
-                    'mime_type' => $item['mime_type'],
-                    'file_size' => $item['file_size'],
-                    'file_hash_sha256' => $item['file_hash_sha256'],
-                    'file_last_modified' => $item['file_last_modified'],
-                    'status' => 'detected',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ], $orphanedFiles);
-
-                foreach (array_chunk($rows, 200) as $chunk) {
-                    StorageOrphanedFile::insert($chunk);
-                }
-            }
-
             // Broken links check
             $brokenLinks = [];
             foreach ($registeredFiles as $reg) {
@@ -251,17 +226,6 @@ class StorageService
                         'missing_file_path' => $path,
                         'resolution_status' => 'unresolved',
                     ];
-                }
-            }
-
-            if (! empty($brokenLinks) && Schema::hasTable('storage_broken_links')) {
-                $rows = array_map(static fn (array $item): array => array_merge($item, [
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]), $brokenLinks);
-
-                foreach (array_chunk($rows, 200) as $chunk) {
-                    StorageBrokenLink::insert($chunk);
                 }
             }
 
@@ -390,25 +354,6 @@ class StorageService
      */
     public function getDetectedOrphanedItems(): Collection
     {
-        if (Schema::hasTable('storage_orphaned_files')) {
-            return StorageOrphanedFile::where('status', 'detected')
-                ->latest('id')
-                ->get()
-                ->map(fn (StorageOrphanedFile $item): array => [
-                    'id' => (string) $item->id,
-                    'disk' => 'public',
-                    'file_path' => $item->file_path,
-                    'file_name' => $item->file_name,
-                    'file_extension' => $item->file_extension,
-                    'mime_type' => $item->mime_type,
-                    'file_size' => $item->file_size,
-                    'formatted_size' => $item->formatted_size,
-                    'file_hash_sha256' => $item->file_hash_sha256,
-                    'file_last_modified' => $item->file_last_modified?->format('d M Y, H:i') ?? '-',
-                    'status' => $item->status,
-                ]);
-        }
-
         if (! Schema::hasTable('storage_scan_histories')) {
             return collect();
         }
@@ -448,38 +393,7 @@ class StorageService
         $expiresAt = now()->addDays(max(1, $retentionDays));
         $stringIds = array_map('strval', $orphanedIds);
 
-        if (Schema::hasTable('storage_orphaned_files')) {
-            $files = StorageOrphanedFile::whereIn('id', array_map('intval', $orphanedIds))
-                ->where('status', 'detected')
-                ->get();
-
-            foreach ($files as $file) {
-                $fullOriginalPath = $this->resolveDiskFilePath('public', (string) $file->file_path);
-                if (! $fullOriginalPath || ! File::exists($fullOriginalPath)) {
-                    continue;
-                }
-
-                $safeName = Str::slug(pathinfo($file->file_name, PATHINFO_FILENAME)).'_'.uniqid().'.'.$file->file_extension;
-                $fullQuarantinePath = $quarantineBase.'/'.$safeName;
-
-                if ($this->moveFileSafely($fullOriginalPath, $fullQuarantinePath)) {
-                    StorageQuarantinedFile::create([
-                        'original_path' => $file->file_path,
-                        'quarantine_path' => str_replace(storage_path('app/'), '', $fullQuarantinePath),
-                        'file_name' => $file->file_name,
-                        'file_size' => $file->file_size,
-                        'file_hash_sha256' => $file->file_hash_sha256,
-                        'quarantined_by' => $userId,
-                        'expires_at' => $expiresAt,
-                        'status' => 'active',
-                    ]);
-
-                    $file->update(['status' => 'quarantined']);
-                    $quarantinedCount++;
-                    $quarantinedBytes += $file->file_size;
-                }
-            }
-        } elseif (Schema::hasTable('storage_scan_histories')) {
+        if (Schema::hasTable('storage_scan_histories')) {
             $latest = StorageScanHistory::where('status', 'completed')->latest()->first();
             if ($latest && is_array($latest->scan_summary['orphaned_files'] ?? null)) {
                 $summary = $latest->scan_summary;
@@ -542,7 +456,7 @@ class StorageService
     }
 
     /**
-     * Whitelist orphaned paths in StorageWhitelist (if present) or StorageRetentionRule.
+     * Whitelist orphaned paths in StorageRetentionRule.
      *
      * @param  array<int, int|string>  $orphanedIds
      */
@@ -550,20 +464,6 @@ class StorageService
     {
         $stringIds = array_map('strval', $orphanedIds);
         $count = 0;
-
-        if (Schema::hasTable('storage_orphaned_files') && Schema::hasTable('storage_whitelists')) {
-            $files = StorageOrphanedFile::whereIn('id', array_map('intval', $orphanedIds))->get();
-            foreach ($files as $file) {
-                StorageWhitelist::firstOrCreate(
-                    ['pattern_type' => 'path', 'pattern_value' => $file->file_path],
-                    ['description' => 'Ditambahkan dari Storage Center', 'created_by' => $userId]
-                );
-                $file->update(['status' => 'whitelisted']);
-                $count++;
-            }
-
-            return $count;
-        }
 
         $latest = Schema::hasTable('storage_scan_histories')
             ? StorageScanHistory::where('status', 'completed')->latest()->first()
@@ -613,17 +513,7 @@ class StorageService
         $stringIds = array_map('strval', $orphanedIds);
         $count = 0;
 
-        if (Schema::hasTable('storage_orphaned_files')) {
-            $files = StorageOrphanedFile::whereIn('id', array_map('intval', $orphanedIds))->get();
-            foreach ($files as $file) {
-                $fullPath = $this->resolveDiskFilePath('public', (string) $file->file_path);
-                if ($fullPath && File::exists($fullPath)) {
-                    File::delete($fullPath);
-                }
-                $file->update(['status' => 'deleted_permanently']);
-                $count++;
-            }
-        } elseif (Schema::hasTable('storage_scan_histories')) {
+        if (Schema::hasTable('storage_scan_histories')) {
             $latest = StorageScanHistory::where('status', 'completed')->latest()->first();
             if ($latest && is_array($latest->scan_summary['orphaned_files'] ?? null)) {
                 $summary = $latest->scan_summary;
@@ -868,17 +758,9 @@ class StorageService
                 ? StorageScanHistory::where('status', 'completed')->latest()->first()
                 : null;
 
-            $orphanedCount = Schema::hasTable('storage_orphaned_files')
-                ? StorageOrphanedFile::where('status', 'detected')->count()
-                : (int) ($latestScan?->orphaned_files_count ?? 0);
-
-            $orphanedBytes = Schema::hasTable('storage_orphaned_files')
-                ? (int) StorageOrphanedFile::where('status', 'detected')->sum('file_size')
-                : (int) ($latestScan?->orphaned_bytes_count ?? 0);
-
-            $brokenLinksCount = Schema::hasTable('storage_broken_links')
-                ? StorageBrokenLink::where('resolution_status', 'unresolved')->count()
-                : (int) ($latestScan?->broken_links_count ?? 0);
+            $orphanedCount = (int) ($latestScan?->orphaned_files_count ?? 0);
+            $orphanedBytes = (int) ($latestScan?->orphaned_bytes_count ?? 0);
+            $brokenLinksCount = (int) ($latestScan?->broken_links_count ?? 0);
 
             $score = 100;
             $recommendations = [];
@@ -1308,10 +1190,6 @@ class StorageService
             'storage/app/public' => 0,
         ];
 
-        $now = now();
-        $detectedRelPaths = [];
-        $hasUnusedTable = Schema::hasTable('storage_unused_assets');
-
         foreach ($candidateImages as $img) {
             $filename = $img['filename'];
             $relPath = $img['relative_path'];
@@ -1322,31 +1200,8 @@ class StorageService
             }
 
             $unusedAssets[] = $img;
-            $detectedRelPaths[] = $relPath;
             $totalUnusedBytes += $img['size_bytes'];
             $byDirectory[$img['directory_group']] = ($byDirectory[$img['directory_group']] ?? 0) + 1;
-
-            if ($hasUnusedTable) {
-                StorageUnusedAsset::updateOrCreate(
-                    ['relative_path' => $relPath],
-                    [
-                        'filename' => $filename,
-                        'full_path' => $img['full_path'],
-                        'directory_group' => $img['directory_group'],
-                        'extension' => $img['extension'],
-                        'size_bytes' => $img['size_bytes'],
-                        'mime_type' => $img['mime_type'],
-                        'status' => 'detected',
-                        'last_scanned_at' => $now,
-                    ]
-                );
-            }
-        }
-
-        if ($hasUnusedTable) {
-            StorageUnusedAsset::where('status', 'detected')
-                ->whereNotIn('relative_path', $detectedRelPaths)
-                ->delete();
         }
 
         return [
@@ -1364,78 +1219,11 @@ class StorageService
      */
     public function quarantineUnusedAssets(array $ids): int
     {
-        if (! Schema::hasTable('storage_unused_assets')) {
-            return 0;
-        }
-
-        $assets = StorageUnusedAsset::whereIn('id', $ids)->where('status', 'detected')->get();
-        $count = 0;
-        $quarantineBase = storage_path('app/quarantine/assets/'.date('Y-m-d'));
-
-        if (! is_dir($quarantineBase)) {
-            File::makeDirectory($quarantineBase, 0755, true);
-        }
-
-        $retentionDays = (int) $this->getRetentionRule('retention_days', 14);
-
-        foreach ($assets as $asset) {
-            if (File::exists($asset->full_path)) {
-                $targetPath = $quarantineBase.'/'.uniqid('asset_').'_'.$asset->filename;
-                if (File::move($asset->full_path, $targetPath)) {
-                    $asset->update(['status' => 'quarantined', 'quarantined_path' => $targetPath]);
-
-                    if (Schema::hasTable('storage_quarantined_files')) {
-                        StorageQuarantinedFile::create([
-                            'original_path' => $asset->full_path,
-                            'quarantine_path' => str_replace(storage_path('app/'), '', $targetPath),
-                            'file_name' => $asset->filename,
-                            'file_size' => $asset->size_bytes,
-                            'file_hash_sha256' => $asset->file_hash,
-                            'quarantined_by' => auth()->id(),
-                            'expires_at' => now()->addDays($retentionDays),
-                            'status' => 'active',
-                        ]);
-                    }
-                    $count++;
-                }
-            }
-        }
-
-        return $count;
+        return 0;
     }
 
     public function restoreUnusedAsset(int $id): bool
     {
-        if (! Schema::hasTable('storage_unused_assets')) {
-            return false;
-        }
-
-        $asset = StorageUnusedAsset::find($id);
-        if (! $asset || $asset->status !== 'quarantined' || ! $asset->quarantined_path) {
-            return false;
-        }
-
-        if (File::exists($asset->quarantined_path)) {
-            $destDir = dirname($asset->full_path);
-            if (! is_dir($destDir)) {
-                File::makeDirectory($destDir, 0755, true);
-            }
-
-            if (File::move($asset->quarantined_path, $asset->full_path)) {
-                $asset->update(['status' => 'detected', 'quarantined_path' => null]);
-
-                if (Schema::hasTable('storage_quarantined_files')) {
-                    $relQuarantinePath = str_replace(storage_path('app/'), '', $asset->quarantined_path);
-                    StorageQuarantinedFile::whereIn('quarantine_path', [$asset->quarantined_path, $relQuarantinePath])
-                        ->update(['status' => 'restored', 'restored_at' => now()]);
-                }
-
-                $this->invalidateStorageCaches();
-
-                return true;
-            }
-        }
-
         return false;
     }
 
@@ -1444,55 +1232,12 @@ class StorageService
      */
     public function deleteUnusedAssetsPermanently(array $ids): int
     {
-        if (! Schema::hasTable('storage_unused_assets')) {
-            return 0;
-        }
-
-        $assets = StorageUnusedAsset::whereIn('id', $ids)->get();
-        $count = 0;
-
-        foreach ($assets as $asset) {
-            $pathToDelete = $asset->status === 'quarantined' ? $asset->quarantined_path : $asset->full_path;
-            if ($pathToDelete && File::exists($pathToDelete)) {
-                File::delete($pathToDelete);
-            }
-
-            if ($asset->quarantined_path && Schema::hasTable('storage_quarantined_files')) {
-                $relQuarantinePath = str_replace(storage_path('app/'), '', $asset->quarantined_path);
-                StorageQuarantinedFile::whereIn('quarantine_path', [$asset->quarantined_path, $relQuarantinePath])
-                    ->update(['status' => 'purged', 'purged_at' => now()]);
-            }
-
-            $asset->delete();
-            $count++;
-        }
-
-        return $count;
+        return 0;
     }
 
     public function whitelistUnusedAsset(int $id, string $reason = 'Aset Template Aktif'): bool
     {
-        if (! Schema::hasTable('storage_unused_assets')) {
-            return false;
-        }
-
-        $asset = StorageUnusedAsset::find($id);
-        if (! $asset) {
-            return false;
-        }
-
-        if (Schema::hasTable('storage_whitelists')) {
-            StorageWhitelist::create([
-                'pattern_type' => 'path',
-                'pattern_value' => $asset->filename,
-                'description' => $reason.' ('.$asset->relative_path.')',
-                'created_by' => auth()->id() ?? 1,
-            ]);
-        }
-
-        $asset->update(['status' => 'whitelisted']);
-
-        return true;
+        return false;
     }
 
     /**
@@ -1500,34 +1245,6 @@ class StorageService
      */
     public function generateBackupZip(array $ids): ?string
     {
-        if (empty($ids) || ! class_exists('ZipArchive') || ! Schema::hasTable('storage_unused_assets')) {
-            return null;
-        }
-
-        $assets = StorageUnusedAsset::whereIn('id', $ids)->get();
-        if ($assets->isEmpty()) {
-            return null;
-        }
-
-        $tempDir = storage_path('app/temp');
-        if (! is_dir($tempDir)) {
-            File::makeDirectory($tempDir, 0755, true);
-        }
-
-        $zipFullPath = $tempDir.'/unused_assets_backup_'.date('Ymd_His').'.zip';
-        $zip = new ZipArchive;
-        if ($zip->open($zipFullPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
-            foreach ($assets as $asset) {
-                $filePath = $asset->status === 'quarantined' ? $asset->quarantined_path : $asset->full_path;
-                if ($filePath && File::exists($filePath)) {
-                    $zip->addFile($filePath, $asset->relative_path);
-                }
-            }
-            $zip->close();
-
-            return $zipFullPath;
-        }
-
         return null;
     }
 
@@ -1644,10 +1361,6 @@ class StorageService
     private function getActiveWhitelists(): Collection
     {
         $rules = collect();
-
-        if (Schema::hasTable('storage_whitelists')) {
-            $rules = StorageWhitelist::where('is_active', true)->get();
-        }
 
         foreach ($this->getStoredWhitelistPatterns() as $pattern) {
             $rules->push((object) [

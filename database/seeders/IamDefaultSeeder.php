@@ -4,12 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\Iam\IamFeatureFlag;
 use App\Models\Iam\IamPermissionGroup;
-use App\Models\Iam\IamPermissionGroupItem;
-use App\Models\Iam\IamRoleMetadata;
 use App\Models\Iam\IamSetting;
 use App\Platform\Iam\SidebarMenuRegistry;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -94,14 +91,11 @@ class IamDefaultSeeder extends Seeder
             'organization_scope' => ['organization_scope.view', 'organization_scope.manage'],
         ];
 
-        $hasLegacyGroupItems = Schema::hasTable('iam_permission_group_items');
-
         foreach ($groupPermissions as $groupName => $permNames) {
             $groupModel = IamPermissionGroup::where('name', $groupName)->first();
             if (! $groupModel) {
                 continue;
             }
-            $sortOrder = 1;
             foreach ($permNames as $pName) {
                 $pModel = Permission::firstOrCreate(['name' => $pName, 'guard_name' => 'web']);
                 if ($pModel) {
@@ -113,13 +107,6 @@ class IamDefaultSeeder extends Seeder
                         'display_name' => Str::headline(str_replace(['.', '_', '-'], ' ', $pName)),
                         'is_system' => true,
                     ])->save();
-
-                    if ($hasLegacyGroupItems) {
-                        IamPermissionGroupItem::updateOrCreate(
-                            ['group_id' => $groupModel->id, 'permission_id' => $pModel->id],
-                            ['sort_order' => $sortOrder++]
-                        );
-                    }
                 }
             }
         }
@@ -191,8 +178,6 @@ class IamDefaultSeeder extends Seeder
             ],
         ];
 
-        $hasLegacyRoleMetadata = Schema::hasTable('iam_role_metadata');
-
         foreach ($roleMetadata as $meta) {
             $role = Role::firstOrCreate(['name' => $meta['role_name'], 'guard_name' => 'web']);
             $role->update([
@@ -200,25 +185,6 @@ class IamDefaultSeeder extends Seeder
                 'description' => $meta['description'],
                 'is_system' => $meta['is_system'],
             ]);
-
-            if ($hasLegacyRoleMetadata) {
-                IamRoleMetadata::updateOrCreate(
-                    ['role_id' => $role->id],
-                    [
-                        'display_name' => $meta['display_name'],
-                        'level' => $meta['level'],
-                        'is_system' => $meta['is_system'],
-                        'color' => $meta['color'],
-                        'icon' => $meta['icon'],
-                        'is_template' => true,
-                    ]
-                );
-            }
-        }
-
-        if ($hasLegacyRoleMetadata) {
-            $activeRoleIds = Role::whereIn('name', ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'])->pluck('id');
-            IamRoleMetadata::whereNotIn('role_id', $activeRoleIds)->delete();
         }
 
         // 4. Default Feature Flags (synced with config/platform.php extensions)

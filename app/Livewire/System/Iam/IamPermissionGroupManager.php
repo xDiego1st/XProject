@@ -3,9 +3,7 @@
 namespace App\Livewire\System\Iam;
 
 use App\Models\Iam\IamPermissionGroup;
-use App\Models\Iam\IamPermissionGroupItem;
 use App\Models\Permission;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -40,8 +38,7 @@ class IamPermissionGroupManager extends Component
 
     public function loadGroups()
     {
-        $relation = Schema::hasTable('iam_permission_group_items') ? 'items' : 'permissions';
-        $this->groups = IamPermissionGroup::withCount($relation)->orderBy('sort_order')->get()->toArray();
+        $this->groups = IamPermissionGroup::withCount('permissions')->orderBy('sort_order')->get()->toArray();
     }
 
     public function save()
@@ -106,12 +103,8 @@ class IamPermissionGroupManager extends Component
 
         $group = IamPermissionGroup::findOrFail($id);
 
-        // Remove items first
-        if (Schema::hasTable('iam_permission_group_items')) {
-            IamPermissionGroupItem::where('group_id', $id)->delete();
-        } else {
-            Permission::where('group_id', $id)->update(['group_id' => null]);
-        }
+        // Detach permissions from this group before deleting
+        Permission::where('group_id', $id)->update(['group_id' => null]);
         $group->delete();
 
         $this->loadGroups();

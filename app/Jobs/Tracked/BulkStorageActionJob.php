@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Tracked;
 
 use App\Models\ScheduledTaskLog;
-use App\Models\StorageOrphanedFile;
 use App\Models\StorageQuarantinedFile;
-use App\Models\StorageUnusedAsset;
 use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
@@ -203,10 +201,6 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
     private function countMatchingRecords(StorageService $service, array $excludedIds): int
     {
         if (in_array($this->action, ['quarantine', 'whitelist', 'delete_permanent'], true)) {
-            if (Schema::hasTable('storage_orphaned_files')) {
-                return (clone $this->buildOrphanedQuery($excludedIds))->count();
-            }
-
             return count($this->getFilteredOrphanedJsonIds($service, $excludedIds));
         }
 
@@ -216,14 +210,6 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
             }
 
             return (clone $this->buildQuarantineQuery($excludedIds))->count();
-        }
-
-        if (in_array($this->action, ['quarantine_unused', 'delete_permanent_unused', 'whitelist_unused'], true)) {
-            if (! Schema::hasTable('storage_unused_assets')) {
-                return 0;
-            }
-
-            return (clone $this->buildUnusedAssetsQuery($excludedIds))->count();
         }
 
         return 0;
@@ -245,47 +231,16 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
         $failed = 0;
 
         if (in_array($this->action, ['quarantine', 'whitelist', 'delete_permanent'], true)) {
-            if (Schema::hasTable('storage_orphaned_files')) {
-                $baseQuery = $this->buildOrphanedQuery($excludedIds);
-                $maxId = (int) ((clone $baseQuery)->max('id') ?? 0);
-                $lastId = 0;
+            $matchingIds = $this->getFilteredOrphanedJsonIds($service, $excludedIds);
+            foreach (array_chunk($matchingIds, $chunkSize) as $chunkIds) {
+                AbortIfTaskCancelled::check($this->token);
 
-                while ($maxId > 0) {
-                    AbortIfTaskCancelled::check($this->token);
+                [$chunkSucceeded, $chunkFailed] = $this->executeChunk($service, $chunkIds);
+                $succeeded += $chunkSucceeded;
+                $failed += $chunkFailed;
+                $processed += count($chunkIds);
 
-                    $chunkIds = (clone $baseQuery)
-                        ->where('id', '>', $lastId)
-                        ->where('id', '<=', $maxId)
-                        ->orderBy('id')
-                        ->limit($chunkSize)
-                        ->pluck('id')
-                        ->map(static fn ($id): string => (string) $id)
-                        ->all();
-
-                    if ($chunkIds === []) {
-                        break;
-                    }
-
-                    $lastId = (int) end($chunkIds);
-                    [$chunkSucceeded, $chunkFailed] = $this->executeChunk($service, $chunkIds);
-                    $succeeded += $chunkSucceeded;
-                    $failed += $chunkFailed;
-                    $processed += count($chunkIds);
-
-                    $this->progressTick($this->token, count($chunkIds), "{$actionLabel}: {$processed}/{$total} berkas diproses...");
-                }
-            } else {
-                $matchingIds = $this->getFilteredOrphanedJsonIds($service, $excludedIds);
-                foreach (array_chunk($matchingIds, $chunkSize) as $chunkIds) {
-                    AbortIfTaskCancelled::check($this->token);
-
-                    [$chunkSucceeded, $chunkFailed] = $this->executeChunk($service, $chunkIds);
-                    $succeeded += $chunkSucceeded;
-                    $failed += $chunkFailed;
-                    $processed += count($chunkIds);
-
-                    $this->progressTick($this->token, count($chunkIds), "{$actionLabel}: {$processed}/{$total} berkas diproses...");
-                }
+                $this->progressTick($this->token, count($chunkIds), "{$actionLabel}: {$processed}/{$total} berkas diproses...");
             }
 
             return [$processed, $succeeded, $failed];
@@ -294,8 +249,6 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
         $baseQuery = null;
         if (in_array($this->action, ['restore_quarantine', 'purge_quarantine'], true) && Schema::hasTable('storage_quarantined_files')) {
             $baseQuery = $this->buildQuarantineQuery($excludedIds);
-        } elseif (in_array($this->action, ['quarantine_unused', 'delete_permanent_unused', 'whitelist_unused'], true) && Schema::hasTable('storage_unused_assets')) {
-            $baseQuery = $this->buildUnusedAssetsQuery($excludedIds);
         }
 
         if ($baseQuery === null) {
@@ -494,48 +447,6 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
     /**
      * @param  array<int, string>  $excludedIds
      */
-    private function buildOrphanedQuery(array $excludedIds): Builder
-    {
-        $query = StorageOrphanedFile::query()->where('status', 'detected');
-        $intExcluded = array_values(array_filter(array_map(
-            static fn (string $id): int => is_numeric($id) ? (int) $id : 0,
-            $excludedIds
-        ), static fn (int $id): bool => $id > 0));
-
-        if ($intExcluded !== []) {
-            $query->whereNotIn('id', $intExcluded);
-        }
-
-        $search = trim((string) ($this->filterCriteria['searchOrphaned'] ?? ''));
-        if ($search !== '') {
-            $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $term = '%'.$search.'%';
-            $query->where(function (Builder $q) use ($likeOp, $term): void {
-                $q->where('file_name', $likeOp, $term)
-                    ->orWhere('file_path', $likeOp, $term);
-            });
-        }
-
-        $ext = strtolower(trim((string) ($this->filterCriteria['filterExtension'] ?? '')));
-        if ($ext !== '') {
-            $query->whereRaw('LOWER(file_extension) = ?', [$ext]);
-        }
-
-        $sizeRange = (string) ($this->filterCriteria['filterSizeRange'] ?? '');
-        if ($sizeRange === '<1mb') {
-            $query->where('file_size', '<', 1048576);
-        } elseif ($sizeRange === '1-10mb') {
-            $query->whereBetween('file_size', [1048576, 10485760]);
-        } elseif ($sizeRange === '>10mb') {
-            $query->where('file_size', '>', 10485760);
-        }
-
-        return $query;
-    }
-
-    /**
-     * @param  array<int, string>  $excludedIds
-     */
     private function buildQuarantineQuery(array $excludedIds): Builder
     {
         $query = StorageQuarantinedFile::query()->where('status', 'active');
@@ -556,55 +467,6 @@ class BulkStorageActionJob extends TrackedJob implements ShouldQueue
                 $q->where('file_name', $likeOp, $term)
                     ->orWhere('original_path', $likeOp, $term);
             });
-        }
-
-        return $query;
-    }
-
-    /**
-     * @param  array<int, string>  $excludedIds
-     */
-    private function buildUnusedAssetsQuery(array $excludedIds): Builder
-    {
-        $query = StorageUnusedAsset::query()->where('status', 'detected');
-        $intExcluded = array_values(array_filter(array_map(
-            static fn (string $id): int => is_numeric($id) ? (int) $id : 0,
-            $excludedIds
-        ), static fn (int $id): bool => $id > 0));
-
-        if ($intExcluded !== []) {
-            $query->whereNotIn('id', $intExcluded);
-        }
-
-        $search = trim((string) ($this->filterCriteria['searchUnused'] ?? ''));
-        if ($search !== '') {
-            $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $term = '%'.$search.'%';
-            $query->where(function (Builder $q) use ($likeOp, $term): void {
-                $q->where('filename', $likeOp, $term)
-                    ->orWhere('relative_path', $likeOp, $term);
-            });
-        }
-
-        $dir = (string) ($this->filterCriteria['filterUnusedDir'] ?? '');
-        if ($dir !== '') {
-            $query->where('directory_group', $dir);
-        }
-
-        $ext = strtolower(trim((string) ($this->filterCriteria['filterUnusedExt'] ?? '')));
-        if ($ext !== '') {
-            $query->where('extension', $ext);
-        }
-
-        $sizeRange = (string) ($this->filterCriteria['filterUnusedSize'] ?? '');
-        if ($sizeRange === '<50kb') {
-            $query->where('size_bytes', '<', 51200);
-        } elseif ($sizeRange === '50-500kb') {
-            $query->whereBetween('size_bytes', [51200, 512000]);
-        } elseif ($sizeRange === '>500kb') {
-            $query->where('size_bytes', '>', 512000);
-        } elseif ($sizeRange === '>1mb') {
-            $query->where('size_bytes', '>', 1048576);
         }
 
         return $query;
