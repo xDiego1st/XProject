@@ -18,6 +18,7 @@ use App\Platform\Contracts\CustomFieldTypeRegistry;
 use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\Contracts\FileScannerContract;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
+use App\Platform\Contracts\ReportSourceRegistry;
 use App\Platform\Contracts\SidebarCounterRegistry;
 use App\Platform\Iam\FeatureFlagService;
 use App\Platform\Iam\IamSimulatorService;
@@ -101,6 +102,7 @@ class PlatformCoreServiceProvider extends ServiceProvider
         $this->app->singleton(SidebarCounterRegistry::class);
         $this->app->singleton(DashboardWidgetRegistry::class);
         $this->app->singleton(CustomFieldTypeRegistry::class);
+        $this->app->singleton(ReportSourceRegistry::class);
         $this->app->singleton(GlobalSearchRegistry::class);
         $this->app->singleton(UserPreferenceService::class);
         $this->app->singleton(AnnouncementService::class);

@@ -22,7 +22,7 @@ class LetterFormatFactory extends Factory
         return [
             'name' => 'Format Surat '.fake()->words(2, true),
             'code' => $code,
-            'pattern' => '{prefix}/{seq}/{roman_month}/{year}',
+            'pattern' => '{PREFIX}/{SEQ}/{ROMAN_MONTH}/{YEAR}',
             'default_prefix' => $code,
             'padding_length' => 4,
             'reset_frequency' => 'yearly',

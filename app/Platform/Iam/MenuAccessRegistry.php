@@ -71,6 +71,8 @@ class MenuAccessRegistry
         'admin.system.announcements.index' => ['announcements', 'system_center'],
         'admin.system.workflows.index' => ['workflows', 'system_center'],
         'admin.system.webhooks.index' => ['webhooks', 'system_center'],
+        'admin.system.documents.index' => ['documents', 'system_center'],
+        'admin.system.reports.index' => ['reports', 'system_center'],
 
         'admin.system.storage.dashboard' => ['cloud_storage_center', 'cloud_storage'],
         'admin.system.storage.providers.index' => ['cloud_storage_center', 'cloud_storage'],
@@ -112,6 +114,8 @@ class MenuAccessRegistry
         'admin.system.announcements.index' => ['announcements.view', 'announcements.manage', 'menu.web_settings'],
         'admin.system.workflows.index' => ['workflow.view', 'workflow.manage', 'workflow.transition'],
         'admin.system.webhooks.index' => ['webhooks.view', 'webhooks.manage'],
+        'admin.system.documents.index' => ['documents.view', 'documents.manage'],
+        'admin.system.reports.index' => ['reports.view', 'reports.manage', 'reports.export'],
         'admin.iam.scopes.index' => ['iam.scopes.view', 'iam.scopes.manage', 'iam.view', 'iam.manage'],
         'admin.extensions.campaigns.index' => ['campaigns.view', 'campaigns.manage'],
         'admin.system.audit.index' => ['audit.logs.view'],
@@ -148,6 +152,8 @@ class MenuAccessRegistry
         'admin.system.short-urls.index' => 'module.short_urls',
         'admin.system.workflows.index' => 'module.workflow',
         'admin.system.webhooks.index' => 'module.webhooks',
+        'admin.system.documents.index' => 'module.document_generation',
+        'admin.system.reports.index' => 'module.reporting',
         'admin.iam.scopes.index' => 'module.organization_scope',
         'internal.imports.download' => 'module.import_export',
     ];

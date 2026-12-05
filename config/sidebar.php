@@ -111,6 +111,30 @@ return [
         'feature_flag' => 'module.document_numbering',
         'extension' => 'document_numbering',
     ],
+    // 5b. Document Generation Center (Extension: DocumentGeneration)
+    [
+        'menu_key' => 'documents',
+        'label' => 'Document Center',
+        'icon' => 'ni ni-file-docs',
+        'route' => 'admin.system.documents.index',
+        'roles' => ['SUPER-ADMIN', 'ADMIN'],
+        'permissions' => ['documents.view', 'documents.manage'],
+        'feature' => 'module.document_generation',
+        'feature_flag' => 'module.document_generation',
+        'extension' => 'document_generation',
+    ],
+    // 5c. Declarative Report Builder (Extension: Reporting)
+    [
+        'menu_key' => 'reports',
+        'label' => 'Report Builder',
+        'icon' => 'ni ni-bar-chart-fill',
+        'route' => 'admin.system.reports.index',
+        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER'],
+        'permissions' => ['reports.view', 'reports.manage', 'reports.export'],
+        'feature' => 'module.reporting',
+        'feature_flag' => 'module.reporting',
+        'extension' => 'reporting',
+    ],
 
     /*
      * |--------------------------------------------------------------------------

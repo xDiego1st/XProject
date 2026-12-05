@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Account\LocalePreferenceController;
 use App\Http\Controllers\CloudStorage\OAuthController;
+use App\Http\Controllers\Extensions\DocumentDownloadController;
+use App\Http\Controllers\Extensions\SavedReportDownloadController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Internal\GenericImportDownloadController;
 use App\Http\Controllers\MediaController;
@@ -14,11 +16,13 @@ use App\Livewire\Account\MyAccessRequests;
 use App\Livewire\Account\NotificationPreferences;
 use App\Livewire\Data\TableUserList;
 use App\Livewire\Extensions\Campaigns\CampaignManager;
+use App\Livewire\Extensions\DocumentGeneration\DocumentCenter;
 use App\Livewire\Extensions\DynamicForms\FormBuilder;
 use App\Livewire\Extensions\DynamicForms\FormIndex;
 use App\Livewire\Extensions\DynamicForms\FormReport;
 use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\OrganizationScope\OrganizationUnitManager;
+use App\Livewire\Extensions\Reporting\ReportBuilderIndex;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
 use App\Livewire\Extensions\Webhooks\WebhookManager;
 use App\Livewire\Extensions\Workflow\WorkflowStudio;
@@ -99,6 +103,14 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
     Route::get('/internal/imports/{jobUuid}/{type}', [GenericImportDownloadController::class, 'download'])
         ->middleware('feature:module.import_export')
         ->name('internal.imports.download');
+
+    // Private Authenticated Download untuk Generated Documents & Saved Reports
+    Route::get('/internal/documents/{document}/download', [DocumentDownloadController::class, 'download'])
+        ->middleware('feature:module.document_generation')
+        ->name('internal.documents.download');
+    Route::get('/internal/reports/{savedReport}/download', [SavedReportDownloadController::class, 'download'])
+        ->middleware('feature:module.reporting')
+        ->name('internal.reports.download');
 
     // Private Media Serving & Download (Policy-guarded)
     Route::get('/media/{media}', [MediaController::class, 'show'])->name('media.show');
@@ -184,6 +196,12 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/webhooks', WebhookManager::class)
                 ->middleware('feature:module.webhooks')
                 ->name('webhooks.index');
+            Route::get('/documents', DocumentCenter::class)
+                ->middleware('feature:module.document_generation')
+                ->name('documents.index');
+            Route::get('/reports', ReportBuilderIndex::class)
+                ->middleware('feature:module.reporting')
+                ->name('reports.index');
         });
 
         // Cloud Storage Management Center
@@ -261,6 +279,10 @@ Route::get('/s/{code}', function ($code) {
 
     return redirect()->away($url);
 });
+
+// Public leak-safe Document SHA-256 Verification Endpoint
+Route::get('/documents/verify/{hash}', [DocumentDownloadController::class, 'verify'])
+    ->name('documents.verify');
 
 // Private Media Temporary Signed URL (Signature-verified)
 Route::get('/media/{media}/signed', [MediaController::class, 'signed'])->name('media.signed');

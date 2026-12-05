@@ -330,3 +330,13 @@ Breadcrumbs::for('admin.system.webhooks.index', function (BreadcrumbTrail $trail
     $trail->parent('admin.system.overview');
     $trail->push('Webhooks Hub', route('admin.system.webhooks.index'));
 });
+
+Breadcrumbs::for('admin.system.documents.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Document Center', route('admin.system.documents.index'));
+});
+
+Breadcrumbs::for('admin.system.reports.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.dashboard');
+    $trail->push('Report Builder', route('admin.system.reports.index'));
+});

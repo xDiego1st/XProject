@@ -3,10 +3,12 @@
 use App\Extensions\ApiAccessKeys\ApiAccessKeysExtension;
 use App\Extensions\Campaigns\CampaignsExtension;
 use App\Extensions\DigitalSignature\DigitalSignatureExtension;
+use App\Extensions\DocumentGeneration\DocumentGenerationExtension;
 use App\Extensions\DocumentNumbering\DocumentNumberingExtension;
 use App\Extensions\DynamicForms\DynamicFormsExtension;
 use App\Extensions\ImportExport\ImportExportExtension;
 use App\Extensions\OrganizationScope\OrganizationScopeExtension;
+use App\Extensions\Reporting\ReportingExtension;
 use App\Extensions\ServiceCatalog\ServiceCatalogExtension;
 use App\Extensions\VisitorAndShortUrl\ShortUrlExtension;
 use App\Extensions\VisitorAndShortUrl\VisitorAnalyticsExtension;
@@ -106,6 +108,14 @@ return [
         'webhooks' => [
             'enabled' => (bool) env('EXT_WEBHOOKS_ENABLED', true),
             'class' => WebhooksExtension::class,
+        ],
+        'document_generation' => [
+            'enabled' => (bool) env('EXT_DOCUMENT_GENERATION_ENABLED', true),
+            'class' => DocumentGenerationExtension::class,
+        ],
+        'reporting' => [
+            'enabled' => (bool) env('EXT_REPORTING_ENABLED', true),
+            'class' => ReportingExtension::class,
         ],
     ],
 ];
