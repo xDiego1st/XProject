@@ -18,7 +18,7 @@ class StorageRetentionRuleSeeder extends Seeder
         ];
 
         foreach ($rules as $rule) {
-            StorageRetentionRule::updateOrCreate(['key' => $rule['key']], $rule);
+            StorageRetentionRule::firstOrCreate(['key' => $rule['key']], $rule);
         }
     }
 }

@@ -150,16 +150,24 @@ class RolesAndPermissionsSeeder extends Seeder
         ]);
 
         $superAdmin = Role::firstOrCreate(['name' => 'SUPER-ADMIN', 'guard_name' => 'web']);
-        $superAdmin->update(['level' => (int) ($roleScale['SUPER-ADMIN'] ?? 100)]);
+        if ($superAdmin->wasRecentlyCreated || $superAdmin->level === null) {
+            $superAdmin->update(['level' => (int) ($roleScale['SUPER-ADMIN'] ?? 100)]);
+        }
 
         $admin = Role::firstOrCreate(['name' => 'ADMIN', 'guard_name' => 'web']);
-        $admin->update(['level' => (int) ($roleScale['ADMIN'] ?? 80)]);
+        if ($admin->wasRecentlyCreated || $admin->level === null) {
+            $admin->update(['level' => (int) ($roleScale['ADMIN'] ?? 80)]);
+        }
 
         $manager = Role::firstOrCreate(['name' => 'MANAGER', 'guard_name' => 'web']);
-        $manager->update(['level' => (int) ($roleScale['MANAGER'] ?? 50)]);
+        if ($manager->wasRecentlyCreated || $manager->level === null) {
+            $manager->update(['level' => (int) ($roleScale['MANAGER'] ?? 50)]);
+        }
 
         $user = Role::firstOrCreate(['name' => 'USER', 'guard_name' => 'web']);
-        $user->update(['level' => (int) ($roleScale['USER'] ?? 10)]);
+        if ($user->wasRecentlyCreated || $user->level === null) {
+            $user->update(['level' => (int) ($roleScale['USER'] ?? 10)]);
+        }
 
         // SUPER-ADMIN: Semua permission
         $superAdmin->syncPermissions(Permission::all());
@@ -221,7 +229,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'signature.manage',
             'menu.web_settings',
         ];
-        $admin->syncPermissions($adminPermissions);
+        if ($admin->wasRecentlyCreated || $admin->permissions()->count() === 0) {
+            $admin->syncPermissions($adminPermissions);
+        }
 
         // MANAGER: Hak akses operasional modul & laporan
         $managerPermissions = [
@@ -243,7 +253,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'profile.view',
             'profile.update',
         ];
-        $manager->syncPermissions($managerPermissions);
+        if ($manager->wasRecentlyCreated || $manager->permissions()->count() === 0) {
+            $manager->syncPermissions($managerPermissions);
+        }
 
         // USER: Akses Adaptive Dashboard Shell & self-service
         $userPermissions = [
@@ -256,7 +268,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'formanswer.view',
             'formanswer.create',
         ];
-        $user->syncPermissions($userPermissions);
+        if ($user->wasRecentlyCreated || $user->permissions()->count() === 0) {
+            $user->syncPermissions($userPermissions);
+        }
 
         User::whereDoesntHave('roles')->each(function (User $u) use ($user) {
             $u->assignRole($user);

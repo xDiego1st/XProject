@@ -62,24 +62,6 @@ class FormSeeder extends Seeder
                     'field_type' => 'string',
                     'input_desc' => 'Nomor resmi Kartu Keluarga (KK) sesuai dokumen kependudukan yang berlaku.',
                     'is_searchable' => true,
-                    'action_buttons' => [
-                        [
-                            'label' => 'Generate Sementara',
-                            'url' => url('/api/forms/data-warga-pku/generate-kk'),
-                            'method' => 'GET',
-                            'action_type' => 'fill_input',
-                            'target_field' => 'no_kk',
-                            'position' => 'bottom-right',
-                        ],
-                        [
-                            'label' => 'Cek KK',
-                            'url' => url('/api/forms/data-warga-pku/cek-kk'),
-                            'method' => 'GET',
-                            'action_type' => 'show_alert',
-                            'target_field' => '',
-                            'position' => 'inline',
-                        ],
-                    ],
                 ],
             ],
             // ==================================================
@@ -134,24 +116,6 @@ class FormSeeder extends Seeder
                                 'margin_bottom' => 3,
                             ],
                             'is_searchable' => true,
-                            'action_buttons' => [
-                                [
-                                    'label' => 'Generate Sementara',
-                                    'url' => url('/api/forms/data-warga-pku/generate-nik'),
-                                    'method' => 'GET',
-                                    'action_type' => 'fill_input',
-                                    'target_field' => 'nik',
-                                    'position' => 'bottom-right',
-                                ],
-                                [
-                                    'label' => 'Cek NIK',
-                                    'url' => url('/api/forms/data-warga-pku/cek-nik'),
-                                    'method' => 'GET',
-                                    'action_type' => 'show_alert',
-                                    'target_field' => '',
-                                    'position' => 'inline',
-                                ],
-                            ],
                         ],
                     ],
                     [

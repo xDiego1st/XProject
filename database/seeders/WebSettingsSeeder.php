@@ -32,11 +32,11 @@ class WebSettingsSeeder extends Seeder
 
             // Contact
             ['key' => 'Email', 'group' => 'contact', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
-            ['key' => 'Phone', 'group' => 'contact', 'value' => '6281270622264', 'value_type' => 'string', 'is_public_safe' => true],
-            ['key' => 'phone_number', 'group' => 'contact', 'value' => '6281270622264', 'value_type' => 'string', 'is_public_safe' => true],
+            ['key' => 'Phone', 'group' => 'contact', 'value' => '6281234567890', 'value_type' => 'string', 'is_public_safe' => true],
+            ['key' => 'phone_number', 'group' => 'contact', 'value' => '6281234567890', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'phone_number_name', 'group' => 'contact', 'value' => 'Pusat Bantuan & Layanan', 'value_type' => 'string', 'is_public_safe' => true],
-            ['key' => 'telephone', 'group' => 'contact', 'value' => '6281270622264', 'value_type' => 'string', 'is_public_safe' => true],
-            ['key' => 'whatsapp', 'group' => 'contact', 'value' => '6281270622264', 'value_type' => 'string', 'is_public_safe' => true],
+            ['key' => 'telephone', 'group' => 'contact', 'value' => '6281234567890', 'value_type' => 'string', 'is_public_safe' => true],
+            ['key' => 'whatsapp', 'group' => 'contact', 'value' => '6281234567890', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'whatsapp_name', 'group' => 'contact', 'value' => 'WhatsApp Layanan Resmi', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'address', 'group' => 'contact', 'value' => 'Jl. Jenderal Sudirman No. 1, Kompleks Perkantoran Pemerintah', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'Address', 'group' => 'contact', 'value' => 'Jl. Jenderal Sudirman No. 1, Kompleks Perkantoran Pemerintah', 'value_type' => 'string', 'is_public_safe' => true],
@@ -65,14 +65,23 @@ class WebSettingsSeeder extends Seeder
             ['key' => 'privacy_policy', 'group' => 'legal', 'value' => '<p>Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi pribadi Anda.</p><h4>1. Pengumpulan Informasi</h4><p>Kami mengumpulkan informasi yang diperlukan untuk layanan dan keamanan sistem.</p><h4>2. Perlindungan Informasi</h4><p>Kami menerapkan kontrol akses dan enkripsi untuk menjaga keamanan data Anda.</p>', 'value_type' => 'string', 'is_public_safe' => true],
         ];
 
+        $hasLegacy = WebSettings::repository()->hasLegacyColumns();
+
         foreach ($data as $item) {
-            WebSettings::set(
-                $item['key'],
-                $item['value'],
-                $item['value_type'],
-                $item['group'],
-                $item['is_public_safe']
-            );
+            $exists = WebSettings::query()
+                ->where('key', $item['key'])
+                ->when($hasLegacy, static fn ($query) => $query->orWhere('name', $item['key']))
+                ->exists();
+
+            if (! $exists) {
+                WebSettings::set(
+                    $item['key'],
+                    $item['value'],
+                    $item['value_type'],
+                    $item['group'],
+                    $item['is_public_safe']
+                );
+            }
         }
     }
 }

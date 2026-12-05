@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class UsersSeeder extends Seeder
 {
@@ -53,10 +54,18 @@ class UsersSeeder extends Seeder
             $roles = $row['roles'];
             unset($row['roles']);
 
-            $user = User::firstOrCreate(
-                ['username' => $row['username']],
-                $row
-            );
+            foreach ($roles as $roleName) {
+                Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+            }
+
+            $user = User::query()
+                ->where('username', $row['username'])
+                ->orWhere('email', $row['email'])
+                ->first();
+
+            if (! $user) {
+                $user = User::create($row);
+            }
 
             if ($user->wasRecentlyCreated || $user->roles()->count() === 0) {
                 $user->syncRoles($roles);

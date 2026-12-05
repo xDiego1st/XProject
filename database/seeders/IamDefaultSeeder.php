@@ -35,7 +35,7 @@ class IamDefaultSeeder extends Seeder
         ];
 
         foreach ($groups as $group) {
-            IamPermissionGroup::updateOrCreate(
+            IamPermissionGroup::firstOrCreate(
                 ['name' => $group['name']],
                 $group
             );
@@ -98,14 +98,14 @@ class IamDefaultSeeder extends Seeder
             }
             foreach ($permNames as $pName) {
                 $pModel = Permission::firstOrCreate(['name' => $pName, 'guard_name' => 'web']);
-                if ($pModel) {
+                if ($pModel && ($pModel->group_id === null || $pModel->module === null)) {
                     $parts = explode('.', $pName, 2);
                     $pModel->forceFill([
-                        'group_id' => $groupModel->id,
-                        'module' => $parts[0] ?? $groupName,
-                        'action' => $parts[1] ?? 'access',
-                        'display_name' => Str::headline(str_replace(['.', '_', '-'], ' ', $pName)),
-                        'is_system' => true,
+                        'group_id' => $pModel->group_id ?? $groupModel->id,
+                        'module' => $pModel->module ?? ($parts[0] ?? $groupName),
+                        'action' => $pModel->action ?? ($parts[1] ?? 'access'),
+                        'display_name' => $pModel->display_name ?: Str::headline(str_replace(['.', '_', '-'], ' ', $pName)),
+                        'is_system' => $pModel->is_system ?? true,
                     ])->save();
                 }
             }
@@ -120,12 +120,11 @@ class IamDefaultSeeder extends Seeder
             ['key' => 'iam.audit.retention_days', 'value' => '180', 'type' => 'integer', 'group' => 'audit'],
             ['key' => 'iam.notification.on_role_change', 'value' => 'true', 'type' => 'boolean', 'group' => 'notification'],
             ['key' => 'iam.notification.on_override_change', 'value' => 'true', 'type' => 'boolean', 'group' => 'notification'],
-            ['key' => 'iam.notification.on_access_request', 'value' => 'true', 'type' => 'boolean', 'group' => 'notification'],
             ['key' => 'ttd.allowed_roles', 'value' => json_encode(['SUPER-ADMIN', 'ADMIN']), 'type' => 'json', 'group' => 'signature'],
         ];
 
         foreach ($settings as $setting) {
-            IamSetting::updateOrCreate(
+            IamSetting::firstOrCreate(
                 ['key' => $setting['key']],
                 $setting
             );
@@ -179,12 +178,22 @@ class IamDefaultSeeder extends Seeder
         ];
 
         foreach ($roleMetadata as $meta) {
-            $role = Role::firstOrCreate(['name' => $meta['role_name'], 'guard_name' => 'web']);
-            $role->update([
-                'level' => $meta['level'],
-                'description' => $meta['description'],
-                'is_system' => $meta['is_system'],
-            ]);
+            $role = Role::firstOrCreate(
+                ['name' => $meta['role_name'], 'guard_name' => 'web'],
+                [
+                    'level' => $meta['level'],
+                    'description' => $meta['description'],
+                    'is_system' => $meta['is_system'],
+                ]
+            );
+
+            if (! $role->wasRecentlyCreated && ($role->level === null || $role->description === null)) {
+                $role->update([
+                    'level' => $role->level ?? $meta['level'],
+                    'description' => $role->description ?? $meta['description'],
+                    'is_system' => (bool) ($role->is_system ?? $meta['is_system']),
+                ]);
+            }
         }
 
         // 4. Default Feature Flags (synced with config/platform.php extensions)
@@ -202,7 +211,7 @@ class IamDefaultSeeder extends Seeder
         ];
 
         foreach ($featureFlags as $flag) {
-            IamFeatureFlag::updateOrCreate(
+            IamFeatureFlag::firstOrCreate(
                 ['key' => $flag['key']],
                 $flag
             );

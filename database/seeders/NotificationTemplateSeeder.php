@@ -43,22 +43,6 @@ class NotificationTemplateSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'key' => 'iam.access_request_status',
-                'name' => 'Pembaruan Status Permintaan Akses',
-                'category' => 'iam',
-                'trigger_event' => 'iam.access_request_reviewed',
-                'channels' => ['in_app', 'email'],
-                'in_app_title' => 'Status Permintaan Akses: {{status}}',
-                'in_app_body' => 'Permintaan akses Anda untuk {{target_name}} telah diproses dengan status {{status}}.',
-                'in_app_url' => '/dashboard',
-                'email_subject' => 'Pembaruan Permintaan Akses — {{app_name}}',
-                'email_body' => "Halo {{user_name}},\n\nPermintaan akses Anda untuk {{target_name}} berstatus: {{status}}.\nCatatan: {{reviewer_notes}}",
-                'wa_body' => 'Halo {{user_name}}, permintaan akses *{{target_name}}* kini berstatus *{{status}}*.',
-                'available_placeholders' => ['app_name', 'user_name', 'target_name', 'status', 'reviewer_notes'],
-                'is_system' => true,
-                'is_active' => true,
-            ],
-            [
                 'key' => 'workflow.transition_notified',
                 'name' => 'Perubahan Status Alur Kerja',
                 'category' => 'workflow',
@@ -93,7 +77,7 @@ class NotificationTemplateSeeder extends Seeder
         ];
 
         foreach ($templates as $template) {
-            NotificationTemplate::updateOrCreate(
+            NotificationTemplate::firstOrCreate(
                 ['key' => $template['key']],
                 $template
             );
