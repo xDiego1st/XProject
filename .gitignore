@@ -33,3 +33,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+/storage/pail
+.phpactor.json
+/.vagrant
+bootstrap/compiled.php

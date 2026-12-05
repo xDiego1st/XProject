@@ -16,6 +16,8 @@
   <img src="https://img.shields.io/badge/Database-PostgreSQL%20%7C%20MySQL%20%7C%20SQLite-336791?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL | MySQL | SQLite">
   <img src="https://img.shields.io/badge/Tests-616%20passing-22C55E?style=flat-square&logo=phpunit&logoColor=white" alt="Tests 616 passing">
   <img src="https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square" alt="License: MIT">
+  <img src="https://img.shields.io/github/last-commit/xDiego1st/XProject?style=flat-square" alt="Last Commit">
+  <img src="https://img.shields.io/github/stars/xDiego1st/XProject?style=flat-square" alt="GitHub Stars">
 </p>
 
 <p>
@@ -325,25 +327,30 @@ Lihat panduan lengkap skrip di [scripts/README.md](scripts/README.md).
 
 ## Instalasi &amp; Pengembangan Lokal
 
-1. **Pasang dependensi PHP &amp; frontend:**
+1. **Clone repository:**
+   ```bash
+   git clone https://github.com/xDiego1st/XProject.git
+   cd XProject
+   ```
+2. **Pasang dependensi PHP &amp; frontend:**
    ```bash
    composer install
    npm ci
    npm run build
    ```
-2. **Siapkan konfigurasi lingkungan:**
+3. **Siapkan konfigurasi lingkungan:**
    ```bash
    cp .env.example .env
    php artisan key:generate
    php artisan platform:init
    ```
-3. **Jalankan migrasi &amp; seeder sistem (wajib &amp; idempoten):**
+4. **Jalankan migrasi &amp; seeder sistem (wajib &amp; idempoten):**
    ```bash
    php artisan migrate
    php artisan db:seed --class=SystemBootstrapSeeder
    php artisan storage:link
    ```
-4. **Opsional — data demo untuk pengembangan lokal saja:**
+5. **Opsional — data demo untuk pengembangan lokal saja:**
    > ⚠️ **PERINGATAN:** `DemoSeeder` hanya untuk environment lokal/development dan dilindungi otomatis di produksi. **Jangan** jalankan `DemoSeeder` pada database produksi.
    ```bash
    php artisan db:seed --class=DemoSeeder
@@ -352,7 +359,7 @@ Lihat panduan lengkap skrip di [scripts/README.md](scripts/README.md).
    - **Super Admin:** username `superadmin` / email `superadmin@example.com` / password `password`
    - **Admin:** username `admin` / email `admin@example.com` / password `password`
    - **User:** username `user` / email `user@example.com` / password `password`
-5. **Jalankan aplikasi &amp; queue worker:**
+6. **Jalankan aplikasi &amp; queue worker:**
    ```bash
    php artisan serve
    php artisan queue:work --queue=bulk,exports,notifications,audit,default
