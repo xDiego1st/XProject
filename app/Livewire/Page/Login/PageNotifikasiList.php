@@ -674,6 +674,20 @@ class PageNotifikasiList extends Component
         $this->dispatch('update-notif-count');
     }
 
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        if (in_array($action, ['delete', 'force_delete'], true)) {
+            return $user->hasAnyRole(['SUPER-ADMIN', 'ADMIN']);
+        }
+
+        return in_array($action, ['mark_read', 'mark_unread'], true);
+    }
+
     public function shouldDisplayField(string $fieldName): bool
     {
         return true;

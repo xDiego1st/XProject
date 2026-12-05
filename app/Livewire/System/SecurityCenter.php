@@ -434,6 +434,20 @@ class SecurityCenter extends Component
         $this->alertMessage('success', 'Diproses di Latar Belakang', "{$count} IP masuk antrean bulk unblock.");
     }
 
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        if ($this->activeTab === 'sessions') {
+            return $user->can('manageSessions', SecurityCenterPolicy::class);
+        }
+
+        return $user->can('manage', SecurityCenterPolicy::class);
+    }
+
     #[On('executeBulkTerminateSessions')]
     public function executeBulkTerminateSessions(): void
     {

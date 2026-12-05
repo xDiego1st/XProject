@@ -2,16 +2,39 @@
 
 namespace App\Traits;
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
-
-// use ReflectionClass;
+use ReflectionProperty;
 
 trait WithModelValue
 {
-    // untuk menerima data emit javascript tambahkan listener "setProperty"untuk masing masing component yang menggunakan trait ini
+    /**
+     * Explicit allowlist of property names writable via setProperty() (fail-closed by default).
+     *
+     * @return array<int, string>
+     */
+    protected function allowedSettableProperties(): array
+    {
+        return [];
+    }
+
     #[On('setProperty')]
     public function setProperty($property, $value)
     {
+        if (! is_string($property) || $property === '' || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $property)) {
+            throw new AuthorizationException('Properti tidak valid.');
+        }
+
+        if (! in_array($property, $this->allowedSettableProperties(), true) || ! property_exists($this, $property)) {
+            throw new AuthorizationException('Properti tidak diizinkan untuk diubah melalui event.');
+        }
+
+        $refProp = new ReflectionProperty($this, $property);
+        if (! $refProp->isPublic() || $refProp->isStatic() || $refProp->getAttributes(Locked::class) !== []) {
+            throw new AuthorizationException('Properti terkunci atau tidak dapat dimodifikasi.');
+        }
+
         $this->$property = $value;
     }
 

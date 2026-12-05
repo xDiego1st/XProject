@@ -22,6 +22,11 @@ class IamSimulator extends Component
 
     public function mount()
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $defaultUser = User::with('roles')->first();
         if ($defaultUser) {
             $this->selectedUserId = $defaultUser->id;
@@ -35,6 +40,11 @@ class IamSimulator extends Component
 
     public function simulate(): void
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->validate([
             'selectedUserId' => 'required|exists:users,id',
             'selectedPermission' => 'required|string',

@@ -5,6 +5,8 @@ namespace App\Jobs\Tracked;
 use App\Models\DinamisForm\FormAnswer;
 use App\Models\ScheduledTaskLog;
 use App\Models\User;
+use App\Platform\Security\AuthSessionInvalidator;
+use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -100,7 +103,22 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
         $skipped = 0;
         $failed = 0;
 
+        $excludedIds = array_map('strval', (array) ($this->meta['excluded_ids'] ?? []));
+
         foreach ($this->ids as $id) {
+            if (AbortIfTaskCancelled::check($this->token)) {
+                Log::warning("⏹️ Bulk action '{$this->action}' dibatalkan oleh pengguna.", ['token' => $this->token]);
+
+                return;
+            }
+
+            if ($excludedIds !== [] && in_array((string) $id, $excludedIds, true)) {
+                $skipped++;
+                $this->progressTick($this->token, 1);
+
+                continue;
+            }
+
             try {
                 $usesSoftDeletes = in_array('Illuminate\Database\Eloquent\SoftDeletes', class_uses_recursive($this->modelClass));
                 $model = $usesSoftDeletes ? $this->modelClass::withTrashed()->find($id) : $this->modelClass::find($id);
@@ -210,8 +228,16 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
 
     protected function handleSuspend(Model $model): void
     {
-        if (property_exists($model, 'is_active')) {
-            $model->is_active = false;
+        $table = $model->getTable();
+        if (Schema::hasColumn($table, 'status_account')) {
+            $model->setAttribute('status_account', 0);
+            $model->save();
+
+            if ($model instanceof User) {
+                app(AuthSessionInvalidator::class)->invalidateAllSessionsForUser($model);
+            }
+        } elseif (Schema::hasColumn($table, 'is_active')) {
+            $model->setAttribute('is_active', false);
             $model->save();
         }
 

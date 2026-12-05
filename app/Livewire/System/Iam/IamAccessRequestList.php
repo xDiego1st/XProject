@@ -19,7 +19,19 @@ class IamAccessRequestList extends Component
 
     public function mount()
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->bulkModel = IamAccessRequest::class;
+    }
+
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $actor = auth()->user();
+
+        return (bool) ($actor && ($actor->hasRole('SUPER-ADMIN') || $actor->can('iam.manage')));
     }
 
     protected function filterDefinitions(): array
@@ -27,11 +39,11 @@ class IamAccessRequestList extends Component
         return [
             'filter_status' => [
                 'type' => 'column',
-                'column' => 'status',
+                'field' => 'status',
             ],
             'filter_priority' => [
                 'type' => 'column',
-                'column' => 'priority',
+                'field' => 'priority',
             ],
         ];
     }
@@ -98,8 +110,10 @@ class IamAccessRequestList extends Component
 
         $query = $this->applyFilters($query);
 
-        if ($this->sortColumn) {
-            $query->orderBy($this->sortColumn, $this->sortDirection);
+        $allowedSort = ['id', 'request_type', 'status', 'priority', 'created_at', 'reviewed_at'];
+        $sortDir = strtolower((string) $this->sortDirection) === 'asc' ? 'asc' : 'desc';
+        if ($this->sortColumn && in_array($this->sortColumn, $allowedSort, true)) {
+            $query->orderBy($this->sortColumn, $sortDir);
         } else {
             $query->orderByRaw("CASE WHEN status IN ('submitted', 'under_review', 'pending') THEN 0 ELSE 1 END")
                 ->orderBy('created_at', 'desc');

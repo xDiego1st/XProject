@@ -3,11 +3,14 @@
 namespace App\Traits;
 
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use ReflectionClass;
+use ReflectionProperty;
 
 trait WithCustomTraits
 {
@@ -55,9 +58,40 @@ trait WithCustomTraits
         );
     }
 
+    /**
+     * Explicit allowlist of property names (or dot prefixes like "formdata") writable via setProperty().
+     * Fail-closed by default to prevent arbitrary Livewire state/Locked property tampering.
+     *
+     * @return array<int, string>
+     */
+    protected function allowedSettableProperties(): array
+    {
+        return [];
+    }
+
     #[On('setProperty')]
     public function setProperty($property, $value)
     {
+        if (! is_string($property) || $property === '' || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $property)) {
+            throw new AuthorizationException('Properti tidak valid.');
+        }
+
+        $rootProperty = explode('.', $property, 2)[0];
+        $allowed = $this->allowedSettableProperties();
+
+        if (! in_array($property, $allowed, true) && ! in_array($rootProperty, $allowed, true)) {
+            throw new AuthorizationException('Properti tidak diizinkan untuk diubah melalui event.');
+        }
+
+        if (! property_exists($this, $rootProperty)) {
+            throw new AuthorizationException('Properti tidak ditemukan.');
+        }
+
+        $refProp = new ReflectionProperty($this, $rootProperty);
+        if (! $refProp->isPublic() || $refProp->isStatic() || $refProp->getAttributes(Locked::class) !== []) {
+            throw new AuthorizationException('Properti terkunci atau tidak dapat dimodifikasi.');
+        }
+
         data_set($this, $property, $value);
         $this->dispatch('reinitSelect2');
     }

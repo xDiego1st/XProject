@@ -43,7 +43,19 @@ class IamFeatureFlagList extends Component
 
     public function mount()
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->bulkModel = IamFeatureFlag::class;
+    }
+
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $actor = auth()->user();
+
+        return (bool) ($actor && ($actor->hasRole('SUPER-ADMIN') || $actor->can('iam.manage')));
     }
 
     protected function filterDefinitions(): array
@@ -57,7 +69,7 @@ class IamFeatureFlagList extends Component
             ],
             'filter_category' => [
                 'type' => 'column',
-                'column' => 'category',
+                'field' => 'category',
             ],
         ];
     }
@@ -111,8 +123,10 @@ class IamFeatureFlagList extends Component
 
         $query = $this->applyFilters($query);
 
-        if ($this->sortColumn) {
-            $query->orderBy($this->sortColumn, $this->sortDirection);
+        $allowedSort = ['id', 'key', 'display_name', 'category', 'is_enabled', 'created_at', 'updated_at'];
+        $sortDir = strtolower((string) $this->sortDirection) === 'asc' ? 'asc' : 'desc';
+        if ($this->sortColumn && in_array($this->sortColumn, $allowedSort, true)) {
+            $query->orderBy($this->sortColumn, $sortDir);
         } else {
             $query->orderBy('created_at', 'desc');
         }

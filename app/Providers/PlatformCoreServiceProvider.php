@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnforceMenuRouteAccess;
+use App\Http\Middleware\EnsureUserProfileIsComplete;
+use App\Http\Middleware\FeatureFlagMiddleware;
+use App\Http\Middleware\IamAccessMiddleware;
 use App\Models\DinamisForm\FormAnswer;
 use App\Models\ScheduledTaskLog;
 use App\Models\SystemManagement;
@@ -45,6 +49,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PlatformCoreServiceProvider extends ServiceProvider
@@ -102,6 +107,17 @@ class PlatformCoreServiceProvider extends ServiceProvider
         $this->registerPoliciesAndGates();
         $this->registerStorageDrivers();
         $this->registerCoreFileManifests();
+        $this->registerLivewirePersistentMiddleware();
+    }
+
+    protected function registerLivewirePersistentMiddleware(): void
+    {
+        Livewire::addPersistentMiddleware([
+            EnforceMenuRouteAccess::class,
+            IamAccessMiddleware::class,
+            FeatureFlagMiddleware::class,
+            EnsureUserProfileIsComplete::class,
+        ]);
     }
 
     protected function registerBladeDirectives(): void

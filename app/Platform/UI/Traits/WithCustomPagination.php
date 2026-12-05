@@ -99,6 +99,17 @@ trait WithCustomPagination
 
     public function sortBy(string $column): void
     {
+        if (! preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $column)) {
+            return;
+        }
+
+        if (method_exists($this, 'sortableColumns')) {
+            $allowed = $this->sortableColumns();
+            if ($allowed !== [] && ! in_array($column, $allowed, true)) {
+                return;
+            }
+        }
+
         if ($this->sortColumn === $column) {
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
@@ -143,8 +154,12 @@ trait WithCustomPagination
 
     public function applySorting(mixed $query): mixed
     {
-        if ($this->sortColumn) {
-            $query->orderBy($this->sortColumn, $this->sortDirection);
+        if (is_string($this->sortColumn) && $this->sortColumn !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $this->sortColumn)) {
+            $allowed = method_exists($this, 'sortableColumns') ? $this->sortableColumns() : [];
+            if ($allowed === [] || in_array($this->sortColumn, $allowed, true)) {
+                $direction = strtolower((string) $this->sortDirection) === 'asc' ? 'asc' : 'desc';
+                $query->orderBy($this->sortColumn, $direction);
+            }
         }
 
         return $query;

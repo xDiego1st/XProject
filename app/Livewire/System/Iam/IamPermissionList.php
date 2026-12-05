@@ -11,7 +11,9 @@ use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Traits\WithCustomPagination;
 use App\Traits\WithTableFilter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamPermissionList extends Component
@@ -24,10 +26,20 @@ class IamPermissionList extends Component
 
     public function mount()
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->bulkModel = Permission::class;
     }
 
-    public function updatedSelected() {}
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $actor = auth()->user();
+
+        return (bool) ($actor && ($actor->hasRole('SUPER-ADMIN') || $actor->can('iam.manage')));
+    }
 
     protected function filterDefinitions(): array
     {
@@ -88,8 +100,10 @@ class IamPermissionList extends Component
 
         $query = $this->applyFilters($query);
 
-        if ($this->sortColumn) {
-            $query->orderBy($this->sortColumn, $this->sortDirection);
+        $allowedSort = ['id', 'name', 'guard_name', 'created_at', 'updated_at'];
+        $sortDir = strtolower((string) $this->sortDirection) === 'asc' ? 'asc' : 'desc';
+        if ($this->sortColumn && in_array($this->sortColumn, $allowedSort, true)) {
+            $query->orderBy($this->sortColumn, $sortDir);
         } else {
             $query->orderBy('name', 'asc');
         }
@@ -103,12 +117,13 @@ class IamPermissionList extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $this->validate(
+        $validated = Validator::make(
+            ['name' => trim((string) $name)],
             ['name' => 'required|string|unique:permissions,name|max:255'],
             ['name.unique' => 'Permission dengan nama tersebut sudah ada.']
-        );
+        )->validate();
 
-        $perm = Permission::create(['name' => $name, 'guard_name' => 'web']);
+        $perm = Permission::create(['name' => $validated['name'], 'guard_name' => 'web']);
         app(UnifiedAuthorizationService::class)->invalidateAllCache();
 
         UnifiedAuditLogger::record(
@@ -123,6 +138,7 @@ class IamPermissionList extends Component
 
     public bool $showCategoryModal = false;
 
+    #[Locked]
     public ?int $targetPermissionId = null;
 
     public ?int $selectedGroupId = null;
@@ -131,7 +147,12 @@ class IamPermissionList extends Component
 
     public function openCategoryModal($permissionId)
     {
-        $this->targetPermissionId = $permissionId;
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $permission = Permission::findOrFail((int) $permissionId);
+        $this->targetPermissionId = $permission->id;
         $this->selectedGroupId = null;
         $this->newGroupName = '';
         $this->showCategoryModal = true;
@@ -147,6 +168,10 @@ class IamPermissionList extends Component
 
     public function saveCategory()
     {
+        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+            abort(403, 'Unauthorized.');
+        }
+
         if (! $this->targetPermissionId) {
             return;
         }

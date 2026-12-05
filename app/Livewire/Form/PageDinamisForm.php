@@ -12,6 +12,7 @@ use App\Extensions\DynamicForms\Services\FormSubmissionService;
 use App\Extensions\DynamicForms\Services\FormValidationCompiler;
 use App\Models\DinamisForm\Form;
 use App\Models\DinamisForm\FormAnswer;
+use App\Platform\Security\UrlSafetyValidator;
 use App\Traits\DinamisForm\FormHelper;
 use App\Traits\DinamisForm\WithDraftFormData;
 use App\Traits\DinamisForm\WithFormDinamis;
@@ -60,11 +61,11 @@ class PageDinamisForm extends Component
         ]);
     }
 
-    public function mount($slug, $ids = null): void
+    public function mount($slug, $id = null, $ids = null): void
     {
         $this->uniqueId = $this->id();
         $this->slug = $slug;
-        $this->ids = $ids;
+        $this->ids = $id ?? $ids;
 
         $form = $this->schemaForm();
         $this->setScopeField();
@@ -927,46 +928,141 @@ class PageDinamisForm extends Component
     }
 
     /**
+     * Collect all action buttons explicitly configured in the persisted form schema.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function registeredSchemaActionButtons(): array
+    {
+        $form = $this->schemaForm();
+        $buttons = [];
+
+        foreach ($form->sections ?? [] as $section) {
+            foreach ($section->fields ?? [] as $field) {
+                if (is_array($field->action_buttons)) {
+                    foreach ($field->action_buttons as $btn) {
+                        if (is_array($btn)) {
+                            $buttons[] = $btn;
+                        }
+                    }
+                }
+                foreach ($field->children ?? [] as $child) {
+                    if (is_array($child->action_buttons)) {
+                        foreach ($child->action_buttons as $btn) {
+                            if (is_array($btn)) {
+                                $buttons[] = $btn;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return $buttons;
+    }
+
+    /**
      * Generic Method for Dynamic API-driven Field Actions.
+     * Enforces strict schema allowlisting and SSRF validation (never leaks session cookies to external hosts).
      */
     public function executeFieldAction(string $url, string $method, string $actionType, string $targetField, array $params = [], string $model = '')
     {
         $slug = (string) ($this->slug ?: ($this->schemaForm()->slug ?? ''));
-        $url = str_replace('{slug}', $slug, $url);
+        $normalizedMethod = strtoupper(trim($method));
+        if (! in_array($normalizedMethod, ['GET', 'POST'], true)) {
+            abort(403, 'Metode aksi field tidak diizinkan.');
+        }
+
+        // Strict allowlist: action MUST be defined in the persisted form schema (prevents client-controlled SSRF)
+        $matchedAction = null;
+        foreach ($this->registeredSchemaActionButtons() as $configured) {
+            $configuredUrl = (string) ($configured['url'] ?? '');
+            $configuredMethod = strtoupper((string) ($configured['method'] ?? 'GET'));
+            $configuredType = (string) ($configured['action_type'] ?? 'fill_input');
+
+            $resolvedConfigured = str_replace('{slug}', $slug, $configuredUrl);
+            $resolvedIncoming = str_replace('{slug}', $slug, $url);
+
+            if ($configuredUrl !== ''
+                && ($url === $configuredUrl || $resolvedIncoming === $resolvedConfigured)
+                && $normalizedMethod === $configuredMethod
+                && $actionType === $configuredType
+            ) {
+                $matchedAction = $configured;
+                break;
+            }
+        }
+
+        if ($matchedAction === null) {
+            abort(403, 'Aksi field tidak terdaftar dalam skema formulir.');
+        }
+
+        // Use authoritative URL, method, action_type, and params from the persisted schema
+        $authoritativeUrl = str_replace('{slug}', $slug, (string) ($matchedAction['url'] ?? ''));
+        $authoritativeMethod = strtoupper((string) ($matchedAction['method'] ?? 'GET'));
+        $authoritativeType = (string) ($matchedAction['action_type'] ?? 'fill_input');
+        $authoritativeParams = is_array($matchedAction['params'] ?? null) ? $matchedAction['params'] : [];
+        $authoritativeTarget = (string) ($matchedAction['target_field'] ?? $targetField);
+
+        $isInternal = false;
+        if (str_starts_with($authoritativeUrl, '/') && ! str_starts_with($authoritativeUrl, '//')) {
+            $resolvedUrl = url($authoritativeUrl);
+            if (! UrlSafetyValidator::isInternalSafeUrl($resolvedUrl)) {
+                abort(403, 'URL aksi internal tidak valid.');
+            }
+            $isInternal = true;
+        } elseif (UrlSafetyValidator::isInternalSafeUrl($authoritativeUrl)) {
+            $resolvedUrl = $authoritativeUrl;
+            $isInternal = true;
+        } else {
+            if (! UrlSafetyValidator::isSafeExternalUrl($authoritativeUrl)) {
+                abort(403, 'URL aksi eksternal diblokir oleh kebijakan keamanan SSRF.');
+            }
+            $resolvedUrl = $authoritativeUrl;
+        }
 
         $payload = [];
-        foreach ($params as $param) {
+        foreach ($authoritativeParams as $param) {
             $key = $param['key'] ?? null;
             $sourceField = $param['source_field'] ?? null;
-            if ($key && $sourceField) {
+            if (is_string($key) && $key !== '' && is_string($sourceField) && $sourceField !== '') {
                 $cleanPath = str_replace('formdata.', '', $sourceField);
                 $payload[$key] = data_get($this->formdata, $cleanPath);
             }
         }
 
         try {
-            if (str_starts_with($url, '/')) {
-                $url = url($url);
+            $http = Http::timeout(10)
+                ->withOptions(['allow_redirects' => false])
+                ->withHeaders([
+                    'Accept' => 'application/json',
+                ]);
+
+            // Attach session cookies ONLY to strictly validated same-origin internal endpoints
+            if ($isInternal) {
+                $http = $http->withCookies(request()->cookies->all(), request()->getHost());
             }
 
-            $http = Http::withHeaders([
-                'Accept' => 'application/json',
-            ])->withCookies(request()->cookies->all(), request()->getHost());
-
-            $response = strtoupper($method) === 'POST'
-                ? $http->post($url, $payload)
-                : $http->get($url, $payload);
+            $response = $authoritativeMethod === 'POST'
+                ? $http->post($resolvedUrl, $payload)
+                : $http->get($resolvedUrl, $payload);
 
             $result = $response->json();
 
             if ($response->successful()) {
-                if ($actionType === 'fill_input') {
-                    $value = $result['data'] ?? $result['value'] ?? null;
+                if ($authoritativeType === 'fill_input') {
+                    $value = is_array($result) ? ($result['data'] ?? $result['value'] ?? null) : null;
 
                     if ($value !== null) {
-                        $keyPath = str_replace('formdata.', '', $model);
-                        if ($keyPath === '' && $targetField !== '') {
-                            $keyPath = $targetField;
+                        $keyPath = trim(str_replace('formdata.', '', $model));
+                        if ($keyPath === '' && $authoritativeTarget !== '') {
+                            $keyPath = trim(str_replace('formdata.', '', $authoritativeTarget));
+                        }
+
+                        if ($keyPath === '' || ! preg_match('/^[a-zA-Z0-9_.\-]+$/', $keyPath) || str_contains($keyPath, '..')) {
+                            $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: 'Target field tidak valid.');
+
+                            return;
                         }
 
                         data_set($this, 'formdata.'.$keyPath, $value);
@@ -976,14 +1072,16 @@ class PageDinamisForm extends Component
                     } else {
                         $this->dispatch('toastMagic', status: 'warning', title: 'Perhatian', message: 'API tidak mengembalikan format data (value) yang sesuai.');
                     }
-                } elseif ($actionType === 'show_alert') {
+                } elseif ($authoritativeType === 'show_alert') {
                     $this->dispatch('toastMagic', status: 'success', title: 'Informasi', message: $result['message'] ?? 'Berhasil diproses.');
                 }
             } else {
-                $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: $result['message'] ?? 'Terjadi kesalahan pada API.');
+                $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: (is_array($result) ? ($result['message'] ?? null) : null) ?? 'Terjadi kesalahan pada API.');
             }
-        } catch (\Exception $e) {
-            $this->dispatch('toastMagic', status: 'error', title: 'Error', message: 'Koneksi API gagal: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $msg = config('app.debug') ? 'Koneksi API gagal: '.$e->getMessage() : 'Koneksi API gagal. Silakan coba lagi nanti.';
+            $this->dispatch('toastMagic', status: 'error', title: 'Error', message: $msg);
         }
     }
 

@@ -210,4 +210,9 @@ class ProviderIndex extends Component
             $this->alertMessageError('Aksi gagal.');
         }
     }
+
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        return Gate::allows('manage', StoragePolicy::class);
+    }
 }

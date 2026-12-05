@@ -9,10 +9,12 @@ use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamFeatureFlagDetail extends Component
 {
+    #[Locked]
     public int $flagId;
 
     public $flag;
@@ -35,6 +37,11 @@ class IamFeatureFlagDetail extends Component
 
     public function mount(int $id)
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->flagId = $id;
         $this->loadFlag();
         $this->roles = Role::orderBy('name')->get()->toArray();
@@ -57,6 +64,7 @@ class IamFeatureFlagDetail extends Component
             abort(403, 'Unauthorized.');
         }
 
+        $this->loadFlag();
         $this->flag->is_enabled = ! $this->flag->is_enabled;
         $this->flag->updated_by = auth()->id();
         $this->flag->save();
@@ -146,7 +154,9 @@ class IamFeatureFlagDetail extends Component
             abort(403, 'Unauthorized.');
         }
 
-        $target = IamFeatureFlagTarget::findOrFail($id);
+        $this->loadFlag();
+
+        $target = IamFeatureFlagTarget::where('feature_flag_id', $this->flagId)->findOrFail($id);
         $target->delete();
 
         app(UnifiedAuthorizationService::class)->invalidateAllCache();

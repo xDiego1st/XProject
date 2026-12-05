@@ -2,10 +2,12 @@
 
 namespace App\Traits;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
+use ReflectionMethod;
 
 trait WithSweetAlert
 {
@@ -166,9 +168,38 @@ trait WithSweetAlert
         );
     }
 
+    /**
+     * Explicit allowlist of component methods callable via verifyPasswordAndCall().
+     * Components must override this method to opt-in (fail-closed by default).
+     *
+     * @return array<int, string>
+     */
+    protected function allowedPasswordConfirmedMethods(): array
+    {
+        return [];
+    }
+
     public function verifyPasswordAndCall(string $password, string $method, array $params = [])
     {
-        if (! Hash::check($password, auth()->user()->password)) {
+        $user = auth()->user();
+        if (! $user) {
+            throw new AuthorizationException('Autentikasi diperlukan.');
+        }
+
+        if (! in_array($method, $this->allowedPasswordConfirmedMethods(), true)) {
+            throw new AuthorizationException('Metode aksi konfirmasi tidak diizinkan.');
+        }
+
+        if (! method_exists($this, $method)) {
+            throw new AuthorizationException('Metode aksi tidak ditemukan.');
+        }
+
+        $reflection = new ReflectionMethod($this, $method);
+        if (! $reflection->isPublic() || $reflection->isStatic() || $reflection->getDeclaringClass()->getName() === self::class) {
+            throw new AuthorizationException('Metode aksi tidak valid.');
+        }
+
+        if ($password === '' || ! Hash::check($password, (string) $user->password)) {
             $this->alertMessageError('Autentikasi gagal! Kata sandi yang Anda masukkan salah.');
 
             return;

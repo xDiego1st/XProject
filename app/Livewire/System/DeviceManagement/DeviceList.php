@@ -304,6 +304,26 @@ class DeviceList extends Component
         }
     }
 
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        $actor = auth()->user();
+        if (! $actor instanceof User) {
+            return false;
+        }
+
+        if ($target instanceof Session) {
+            try {
+                $this->authorizeSessionTermination($actor, (int) ($target->user_id ?? 0));
+
+                return true;
+            } catch (AuthorizationException) {
+                return false;
+            }
+        }
+
+        return $actor->can('manageSessions', SecurityCenterPolicy::class);
+    }
+
     public function render()
     {
         if (! $this->readyToLoad) {

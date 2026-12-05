@@ -10,11 +10,13 @@ use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class IamAccessManager extends Component
 {
-    public $selectedRoleId = null;
+    #[Locked]
+    public ?int $selectedRoleId = null;
 
     public array $selectedPermissions = [];
 
@@ -26,6 +28,11 @@ class IamAccessManager extends Component
 
     public function mount(?int $roleId = null)
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $hasMeta = Schema::hasTable('iam_role_metadata');
         $roles = Role::when($hasMeta, fn ($q) => $q->with('metadata'))
             ->orderBy('level', 'desc')
@@ -45,8 +52,47 @@ class IamAccessManager extends Component
 
     public function selectRole(int $roleId): void
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->selectedRoleId = $roleId;
         $this->loadRolePermissions();
+    }
+
+    /**
+     * Enforce IAM manage permission, role hierarchy, and no privilege escalation.
+     *
+     * @param  array<int, string>  $candidatePermissions
+     */
+    protected function authorizeRolePermissionMutation(Role $role, array $candidatePermissions = []): void
+    {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
+        if (strtoupper($role->name) === 'SUPER-ADMIN') {
+            abort(403, 'Role SUPER-ADMIN tidak dapat dimodifikasi.');
+        }
+
+        if (! $actor->hasRole('SUPER-ADMIN')) {
+            $targetLevel = (int) ($role->level ?? Role::getDefaultLevel($role->name));
+            if ($actor->highestRoleLevel() <= $targetLevel) {
+                abort(403, 'Anda tidak dapat memodifikasi role dengan level otoritas lebih tinggi atau setara.');
+            }
+
+            if ($candidatePermissions !== []) {
+                $existingPermissions = $role->permissions()->pluck('name')->all();
+                $addedPermissions = array_diff($candidatePermissions, $existingPermissions);
+                foreach ($addedPermissions as $permName) {
+                    if (! $actor->can($permName)) {
+                        abort(403, "Anda tidak dapat memberikan izin [{$permName}] yang tidak Anda miliki.");
+                    }
+                }
+            }
+        }
     }
 
     public function loadRolePermissions(): void
@@ -100,6 +146,9 @@ class IamAccessManager extends Component
             return;
         }
 
+        $isAdding = ! in_array($permName, $this->selectedPermissions, true);
+        $this->authorizeRolePermissionMutation($role, $isAdding ? [$permName] : []);
+
         // TTD Rule: Role USER cannot be granted signature permissions
         if ($role->name === 'USER' && str_starts_with($permName, 'signature.')) {
             $this->dispatch('toastMagic', status: 'warning', title: 'Akses Ditolak', message: 'Sesuai kebijakan keamanan, role USER tidak diperbolehkan memiliki hak penandatanganan dokumen (TTD).');
@@ -122,6 +171,8 @@ class IamAccessManager extends Component
             return;
         }
 
+        $this->authorizeRolePermissionMutation($role);
+
         $hasGroupItems = Schema::hasTable('iam_permission_group_items');
         $group = $hasGroupItems
             ? IamPermissionGroup::with('items.permission')->find($groupId)
@@ -139,6 +190,13 @@ class IamAccessManager extends Component
             $permNames = array_filter($permNames, fn ($p) => ! str_starts_with($p, 'signature.'));
         }
 
+        // Prevent non-SUPER-ADMIN from adding permissions they do not possess
+        $actor = auth()->user();
+        if ($actor && ! $actor->hasRole('SUPER-ADMIN')) {
+            $existingOnRole = $role->permissions()->pluck('name')->all();
+            $permNames = array_filter($permNames, fn ($p) => in_array($p, $existingOnRole, true) || $actor->can($p));
+        }
+
         $this->selectedPermissions = array_values(array_unique(array_merge($this->selectedPermissions, $permNames)));
     }
 
@@ -148,6 +206,8 @@ class IamAccessManager extends Component
         if (! $role || $role->name === 'SUPER-ADMIN') {
             return;
         }
+
+        $this->authorizeRolePermissionMutation($role);
 
         $hasGroupItems = Schema::hasTable('iam_permission_group_items');
         $group = $hasGroupItems
@@ -173,6 +233,11 @@ class IamAccessManager extends Component
 
     public function savePermissions(?array $permissions = null): void
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $role = $this->selectedRole;
         if (! $role) {
             $this->dispatch('toastMagic', status: 'error', title: 'Gagal', message: 'Role tidak ditemukan.');
@@ -189,13 +254,20 @@ class IamAccessManager extends Component
         }
 
         if ($permissions !== null) {
-            $this->selectedPermissions = $permissions;
+            $this->selectedPermissions = array_values(array_unique(array_filter(array_map('strval', $permissions))));
         }
 
         // Enforce TTD restriction
         if ($role->name === 'USER') {
             $this->selectedPermissions = array_values(array_filter($this->selectedPermissions, fn ($p) => ! str_starts_with($p, 'signature.')));
         }
+
+        // Validate permissions against existing DB records
+        $validPermissions = Permission::whereIn('name', $this->selectedPermissions)->pluck('name')->all();
+        $this->selectedPermissions = $validPermissions;
+
+        // Enforce role hierarchy & prevent privilege escalation
+        $this->authorizeRolePermissionMutation($role, $this->selectedPermissions);
 
         $oldPermissions = $role->permissions()->pluck('name')->toArray();
         $newPermissions = $this->selectedPermissions;

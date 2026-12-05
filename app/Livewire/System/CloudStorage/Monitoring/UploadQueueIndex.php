@@ -137,4 +137,9 @@ class UploadQueueIndex extends Component
 
         return $query->orderBy($sortCol, $sortDir);
     }
+
+    public function authorizeBulkAction(string $action, mixed $target): bool
+    {
+        return Gate::allows('manage', StoragePolicy::class);
+    }
 }

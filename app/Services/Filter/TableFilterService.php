@@ -89,18 +89,22 @@ class TableFilterService
 
             $def = $definitionsByKey[$col] ?? null;
 
+            // Strict allowlist: reject any column key not declared in component's columnFilterFields()
+            if ($def === null) {
+                continue;
+            }
+
             // If the column defines its own special type (like callback or json_path)
-            if (isset($def['type']) && in_array($def['type'], ['callback', 'relation', 'json_path'])) {
+            if (isset($def['type']) && in_array($def['type'], ['callback', 'relation', 'json_path'], true)) {
                 // Call the main apply logic for this single item
                 static::apply($query, [$col => $val], [$col => $def]);
 
                 continue;
             }
 
-            // Determine field and operator
-            // Default to ILIKE for unmapped columns (flexible text search)
-            $field = $def['field'] ?? $col;
-            $operator = $def['operator'] ?? ($def['type'] ?? 'text' === 'select' ? 'exact' : 'like');
+            // Determine field and operator (fix operator precedence bug)
+            $field = $def['field'] ?? $def['column'] ?? $col;
+            $operator = $def['operator'] ?? ((($def['type'] ?? 'text') === 'select') ? 'exact' : 'like');
 
             // Allow explicit overrides for boolean
             if (($def['type'] ?? '') === 'boolean') {
@@ -139,11 +143,16 @@ class TableFilterService
      */
     protected static function applyColumnFilter(Builder $query, array $definition, mixed $value): void
     {
-        $field = $definition['field'] ?? null;
+        $field = $definition['field'] ?? $definition['column'] ?? null;
         $operator = $definition['operator'] ?? 'exact';
 
-        if (! $field) {
+        if (! is_string($field) || $field === '' || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $field)) {
             return;
+        }
+
+        $allowedOperators = ['exact', 'like', 'like_prefix', 'boolean', '=', '!=', '<', '<=', '>', '>='];
+        if (! in_array($operator, $allowedOperators, true)) {
+            $operator = 'exact';
         }
 
         $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
@@ -212,8 +221,13 @@ class TableFilterService
         $jsonPath = $definition['json_path'] ?? null;
         $operator = $definition['operator'] ?? 'like';
 
-        if (! $jsonPath) {
+        if (! is_string($jsonPath) || $jsonPath === '') {
             return;
+        }
+
+        // Validate PostgreSQL JSON path expression strictly (e.g. answers->'informasi_alamat'->>'rw')
+        if (! preg_match("/^[a-zA-Z_][a-zA-Z0-9_.]*(?:->>?'[a-zA-Z0-9_.-]+')+$/", trim($jsonPath))) {
+            throw new \InvalidArgumentException('Format json_path tidak valid.');
         }
 
         $likeSqlOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';

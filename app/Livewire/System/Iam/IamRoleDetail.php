@@ -40,6 +40,11 @@ class IamRoleDetail extends Component
 
     public function mount(int $id)
     {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.view') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
         $this->roleId = $id;
         $this->loadRole();
         $this->loadPermissions();
@@ -130,7 +135,8 @@ class IamRoleDetail extends Component
 
     public function updateRole()
     {
-        if (! auth()->user()?->hasRole('SUPER-ADMIN') && ! auth()->user()?->can('iam.manage')) {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.manage'))) {
             abort(403, 'Unauthorized.');
         }
 
@@ -141,12 +147,24 @@ class IamRoleDetail extends Component
             'color' => 'required|string|max:20',
         ]);
 
-        if (strtoupper($this->role->name) === 'SUPER-ADMIN' || (int) $this->level >= 100) {
+        // Always re-fetch role from locked $roleId to prevent model tampering
+        $hasMeta = Schema::hasTable('iam_role_metadata');
+        $role = Role::with($hasMeta ? ['metadata', 'permissions'] : ['permissions'])->findOrFail($this->roleId);
+        $this->role = $role;
+
+        $currentLevel = (int) ($role->level ?? Role::getDefaultLevel($role->name));
+        $requestedLevel = (int) $this->level;
+        $isSuperAdminTarget = strtoupper($role->name) === 'SUPER-ADMIN' || $currentLevel >= 100 || $requestedLevel >= 100;
+
+        if ($isSuperAdminTarget) {
+            if (! $actor->hasRole('SUPER-ADMIN')) {
+                abort(403, 'Hanya SUPER-ADMIN yang dapat memodifikasi role SUPER-ADMIN atau menetapkan level >= 100.');
+            }
+
             $sudo = app(SudoModeService::class);
             if (! $sudo->isActive()) {
                 if ($this->sudoPassword !== '') {
-                    $actor = auth()->user();
-                    if (! $actor || ! $sudo->confirm($actor, $this->sudoPassword)) {
+                    if (! $sudo->confirm($actor, $this->sudoPassword)) {
                         $this->addError('sudoPassword', 'Kata sandi konfirmasi (Sudo Mode) tidak valid.');
 
                         return;
@@ -156,29 +174,51 @@ class IamRoleDetail extends Component
                     $sudo->ensureActive('Sudo Mode diperlukan untuk memodifikasi role SUPER-ADMIN atau level >= 100.');
                 }
             }
+        } elseif (! $actor->hasRole('SUPER-ADMIN')) {
+            if ($actor->highestRoleLevel() <= max($currentLevel, $requestedLevel)) {
+                abort(403, 'Anda tidak dapat memodifikasi role dengan level otoritas lebih tinggi atau setara, maupun menaikkan level melebihi batas otoritas Anda.');
+            }
         }
 
-        $this->role->update([
-            'level' => (int) $this->level,
+        $candidatePermissions = array_values(array_unique(array_filter(array_map('strval', (array) $this->selectedPermissions))));
+        if (strtoupper($role->name) === 'USER') {
+            $candidatePermissions = array_values(array_filter($candidatePermissions, static fn (string $p): bool => ! str_starts_with($p, 'signature.')));
+        }
+        $candidatePermissions = Permission::whereIn('name', $candidatePermissions)->pluck('name')->all();
+
+        $oldPerms = $role->permissions->pluck('name')->toArray();
+
+        if (! $actor->hasRole('SUPER-ADMIN')) {
+            foreach (array_diff($candidatePermissions, $oldPerms) as $addedPerm) {
+                if (! $actor->can($addedPerm)) {
+                    abort(403, "Anda tidak dapat memberikan izin [{$addedPerm}] yang tidak Anda miliki.");
+                }
+            }
+        }
+
+        $this->selectedPermissions = $candidatePermissions;
+
+        $role->update([
+            'level' => $requestedLevel,
             'description' => $this->description,
         ]);
 
         // Update Metadata if legacy table exists
-        if (Schema::hasTable('iam_role_metadata')) {
-            if ($this->role->metadata) {
-                $this->role->metadata->update([
+        if ($hasMeta) {
+            if ($role->metadata) {
+                $role->metadata->update([
                     'display_name' => $this->display_name,
                     'description' => $this->description,
-                    'level' => $this->level,
+                    'level' => $requestedLevel,
                     'color' => $this->color,
                     'updated_by' => auth()->id(),
                 ]);
             } else {
                 IamRoleMetadata::create([
-                    'role_id' => $this->role->id,
+                    'role_id' => $role->id,
                     'display_name' => $this->display_name,
                     'description' => $this->description,
-                    'level' => $this->level,
+                    'level' => $requestedLevel,
                     'color' => $this->color,
                     'is_system' => false,
                     'created_by' => auth()->id(),
@@ -186,9 +226,10 @@ class IamRoleDetail extends Component
             }
         }
 
-        // Sync permissions
-        $oldPerms = collect($this->role->permissions)->pluck('name')->toArray();
-        $this->role->syncPermissions($this->selectedPermissions);
+        // Sync permissions (do not modify SUPER-ADMIN bypass permissions)
+        if (strtoupper($role->name) !== 'SUPER-ADMIN') {
+            $role->syncPermissions($this->selectedPermissions);
+        }
 
         // Clear cache
         app(UnifiedAuthorizationService::class)->invalidateAllCache();
@@ -197,9 +238,9 @@ class IamRoleDetail extends Component
         UnifiedAuditLogger::record(
             stream: SystemAuditLog::STREAM_IAM,
             action: 'role.updated',
-            subject: $this->role,
-            oldValues: ['permissions' => $oldPerms],
-            newValues: ['permissions' => $this->selectedPermissions],
+            subject: $role,
+            oldValues: ['permissions' => $oldPerms, 'level' => $currentLevel],
+            newValues: ['permissions' => $this->selectedPermissions, 'level' => $requestedLevel],
             module: 'iam',
         );
 

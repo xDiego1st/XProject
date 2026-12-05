@@ -24,6 +24,8 @@ class IamCenterUiTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected User $superAdminUser;
+
     protected User $adminUser;
 
     protected User $targetUser;
@@ -67,6 +69,9 @@ class IamCenterUiTest extends TestCase
             $this->testPerm->update(['group_id' => $group->id]);
         }
 
+        $this->superAdminUser = User::factory()->create();
+        $this->superAdminUser->syncRoles(['SUPER-ADMIN']);
+
         $this->adminUser = User::factory()->create();
         $this->adminUser->syncRoles(['ADMIN']);
 
@@ -76,7 +81,7 @@ class IamCenterUiTest extends TestCase
 
     public function test_access_manager_renders_role_cards_and_saves_permissions(): void
     {
-        $this->actingAs($this->adminUser);
+        $this->actingAs($this->superAdminUser);
 
         Livewire::test(IamAccessManager::class)
             ->call('selectRole', $this->adminRole->id)
@@ -90,7 +95,7 @@ class IamCenterUiTest extends TestCase
 
     public function test_access_manager_prevents_user_role_from_receiving_signature_permissions(): void
     {
-        $this->actingAs($this->adminUser);
+        $this->actingAs($this->superAdminUser);
 
         Livewire::test(IamAccessManager::class)
             ->call('selectRole', $this->userRole->id)
@@ -102,7 +107,7 @@ class IamCenterUiTest extends TestCase
 
     public function test_access_manager_supports_client_side_alpine_editor_and_saves_batch_permissions(): void
     {
-        $this->actingAs($this->adminUser);
+        $this->actingAs($this->superAdminUser);
 
         $test = Livewire::test(IamAccessManager::class)
             ->call('selectRole', $this->adminRole->id)
@@ -138,7 +143,7 @@ class IamCenterUiTest extends TestCase
 
     public function test_user_override_manager_can_add_and_remove_deny_override(): void
     {
-        $this->actingAs($this->adminUser);
+        $this->actingAs($this->superAdminUser);
 
         // Berikan izin global ke role
         $this->adminRole->givePermissionTo($this->testPerm);
@@ -178,7 +183,7 @@ class IamCenterUiTest extends TestCase
 
     public function test_access_simulator_computes_trace_correctly(): void
     {
-        $this->actingAs($this->adminUser);
+        $this->actingAs($this->superAdminUser);
 
         $this->adminRole->givePermissionTo($this->testPerm);
         AuthorizationService::flushAllCache();
