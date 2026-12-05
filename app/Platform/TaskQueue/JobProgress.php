@@ -7,6 +7,10 @@ namespace App\Platform\TaskQueue;
 use App\Models\Notification;
 use App\Models\User;
 use App\Platform\Security\UrlSafetyValidator;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Database\ModelIdentifier;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
@@ -841,14 +845,14 @@ class JobProgress
 
             $allowedClasses = [
                 $declaredClass,
-                \Illuminate\Contracts\Database\ModelIdentifier::class,
+                ModelIdentifier::class,
                 \Illuminate\Support\Carbon::class,
-                \Carbon\Carbon::class,
-                \Carbon\CarbonImmutable::class,
+                Carbon::class,
+                CarbonImmutable::class,
                 \DateTime::class,
                 \DateTimeImmutable::class,
                 \DateTimeZone::class,
-                \Illuminate\Support\Collection::class,
+                Collection::class,
                 \Illuminate\Database\Eloquent\Collection::class,
             ];
 

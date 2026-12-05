@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Google\Client;
 use Google\Http\MediaFileUpload;
 use Google\Service\Drive;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -172,7 +173,7 @@ class GoogleDriveProvider implements CloudStorageProviderInterface
 
         $fileId = trim($cloudFileId);
         if ($fileId === '' || str_contains($fileId, '..') || str_contains($fileId, '/') || str_contains($fileId, '\\')) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Identifier berkas Google Drive tidak valid.');
+            throw new AuthorizationException('Identifier berkas Google Drive tidak valid.');
         }
 
         $driveService = new Drive($this->client);
@@ -186,12 +187,12 @@ class GoogleDriveProvider implements CloudStorageProviderInterface
                         $this->platformProvider->assertFolderWithinRoot((string) $parentId, $driveService);
                         $verified = true;
                         break;
-                    } catch (\Illuminate\Auth\Access\AuthorizationException) {
+                    } catch (AuthorizationException) {
                     }
                 }
             }
             if (! $verified) {
-                throw new \Illuminate\Auth\Access\AuthorizationException('Berkas berada di luar root_folder yang diizinkan.');
+                throw new AuthorizationException('Berkas berada di luar root_folder yang diizinkan.');
             }
         }
 

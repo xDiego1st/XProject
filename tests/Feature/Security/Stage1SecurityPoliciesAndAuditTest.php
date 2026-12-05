@@ -6,7 +6,6 @@ namespace Tests\Feature\Security;
 
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Models\Iam\IamSetting;
-use App\Models\Notification;
 use App\Models\User;
 use App\Models\WebSettings;
 use App\Platform\Audit\AuditIntegrityVerifier;

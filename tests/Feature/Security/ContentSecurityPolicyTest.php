@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Security;
 
+use App\Platform\Security\CspNonceService;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -138,7 +139,7 @@ class ContentSecurityPolicyTest extends TestCase
         }
 
         // Verify CspNonceService::injectNonceIntoScriptTags preserves JSON scripts and already-nonced scripts
-        $service = app(\App\Platform\Security\CspNonceService::class);
+        $service = app(CspNonceService::class);
         $sample = '<script src="/a.js"></script><script type="application/json">{"a":1}</script><script nonce="existing">1</script>';
         $processed = $service->injectNonceIntoScriptTags($sample, 'test-nonce');
 

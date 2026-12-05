@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Traits\ApiResponder;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -19,7 +20,7 @@ class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => app(\App\Platform\Security\SecurityPolicyEnforcer::class)->passwordValidationRules(true),
+            'password' => app(SecurityPolicyEnforcer::class)->passwordValidationRules(true),
         ];
     }
 

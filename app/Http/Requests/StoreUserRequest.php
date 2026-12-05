@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Traits\ApiResponder;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,7 +23,7 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => app(\App\Platform\Security\SecurityPolicyEnforcer::class)->passwordValidationRules(false),
+            'password' => app(SecurityPolicyEnforcer::class)->passwordValidationRules(false),
             'role_name' => ['required', 'string', 'exists:roles,name'],
             'status_account' => ['sometimes', 'boolean'],
             'phone_e164' => ['nullable', 'string', 'max:24', 'regex:/^\+?[1-9][0-9]{7,15}$/'],

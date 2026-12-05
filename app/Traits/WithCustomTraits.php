@@ -134,7 +134,7 @@ trait WithCustomTraits
     public function getAllValueProperties()
     {
         $reflection = new ReflectionClass($this);
-        $properties = $reflection->getProperties(\ReflectionProperty::IS_PUBLIC);
+        $properties = $reflection->getProperties(ReflectionProperty::IS_PUBLIC);
 
         foreach ($properties as $property) {
             $propertyName = $property->getName();
