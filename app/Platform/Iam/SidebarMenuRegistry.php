@@ -71,7 +71,7 @@ class SidebarMenuRegistry
                 'key' => 'workflows',
                 'label' => 'Workflow Studio',
                 'heading' => 'Layanan & Form Dinamis',
-                'icon' => 'ni ni-git-branch',
+                'icon' => 'ni ni-network',
                 'route' => 'admin.system.workflows.index',
                 'routes' => ['admin.system.workflows.index'],
                 'desc' => 'Mesin Alur Persetujuan Polimorfik, Status, SLA & Riwayat Transisi',

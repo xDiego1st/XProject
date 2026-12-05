@@ -26,38 +26,30 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Total Pengajuan"
-                                    :value="number_format($stats['total'])"
-                                    subtitle="Riwayat permohonan Anda"
-                                    theme="indigo"
-                                    icon="ni-file-docs" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Menunggu Tinjauan"
-                                    :value="number_format($stats['pending'])"
-                                    subtitle="Dalam antrean reviewer"
-                                    theme="amber"
-                                    icon="ni-clock" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Disetujui"
-                                    :value="number_format($stats['approved'])"
-                                    subtitle="Hak akses telah diberikan"
-                                    theme="emerald"
-                                    icon="ni-check-circle" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Ditolak"
-                                    :value="number_format($stats['rejected'])"
-                                    subtitle="Perlu revisi / alasan lain"
-                                    theme="rose"
-                                    icon="ni-cross-circle" />
-                            </div>
+                            <x-custom.cards.metric-card
+                                title="Total Pengajuan"
+                                :value="number_format($stats['total'])"
+                                subtitle="Riwayat permohonan Anda"
+                                theme="indigo"
+                                icon="ni-file-docs" />
+                            <x-custom.cards.metric-card
+                                title="Menunggu Tinjauan"
+                                :value="number_format($stats['pending'])"
+                                subtitle="Dalam antrean reviewer"
+                                theme="warning"
+                                icon="ni-clock" />
+                            <x-custom.cards.metric-card
+                                title="Disetujui"
+                                :value="number_format($stats['approved'])"
+                                subtitle="Hak akses telah diberikan"
+                                theme="success"
+                                icon="ni-check-circle" />
+                            <x-custom.cards.metric-card
+                                title="Ditolak"
+                                :value="number_format($stats['rejected'])"
+                                subtitle="Perlu revisi / alasan lain"
+                                theme="danger"
+                                icon="ni-cross-circle" />
                         </div>
 
                         <x-custom.table.card>

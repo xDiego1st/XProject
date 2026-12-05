@@ -30,38 +30,30 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Total Pengumuman"
-                                    :value="number_format($stats['total'])"
-                                    subtitle="Seluruh arsip pengumuman"
-                                    theme="indigo"
-                                    icon="ni-bell" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Sedang Tayang"
-                                    :value="number_format($stats['active'])"
-                                    subtitle="Aktif dalam jendela jadwal"
-                                    theme="emerald"
-                                    icon="ni-check-circle" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Terjadwal"
-                                    :value="number_format($stats['scheduled'])"
-                                    subtitle="Menunggu waktu tayang"
-                                    theme="amber"
-                                    icon="ni-calendar" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Peringatan Kritis"
-                                    :value="number_format($stats['critical'])"
-                                    subtitle="Severity Danger aktif"
-                                    theme="rose"
-                                    icon="ni-alert-fill" />
-                            </div>
+                            <x-custom.cards.metric-card
+                                title="Total Pengumuman"
+                                :value="number_format($stats['total'])"
+                                subtitle="Seluruh arsip pengumuman"
+                                theme="indigo"
+                                icon="ni-bell" />
+                            <x-custom.cards.metric-card
+                                title="Sedang Tayang"
+                                :value="number_format($stats['active'])"
+                                subtitle="Aktif dalam jendela jadwal"
+                                theme="success"
+                                icon="ni-check-circle" />
+                            <x-custom.cards.metric-card
+                                title="Terjadwal"
+                                :value="number_format($stats['scheduled'])"
+                                subtitle="Menunggu waktu tayang"
+                                theme="warning"
+                                icon="ni-calendar" />
+                            <x-custom.cards.metric-card
+                                title="Peringatan Kritis"
+                                :value="number_format($stats['critical'])"
+                                subtitle="Severity Danger aktif"
+                                theme="danger"
+                                icon="ni-alert-fill" />
                         </div>
 
                         <div class="nk-block" x-data="{ showFilters: @entangle('showFilters') }">

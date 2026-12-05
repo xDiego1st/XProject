@@ -7,7 +7,7 @@
                         theme="indigo"
                         title="Enterprise SSO (OIDC)"
                         badge="OPT-IN OPENID CONNECT"
-                        icon="ni-key-fill"
+                        icon="ni-shield-star"
                         tooltip="Hubungkan Identity Provider perusahaan (Keycloak, Entra ID, Google Workspace, Okta) dengan PKCE S256, validasi state/nonce, dan anti-eskalasi SUPER-ADMIN."
                         description="Kelola konfigurasi provider OpenID Connect secara terenkripsi sambil mempertahankan login lokal break-glass untuk administrator.">
                         <x-slot:actions>
@@ -58,7 +58,7 @@
                                                 </td>
                                             </tr>
                                         @empty
-                                            <x-custom.table.empty-state colspan="5" icon="ni-key-fill" title="Belum ada Provider OIDC" description="Tambahkan Keycloak, Entra ID, Google Workspace, atau Okta untuk mengaktifkan tombol login SSO." />
+                                            <x-custom.table.empty-state colspan="5" icon="ni-shield-star" title="Belum ada Provider OIDC" description="Tambahkan Keycloak, Entra ID, Google Workspace, atau Okta untuk mengaktifkan tombol login SSO." />
                                         @endforelse
                                     </tbody>
                                 </table>

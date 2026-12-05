@@ -73,7 +73,7 @@ return [
     [
         'menu_key' => 'workflows',
         'label' => 'Workflow Studio',
-        'icon' => 'ni ni-git-branch',
+        'icon' => 'ni ni-network',
         'route' => 'admin.system.workflows.index',
         'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER'],
         'permissions' => ['workflow.view', 'workflow.manage', 'workflow.transition'],

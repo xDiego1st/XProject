@@ -30,38 +30,30 @@
                         <x-custom.shimmer.table :rows="6" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Total Tautan"
-                                    :value="number_format($stats['total'])"
-                                    subtitle="Seluruh short URL terdaftar"
-                                    theme="indigo"
-                                    icon="ni-link" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Tautan Aktif"
-                                    :value="number_format($stats['active'])"
-                                    subtitle="Siap diakses pengguna"
-                                    theme="emerald"
-                                    icon="ni-check-circle" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Kedaluwarsa"
-                                    :value="number_format($stats['expired'])"
-                                    subtitle="Tidak lagi mengalihkan"
-                                    theme="rose"
-                                    icon="ni-clock" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card
-                                    title="Total Klik"
-                                    :value="number_format($stats['clicks'])"
-                                    subtitle="Akumulasi kunjungan redirect"
-                                    theme="cyan"
-                                    icon="ni-growth" />
-                            </div>
+                            <x-custom.cards.metric-card
+                                title="Total Tautan"
+                                :value="number_format($stats['total'])"
+                                subtitle="Seluruh short URL terdaftar"
+                                theme="indigo"
+                                icon="ni-link" />
+                            <x-custom.cards.metric-card
+                                title="Tautan Aktif"
+                                :value="number_format($stats['active'])"
+                                subtitle="Siap diakses pengguna"
+                                theme="success"
+                                icon="ni-check-circle" />
+                            <x-custom.cards.metric-card
+                                title="Kedaluwarsa"
+                                :value="number_format($stats['expired'])"
+                                subtitle="Tidak lagi mengalihkan"
+                                theme="danger"
+                                icon="ni-clock" />
+                            <x-custom.cards.metric-card
+                                title="Total Klik"
+                                :value="number_format($stats['clicks'])"
+                                subtitle="Akumulasi kunjungan redirect"
+                                theme="cyan"
+                                icon="ni-growth" />
                         </div>
 
                         <div class="nk-block" x-data="{ showFilters: @entangle('showFilters') }">

@@ -43,15 +43,9 @@
                         <x-custom.shimmer.table :rows="4" :cols="4" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-md-4">
-                                <x-custom.cards.metric-card title="Sisa Kuota Token Hari Ini" :value="number_format($remainingTokens)" :subtitle="'Dari anggaran '.number_format($dailyBudget).' token/hari'" theme="purple" icon="ni-spark" />
-                            </div>
-                            <div class="col-md-4">
-                                <x-custom.cards.metric-card title="Mode Provider" :value="strtoupper($driver)" subtitle="PII Redaction Gateway selalu aktif" theme="indigo" icon="ni-shield-check" />
-                            </div>
-                            <div class="col-md-4">
-                                <x-custom.cards.metric-card title="Akses Mutasi" value="0 (READ-ONLY)" subtitle="Tidak dapat mengubah DB / IAM / Publish" theme="emerald" icon="ni-lock-alt" />
-                            </div>
+                            <x-custom.cards.metric-card col="col-12 col-md-4" title="Sisa Kuota Token Hari Ini" :value="number_format($remainingTokens)" :subtitle="'Dari anggaran '.number_format($dailyBudget).' token/hari'" theme="purple" icon="ni-spark" />
+                            <x-custom.cards.metric-card col="col-12 col-md-4" title="Mode Provider" :value="strtoupper($driver)" subtitle="PII Redaction Gateway selalu aktif" theme="indigo" icon="ni-shield-check" />
+                            <x-custom.cards.metric-card col="col-12 col-md-4" title="Akses Mutasi" value="0 (READ-ONLY)" subtitle="Tidak dapat mengubah DB / IAM / Publish" theme="success" icon="ni-lock-alt" />
                         </div>
 
                         <div class="card border-0 shadow-sm rounded-4 mb-4">

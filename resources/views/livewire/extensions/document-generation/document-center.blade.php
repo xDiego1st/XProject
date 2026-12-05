@@ -53,18 +53,10 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Dokumen Terbit" :value="number_format($stats['generated'])" subtitle="Tersimpan di vault privat" theme="emerald" icon="ni-file-docs" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Template Aktif" :value="number_format($stats['templates'])" subtitle="Siap digunakan" theme="indigo" icon="ni-template" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Tertanda Tangan" :value="number_format($stats['signed'])" subtitle="Disertai identitas penandatangan" theme="cyan" icon="ni-pen2" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Terbit Hari Ini" :value="number_format($stats['today'])" subtitle="Aktivitas penerbitan" theme="amber" icon="ni-calendar" />
-                            </div>
+                            <x-custom.cards.metric-card title="Dokumen Terbit" :value="number_format($stats['generated'])" subtitle="Tersimpan di vault privat" theme="success" icon="ni-file-docs" />
+                            <x-custom.cards.metric-card title="Template Aktif" :value="number_format($stats['templates'])" subtitle="Siap digunakan" theme="indigo" icon="ni-template" />
+                            <x-custom.cards.metric-card title="Tertanda Tangan" :value="number_format($stats['signed'])" subtitle="Disertai identitas penandatangan" theme="cyan" icon="ni-pen2" />
+                            <x-custom.cards.metric-card title="Terbit Hari Ini" :value="number_format($stats['today'])" subtitle="Aktivitas penerbitan" theme="warning" icon="ni-calendar" />
                         </div>
 
                         <x-custom.table.card>

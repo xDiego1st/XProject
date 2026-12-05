@@ -55,14 +55,17 @@ abstract class AbstractDashboardWidget implements DashboardWidgetContract
         $bindings = [];
         $nowStr = now()->toDateTimeString();
         $todayStr = now()->startOfDay()->toDateTimeString();
+        $isPgsql = DB::getDriverName() === 'pgsql';
+        $boolTrue = $isPgsql ? 'TRUE' : '1';
+        $boolFalse = $isPgsql ? 'FALSE' : '0';
 
         if (self::tableExists('users')) {
             $selects[] = '(SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) as users_total';
-            $selects[] = '(SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND status_account = 0) as users_suspended';
+            $selects[] = "(SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND status_account = {$boolFalse}) as users_suspended";
             $selects[] = '(SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND two_factor_secret IS NOT NULL) as users_two_fa';
         }
         if (self::tableExists('ip_blacklists')) {
-            $selects[] = '(SELECT COUNT(*) FROM ip_blacklists WHERE is_permanent = true OR expires_at IS NULL OR expires_at > ?) as blocked_ips';
+            $selects[] = "(SELECT COUNT(*) FROM ip_blacklists WHERE is_permanent = {$boolTrue} OR expires_at IS NULL OR expires_at > ?) as blocked_ips";
             $bindings[] = $nowStr;
         }
         if (self::tableExists('sessions')) {

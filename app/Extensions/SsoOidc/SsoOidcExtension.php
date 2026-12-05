@@ -64,7 +64,7 @@ class SsoOidcExtension implements PlatformExtensionContract
             [
                 'menu_key' => 'sso_oidc',
                 'label' => 'Enterprise SSO (OIDC)',
-                'icon' => 'ni ni-key-fill',
+                'icon' => 'ni ni-shield-star',
                 'route' => 'admin.system.sso-oidc.index',
                 'routes' => ['admin.system.sso-oidc.index'],
                 'roles' => ['SUPER-ADMIN'],

@@ -28,18 +28,10 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Laporan Tersimpan" :value="number_format($stats['saved'])" subtitle="Definisi reusable" theme="indigo" icon="ni-bar-chart-fill" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Sumber Data Aktif" :value="number_format($stats['sources'])" subtitle="Terdaftar via kontrak" theme="cyan" icon="ni-db" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Sudah Diekspor" :value="number_format($stats['exported'])" subtitle="Siap diunduh aman" theme="emerald" icon="ni-download" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Total Baris Ekspor" :value="number_format($stats['rows'])" subtitle="Akumulasi eksekusi terakhir" theme="amber" icon="ni-list" />
-                            </div>
+                            <x-custom.cards.metric-card title="Laporan Tersimpan" :value="number_format($stats['saved'])" subtitle="Definisi reusable" theme="indigo" icon="ni-bar-chart-fill" />
+                            <x-custom.cards.metric-card title="Sumber Data Aktif" :value="number_format($stats['sources'])" subtitle="Terdaftar via kontrak" theme="cyan" icon="ni-db" />
+                            <x-custom.cards.metric-card title="Sudah Diekspor" :value="number_format($stats['exported'])" subtitle="Siap diunduh aman" theme="success" icon="ni-download" />
+                            <x-custom.cards.metric-card title="Total Baris Ekspor" :value="number_format($stats['rows'])" subtitle="Akumulasi eksekusi terakhir" theme="warning" icon="ni-list" />
                         </div>
 
                         <x-custom.table.card>

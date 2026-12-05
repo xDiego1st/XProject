@@ -7,7 +7,7 @@
                         theme="purple"
                         title="Workflow & Approval Studio"
                         badge="POLYMORPHIC STATE MACHINE"
-                        icon="ni-git-branch"
+                        icon="ni-network"
                         tooltip="Rancang alur persetujuan multi-tahap dengan penjaga role/permission, SLA tenggat waktu, catatan penolakan wajib, dan riwayat audit imutabel."
                         description="Kelola definisi state machine polimorfik, pantau instance persetujuan beserta SLA, dan eksekusi transisi status terotorisasi.">
                         <x-slot:actions>
@@ -33,7 +33,7 @@
                     <x-custom.tabs.scrollable-nav id="workflowStudioTabs" card-class="mb-4">
                         <x-custom.tabs.tab-pill
                             :active="$activeTab === 'definitions'"
-                            icon="ni-git-branch"
+                            icon="ni-network"
                             title="Definisi Workflow"
                             theme="purple"
                             wire:click="setTab('definitions')"
@@ -53,18 +53,10 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Definisi Workflow" :value="number_format($stats['definitions'])" subtitle="Skema state machine aktif" theme="purple" icon="ni-git-branch" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Instance Berjalan" :value="number_format($stats['instances'])" subtitle="Subjek terikat workflow" theme="indigo" icon="ni-layers" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Melewati SLA" :value="number_format($stats['overdue'])" subtitle="Perlu tindak lanjut segera" theme="amber" icon="ni-clock" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Status Ditolak" :value="number_format($stats['rejected'])" subtitle="Menunggu revisi pemohon" theme="rose" icon="ni-cross-circle" />
-                            </div>
+                            <x-custom.cards.metric-card title="Definisi Workflow" :value="number_format($stats['definitions'])" subtitle="Skema state machine aktif" theme="purple" icon="ni-network" />
+                            <x-custom.cards.metric-card title="Instance Berjalan" :value="number_format($stats['instances'])" subtitle="Subjek terikat workflow" theme="indigo" icon="ni-layers" />
+                            <x-custom.cards.metric-card title="Melewati SLA" :value="number_format($stats['overdue'])" subtitle="Perlu tindak lanjut segera" theme="warning" icon="ni-clock" />
+                            <x-custom.cards.metric-card title="Status Ditolak" :value="number_format($stats['rejected'])" subtitle="Menunggu revisi pemohon" theme="danger" icon="ni-cross-circle" />
                         </div>
 
                         @if ($activeTab === 'definitions')
@@ -118,7 +110,7 @@
                                                     </td>
                                                 </tr>
                                             @empty
-                                                <x-custom.table.empty-state colspan="6" icon="ni-git-branch" title="Belum ada definisi workflow" description="Klik Template Standar atau Buat Workflow untuk mulai merancang alur persetujuan." />
+                                                <x-custom.table.empty-state colspan="6" icon="ni-network" title="Belum ada definisi workflow" description="Klik Template Standar atau Buat Workflow untuk mulai merancang alur persetujuan." />
                                             @endforelse
                                         </tbody>
                                     </table>

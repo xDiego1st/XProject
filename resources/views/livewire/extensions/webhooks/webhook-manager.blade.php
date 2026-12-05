@@ -59,18 +59,10 @@
                         <x-custom.shimmer.table :rows="5" :cols="6" />
                     @else
                         <div class="row g-3 mb-4">
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Total Endpoints" :value="number_format($stats['endpoints'])" subtitle="Receiver terdaftar" theme="indigo" icon="ni-share-alt" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Endpoint Aktif" :value="number_format($stats['active'])" subtitle="Siap menerima event" theme="emerald" icon="ni-check-circle" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Terkirim (2xx)" :value="number_format($stats['delivered'])" subtitle="Delivery berhasil" theme="cyan" icon="ni-send" />
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <x-custom.cards.metric-card title="Gagal Permanen" :value="number_format($stats['failed'])" subtitle="Dapat di-replay manual" theme="rose" icon="ni-alert-fill" />
-                            </div>
+                            <x-custom.cards.metric-card title="Total Endpoints" :value="number_format($stats['endpoints'])" subtitle="Receiver terdaftar" theme="indigo" icon="ni-share-alt" />
+                            <x-custom.cards.metric-card title="Endpoint Aktif" :value="number_format($stats['active'])" subtitle="Siap menerima event" theme="success" icon="ni-check-circle" />
+                            <x-custom.cards.metric-card title="Terkirim (2xx)" :value="number_format($stats['delivered'])" subtitle="Delivery berhasil" theme="cyan" icon="ni-send" />
+                            <x-custom.cards.metric-card title="Gagal Permanen" :value="number_format($stats['failed'])" subtitle="Dapat di-replay manual" theme="danger" icon="ni-alert-fill" />
                         </div>
 
                         @if ($activeTab === 'endpoints')

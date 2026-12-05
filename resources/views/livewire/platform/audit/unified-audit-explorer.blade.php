@@ -101,7 +101,7 @@
                     'SENSITIVE_ACCESS' => ['label' => 'SENSITIVE', 'icon' => 'ni-eye-off', 'theme' => 'amber', 'tip' => 'Catatan pembukaan atau pengunduhan dokumen dan data bersifat rahasia'],
                     'USER_ACTIVITY' => ['label' => 'ACTIVITY', 'icon' => 'ni-user-check', 'theme' => 'primary', 'tip' => 'Catatan aktivitas operasional pengguna sehari-hari di aplikasi'],
                     'SYSTEM' => ['label' => 'SYSTEM', 'icon' => 'ni-setting', 'theme' => 'cyan', 'tip' => 'Catatan pemeliharaan infrastruktur, backup, cache, dan tugas latar belakang'],
-                    'WORKFLOW' => ['label' => 'WORKFLOW', 'icon' => 'ni-git-branch', 'theme' => 'purple', 'tip' => 'Catatan perpindahan tahapan persetujuan atau alur kerja layanan'],
+                    'WORKFLOW' => ['label' => 'WORKFLOW', 'icon' => 'ni-network', 'theme' => 'purple', 'tip' => 'Catatan perpindahan tahapan persetujuan atau alur kerja layanan'],
                 ];
             @endphp
 

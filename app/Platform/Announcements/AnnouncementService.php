@@ -64,19 +64,27 @@ class AnnouncementService
             return collect();
         }
 
-        $cacheKey = 'platform:announcements:active:v'.$this->cacheVersion();
-        /** @var Collection<int, SystemAnnouncement> $active */
-        $active = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, static function (): Collection {
+        $cacheKey = 'platform:announcements:active:rows:v'.$this->cacheVersion();
+        /** @var array<int, array<string, mixed>> $cachedRows */
+        $cachedRows = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, static function (): array {
             return SystemAnnouncement::query()
                 ->currentlyActive()
                 ->orderByDesc('created_at')
                 ->limit(10)
-                ->get();
+                ->get()
+                ->map(static fn (SystemAnnouncement $model): array => $model->getAttributes())
+                ->all();
         });
 
-        if ($active->isEmpty()) {
+        if (! is_array($cachedRows) || $cachedRows === []) {
             return collect();
         }
+
+        $active = collect($cachedRows)->map(static function (array $attributes): SystemAnnouncement {
+            $instance = new SystemAnnouncement;
+
+            return $instance->newFromBuilder($attributes);
+        });
 
         $dismissedIds = self::tableExists('system_announcement_dismissals')
             ? DB::table('system_announcement_dismissals')
