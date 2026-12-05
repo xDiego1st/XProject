@@ -168,6 +168,8 @@ class PlatformBoundaryTest extends TestCase
         $this->assertStringContainsString('DEBUGBAR_ENABLED=false', $envExample);
         $this->assertStringContainsString('CORS_ALLOWED_ORIGINS=', $envExample);
         $this->assertStringContainsString('REVERB_ALLOWED_ORIGINS=', $envExample);
-        $this->assertStringNotContainsString('EXT_WORKFLOW_ENABLED', $envExample);
+        $this->assertStringContainsString('EXT_WORKFLOW_ENABLED=true', $envExample);
+        $this->assertStringContainsString('EXT_SSO_OIDC_ENABLED=false', $envExample);
+        $this->assertStringContainsString('EXT_AI_ASSISTANT_ENABLED=false', $envExample);
     }
 }

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Platform\UI\Widgets;
 
-use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 class UserStatsWidget extends AbstractDashboardWidget
 {
@@ -39,19 +37,10 @@ class UserStatsWidget extends AbstractDashboardWidget
      */
     public function data(?Authenticatable $user = null): array
     {
-        $total = 0;
-        $suspended = 0;
-        $twoFa = 0;
-
-        if (Schema::hasTable('users')) {
-            $row = User::query()
-                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status_account = 0 THEN 1 ELSE 0 END) as suspended, COUNT(two_factor_secret) as two_fa')
-                ->first();
-
-            $total = (int) ($row->total ?? 0);
-            $suspended = (int) ($row->suspended ?? 0);
-            $twoFa = (int) ($row->two_fa ?? 0);
-        }
+        $row = self::coreTelemetrySnapshot();
+        $total = (int) ($row->users_total ?? 0);
+        $suspended = (int) ($row->users_suspended ?? 0);
+        $twoFa = (int) ($row->users_two_fa ?? 0);
 
         return [
             'icon' => 'ni-users',

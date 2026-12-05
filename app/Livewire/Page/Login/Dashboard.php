@@ -9,6 +9,7 @@ use App\Platform\Contracts\DashboardWidgetContract;
 use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\DashboardService;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -71,6 +72,7 @@ class Dashboard extends Component
         abort_unless($user instanceof User, 403);
 
         $this->readyToLoad = true;
+        Cache::forget('platform:dashboard:widgets:u:'.$user->id);
         $analytics = app(DashboardService::class)->getAdaptiveAnalytics($user, $this->period, true);
         $this->resolvedAnalytics = $analytics;
 
@@ -100,14 +102,18 @@ class Dashboard extends Component
             $analytics = $this->resolvedAnalytics ?? $dashboardService->getAdaptiveAnalytics($user, $this->period);
             $shortcuts = $dashboardService->getAuthorizedShortcuts($user);
             $canViewSystemHealth = (bool) ($analytics['scopes']['system_health'] ?? false);
-            $registeredWidgets = array_map(
-                static fn (DashboardWidgetContract $widget): array => [
-                    'key' => $widget->key(),
-                    'title' => $widget->title(),
-                    'view' => $widget->view(),
-                    'data' => $widget->data($user),
-                ],
-                app(DashboardWidgetRegistry::class)->all($user)
+            $registeredWidgets = Cache::remember(
+                'platform:dashboard:widgets:u:'.$user->id,
+                60,
+                static fn (): array => array_map(
+                    static fn (DashboardWidgetContract $widget): array => [
+                        'key' => $widget->key(),
+                        'title' => $widget->title(),
+                        'view' => $widget->view(),
+                        'data' => $widget->data($user),
+                    ],
+                    app(DashboardWidgetRegistry::class)->all($user)
+                )
             );
         } else {
             $analytics = null;

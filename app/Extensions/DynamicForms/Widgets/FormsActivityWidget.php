@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Extensions\DynamicForms\Widgets;
 
-use App\Extensions\DynamicForms\Models\FormSubmission;
-use App\Models\DinamisForm\Form;
 use App\Models\User;
 use App\Platform\Iam\FeatureFlagService;
 use App\Platform\UI\Widgets\AbstractDashboardWidget;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 class FormsActivityWidget extends AbstractDashboardWidget
 {
@@ -56,17 +54,26 @@ class FormsActivityWidget extends AbstractDashboardWidget
      */
     public function data(?Authenticatable $user = null): array
     {
-        $formsCount = Schema::hasTable('forms') ? (int) Form::query()->count() : 0;
+        $formsCount = 0;
         $totalSubmissions = 0;
         $todaySubmissions = 0;
 
-        if (Schema::hasTable('form_submissions')) {
-            $today = now()->startOfDay()->toDateTimeString();
-            $row = FormSubmission::query()
-                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_cnt', [$today])
-                ->first();
-            $totalSubmissions = (int) ($row->total ?? 0);
-            $todaySubmissions = (int) ($row->today_cnt ?? 0);
+        $selects = [];
+        $bindings = [];
+        if (self::tableExists('forms')) {
+            $selects[] = '(SELECT COUNT(*) FROM forms WHERE deleted_at IS NULL) as forms_cnt';
+        }
+        if (self::tableExists('form_submissions')) {
+            $selects[] = '(SELECT COUNT(*) FROM form_submissions WHERE deleted_at IS NULL) as total_sub_cnt';
+            $selects[] = '(SELECT COUNT(*) FROM form_submissions WHERE deleted_at IS NULL AND created_at >= ?) as today_sub_cnt';
+            $bindings[] = now()->startOfDay()->toDateTimeString();
+        }
+
+        if ($selects !== []) {
+            $row = DB::selectOne('SELECT '.implode(', ', $selects), $bindings);
+            $formsCount = (int) ($row->forms_cnt ?? 0);
+            $totalSubmissions = (int) ($row->total_sub_cnt ?? 0);
+            $todaySubmissions = (int) ($row->today_sub_cnt ?? 0);
         }
 
         return [

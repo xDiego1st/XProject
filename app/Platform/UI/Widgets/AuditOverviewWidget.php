@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Platform\UI\Widgets;
 
-use App\Platform\Audit\SystemAuditLog;
-use App\Platform\Iam\IamAccessRequest;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 class AuditOverviewWidget extends AbstractDashboardWidget
 {
@@ -40,23 +37,10 @@ class AuditOverviewWidget extends AbstractDashboardWidget
      */
     public function data(?Authenticatable $user = null): array
     {
-        $todayAudit = 0;
-        $criticalAudit = 0;
-        $pendingAccessRequests = 0;
-
-        if (Schema::hasTable('system_audit_logs')) {
-            $today = now()->startOfDay();
-            $row = SystemAuditLog::query()
-                ->where('occurred_at', '>=', $today)
-                ->selectRaw("COUNT(*) as total, SUM(CASE WHEN severity IN ('error', 'critical') THEN 1 ELSE 0 END) as critical_cnt")
-                ->first();
-            $todayAudit = (int) ($row->total ?? 0);
-            $criticalAudit = (int) ($row->critical_cnt ?? 0);
-        }
-
-        if (Schema::hasTable('iam_access_requests')) {
-            $pendingAccessRequests = (int) IamAccessRequest::query()->pending()->count();
-        }
+        $row = self::coreTelemetrySnapshot();
+        $todayAudit = (int) ($row->audit_today ?? 0);
+        $criticalAudit = (int) ($row->audit_critical ?? 0);
+        $pendingAccessRequests = (int) ($row->pending_access_requests ?? 0);
 
         return [
             'icon' => 'ni-shield-star',

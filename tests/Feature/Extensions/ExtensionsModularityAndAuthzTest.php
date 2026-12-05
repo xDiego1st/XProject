@@ -67,7 +67,7 @@ class ExtensionsModularityAndAuthzTest extends TestCase
     {
         $extensions = config('platform.extensions', []);
 
-        $expectedKeys = [
+        $expectedEnabledKeys = [
             'dynamic_forms',
             'service_catalog',
             'import_export',
@@ -78,10 +78,18 @@ class ExtensionsModularityAndAuthzTest extends TestCase
             'api_access_keys',
             'visitor_analytics',
             'short_urls',
+            'workflow',
+            'webhooks',
+            'document_generation',
+            'reporting',
+        ];
+        $expectedOptInKeys = [
+            'sso_oidc',
+            'ai_assistant',
         ];
 
-        $this->assertCount(10, $extensions);
-        foreach ($expectedKeys as $key) {
+        $this->assertCount(16, $extensions);
+        foreach ($expectedEnabledKeys as $key) {
             $this->assertArrayHasKey($key, $extensions);
             $this->assertTrue((bool) ($extensions[$key]['enabled'] ?? false), "Extension [{$key}] must be enabled by default.");
             $this->assertNotEmpty($extensions[$key]['class'] ?? null, "Extension [{$key}] must register a 'class' binding.");
@@ -90,6 +98,11 @@ class ExtensionsModularityAndAuthzTest extends TestCase
                 is_subclass_of($extensions[$key]['class'], PlatformExtensionContract::class),
                 "Extension [{$key}] class must implement PlatformExtensionContract."
             );
+        }
+        foreach ($expectedOptInKeys as $key) {
+            $this->assertArrayHasKey($key, $extensions);
+            $this->assertFalse((bool) ($extensions[$key]['enabled'] ?? true), "Opt-in extension [{$key}] must be disabled by default.");
+            $this->assertTrue(is_subclass_of($extensions[$key]['class'], PlatformExtensionContract::class));
         }
 
         $provider = new PlatformExtensionsServiceProvider($this->app);

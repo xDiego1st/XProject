@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Platform\UI\Widgets;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 class QueueHealthWidget extends AbstractDashboardWidget
 {
@@ -39,11 +37,10 @@ class QueueHealthWidget extends AbstractDashboardWidget
      */
     public function data(?Authenticatable $user = null): array
     {
-        $pending = Schema::hasTable('jobs') ? (int) DB::table('jobs')->count() : 0;
-        $failed = Schema::hasTable('failed_jobs') ? (int) DB::table('failed_jobs')->count() : 0;
-        $runningTasks = Schema::hasTable('scheduled_task_logs')
-            ? (int) DB::table('scheduled_task_logs')->whereIn('status', ['pending', 'running', 'queued'])->count()
-            : 0;
+        $row = self::coreTelemetrySnapshot();
+        $pending = (int) ($row->jobs_pending ?? 0);
+        $failed = (int) ($row->jobs_failed ?? 0);
+        $runningTasks = (int) ($row->tasks_running ?? 0);
 
         return [
             'icon' => 'ni-layers',

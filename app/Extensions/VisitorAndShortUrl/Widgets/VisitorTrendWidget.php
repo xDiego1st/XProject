@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Extensions\VisitorAndShortUrl\Widgets;
 
-use App\Extensions\VisitorAndShortUrl\Models\WebAnalyticsVisit;
 use App\Extensions\VisitorAndShortUrl\VisitorAnalyticsExtension;
-use App\Models\ShortUrl;
 use App\Models\User;
 use App\Platform\UI\Widgets\AbstractDashboardWidget;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 class VisitorTrendWidget extends AbstractDashboardWidget
 {
@@ -56,19 +54,24 @@ class VisitorTrendWidget extends AbstractDashboardWidget
         $weekVisits = 0;
         $activeShortUrls = 0;
 
-        if (Schema::hasTable('web_analytics_visits')) {
-            $today = now()->startOfDay()->toDateTimeString();
-            $weekAgo = now()->subDays(7)->startOfDay()->toDateTimeString();
-            $row = WebAnalyticsVisit::query()
-                ->where('visited_at', '>=', $weekAgo)
-                ->selectRaw('COUNT(*) as week_cnt, SUM(CASE WHEN visited_at >= ? THEN 1 ELSE 0 END) as today_cnt', [$today])
-                ->first();
-            $weekVisits = (int) ($row->week_cnt ?? 0);
-            $todayVisits = (int) ($row->today_cnt ?? 0);
+        $selects = [];
+        $bindings = [];
+        if (self::tableExists('web_analytics_visits')) {
+            $selects[] = '(SELECT COUNT(*) FROM web_analytics_visits WHERE visited_at >= ?) as week_cnt';
+            $bindings[] = now()->subDays(7)->startOfDay()->toDateTimeString();
+            $selects[] = '(SELECT COUNT(*) FROM web_analytics_visits WHERE visited_at >= ?) as today_cnt';
+            $bindings[] = now()->startOfDay()->toDateTimeString();
+        }
+        if (self::tableExists('short_urls')) {
+            $selects[] = '(SELECT COUNT(*) FROM short_urls WHERE expires_at IS NULL OR expires_at > ?) as short_cnt';
+            $bindings[] = now()->toDateTimeString();
         }
 
-        if (Schema::hasTable('short_urls')) {
-            $activeShortUrls = (int) ShortUrl::query()->active()->count();
+        if ($selects !== []) {
+            $row = DB::selectOne('SELECT '.implode(', ', $selects), $bindings);
+            $weekVisits = (int) ($row->week_cnt ?? 0);
+            $todayVisits = (int) ($row->today_cnt ?? 0);
+            $activeShortUrls = (int) ($row->short_cnt ?? 0);
         }
 
         return [

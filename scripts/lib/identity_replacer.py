@@ -34,6 +34,12 @@ CANONICAL_EXTENSIONS = [
     "api_access_keys",
     "visitor_analytics",
     "short_urls",
+    "workflow",
+    "webhooks",
+    "document_generation",
+    "reporting",
+    "sso_oidc",
+    "ai_assistant",
 ]
 
 

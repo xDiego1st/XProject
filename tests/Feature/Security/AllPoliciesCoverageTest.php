@@ -18,9 +18,11 @@ use App\Models\ServiceCatalog;
 use App\Models\User;
 use App\Platform\Iam\IamCacheManager;
 use App\Platform\System\Backup\Backup;
+use App\Policies\AiAssistantPolicy;
 use App\Policies\AuditTrailPolicy;
 use App\Policies\BackupPolicy;
 use App\Policies\DatabaseMonitorPolicy;
+use App\Policies\DocumentGenerationPolicy;
 use App\Policies\FormAnswerPolicy;
 use App\Policies\FormSubmissionPolicy;
 use App\Policies\HealthPolicy;
@@ -33,14 +35,20 @@ use App\Policies\OrganizationUnitPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PersonalAccessTokenPolicy;
 use App\Policies\QueueMonitorPolicy;
+use App\Policies\ReportPolicy;
 use App\Policies\ScheduledTaskLogPolicy;
 use App\Policies\SchedulerMonitorPolicy;
 use App\Policies\SecurityCenterPolicy;
 use App\Policies\ServiceCatalogPolicy;
+use App\Policies\ShortUrlPolicy;
+use App\Policies\SsoOidcPolicy;
 use App\Policies\StoragePolicy;
+use App\Policies\SystemAnnouncementPolicy;
 use App\Policies\SystemManagementPolicy;
 use App\Policies\SystemSettingPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\WebhookPolicy;
+use App\Policies\WorkflowPolicy;
 use Database\Seeders\IamDefaultSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,19 +89,25 @@ class AllPoliciesCoverageTest extends TestCase
             AuditTrailPolicy::class,
             BackupPolicy::class,
             DatabaseMonitorPolicy::class,
+            DocumentGenerationPolicy::class,
             HealthPolicy::class,
             LetterFormatPolicy::class,
             MaintenancePolicy::class,
             NotificationCenterPolicy::class,
             OrganizationUnitPolicy::class,
             QueueMonitorPolicy::class,
+            ReportPolicy::class,
             ScheduledTaskLogPolicy::class,
             SchedulerMonitorPolicy::class,
             SecurityCenterPolicy::class,
             ServiceCatalogPolicy::class,
+            ShortUrlPolicy::class,
             StoragePolicy::class,
+            SystemAnnouncementPolicy::class,
             SystemManagementPolicy::class,
             SystemSettingPolicy::class,
+            WebhookPolicy::class,
+            WorkflowPolicy::class,
         ];
 
         foreach ($viewAnyPolicies as $policyClass) {
@@ -138,6 +152,17 @@ class AllPoliciesCoverageTest extends TestCase
 
         $this->assertFalse(app(SystemSettingPolicy::class)->update($this->regularUser));
         $this->assertTrue(app(SystemSettingPolicy::class)->update($this->superAdmin));
+
+        // Opt-in extensions (SSO OIDC & AI Assistant): fail-closed by default, enforce RBAC when opted in
+        $this->assertFalse(app(SsoOidcPolicy::class)->viewAny($this->superAdmin));
+        $this->assertFalse(app(AiAssistantPolicy::class)->use($this->superAdmin));
+
+        config()->set('platform.extensions.sso_oidc.enabled', true);
+        config()->set('platform.extensions.ai_assistant.enabled', true);
+        $this->assertTrue(app(SsoOidcPolicy::class)->viewAny($this->superAdmin));
+        $this->assertFalse(app(SsoOidcPolicy::class)->viewAny($this->regularUser));
+        $this->assertTrue(app(AiAssistantPolicy::class)->use($this->superAdmin));
+        $this->assertFalse(app(AiAssistantPolicy::class)->use($this->regularUser));
     }
 
     public function test_record_level_and_domain_policies_enforce_ownership_and_fail_closed(): void

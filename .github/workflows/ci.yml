@@ -63,10 +63,11 @@ jobs:
       - name: Code Style Check (Laravel Pint)
         run: ./vendor/bin/pint --test
 
-      - name: Validate Laravel Config Cache
+      - name: Validate Laravel Config Cache & Platform Doctor
         run: |
           php artisan config:cache
           php artisan config:clear
+          php artisan platform:doctor --json
 
       - name: Run PHPUnit Feature & Unit Test Suite
         run: php artisan test --do-not-record-test-run-history

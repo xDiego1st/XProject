@@ -16,6 +16,29 @@ class AnnouncementService
 
     public const CACHE_TTL_SECONDS = 300;
 
+    private static function tableExists(string $table): bool
+    {
+        $conn = DB::getDefaultConnection();
+
+        /** @var array<string, bool> $tables */
+        $tables = Cache::remember('platform:schema:tables:'.$conn, 300, static function (): array {
+            try {
+                return array_fill_keys(
+                    array_map('strtolower', Schema::getTableListing(schemaQualified: false)),
+                    true
+                );
+            } catch (\Throwable) {
+                return [];
+            }
+        });
+
+        if ($tables === []) {
+            return Schema::hasTable($table);
+        }
+
+        return isset($tables[strtolower($table)]);
+    }
+
     public function cacheVersion(): int
     {
         return max(1, (int) Cache::get(self::CACHE_VERSION_KEY, 1));
@@ -33,7 +56,11 @@ class AnnouncementService
      */
     public function activeForUser(?User $user): Collection
     {
-        if (! $user instanceof User || ! Schema::hasTable('system_announcements')) {
+        if (! $user instanceof User) {
+            return collect();
+        }
+
+        if (! self::tableExists('system_announcements')) {
             return collect();
         }
 
@@ -51,7 +78,7 @@ class AnnouncementService
             return collect();
         }
 
-        $dismissedIds = Schema::hasTable('system_announcement_dismissals')
+        $dismissedIds = self::tableExists('system_announcement_dismissals')
             ? DB::table('system_announcement_dismissals')
                 ->where('user_id', $user->id)
                 ->whereIn('announcement_id', $active->pluck('id')->all())

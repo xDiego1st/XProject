@@ -1,14 +1,18 @@
 openapi: 3.1.0
 info:
   title: xProject REST API
-  version: 2.0.0
+  version: 2.1.0
   description: >
-    Canonical REST API specification for xProject (ProjectStarter v2.0).
-    All endpoints live under `/api/*`, emit uniform JSON success/error envelopes,
+    Canonical REST API specification for xProject (ProjectStarter v2.1 — Platform Evolution Stages 1–5).
+    Core REST endpoints live under `/api/*`, emit uniform JSON success/error envelopes,
     enforce Sanctum PAT authentication + role hierarchy policies, and clamp `per_page` to `1..100`.
+    Operational endpoints (`/metrics` Prometheus text exposition and `/documents/verify/{hash}` public
+    verification) are also documented below on the application root origin.
 servers:
   - url: /api
     description: Application API base path
+  - url: /
+    description: Application root origin (observability & public verification endpoints)
 tags:
   - name: Auth
     description: Sanctum PAT login, logout, and authenticated profile management
@@ -20,6 +24,10 @@ tags:
     description: User notification inbox, unread counts, read tracking, and deletion
   - name: Security
     description: Browser CSP violation intake
+  - name: Observability
+    description: Prometheus metrics scraping (bearer token / IP allowlist protected)
+  - name: Verification
+    description: Public zero-PII SHA-256 document authenticity verification
 components:
   securitySchemes:
     sanctumBearer:
@@ -559,3 +567,36 @@ paths:
           description: Notification deleted
         '403':
           $ref: '#/components/responses/Forbidden'
+  /metrics:
+    servers:
+      - url: /
+        description: Application root origin
+    get:
+      tags: [Observability]
+      summary: Prometheus text exposition endpoint (protected by bearer token / IP allowlist)
+      responses:
+        '200':
+          description: Prometheus text/plain metrics payload (0 secrets/PII)
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Metrics disabled or unauthorized caller
+  /documents/verify/{hash}:
+    servers:
+      - url: /
+        description: Application root origin
+    get:
+      tags: [Verification]
+      summary: Public leak-safe SHA-256 generated document verification page
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-fA-F0-9]{64}$'
+      responses:
+        '200':
+          description: Verification status page (returns document number, title, and timestamp without PII)

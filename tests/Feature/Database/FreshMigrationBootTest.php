@@ -82,7 +82,7 @@ class FreshMigrationBootTest extends TestCase
     {
         $extensions = config('platform.extensions', []);
 
-        $expectedKeys = [
+        $expectedEnabledKeys = [
             'dynamic_forms',
             'service_catalog',
             'import_export',
@@ -93,13 +93,26 @@ class FreshMigrationBootTest extends TestCase
             'api_access_keys',
             'visitor_analytics',
             'short_urls',
+            'workflow',
+            'webhooks',
+            'document_generation',
+            'reporting',
+        ];
+        $expectedOptInKeys = [
+            'sso_oidc',
+            'ai_assistant',
         ];
 
-        $this->assertCount(10, $extensions);
+        $this->assertCount(16, $extensions);
 
-        foreach ($expectedKeys as $key) {
+        foreach ($expectedEnabledKeys as $key) {
             $this->assertArrayHasKey($key, $extensions, "Extension [{$key}] missing from config('platform.extensions').");
             $this->assertTrue((bool) ($extensions[$key]['enabled'] ?? false), "Extension [{$key}] must be enabled by default.");
+        }
+
+        foreach ($expectedOptInKeys as $key) {
+            $this->assertArrayHasKey($key, $extensions, "Opt-in extension [{$key}] missing from config('platform.extensions').");
+            $this->assertFalse((bool) ($extensions[$key]['enabled'] ?? true), "Opt-in extension [{$key}] must be disabled by default.");
         }
     }
 }

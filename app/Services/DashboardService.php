@@ -26,11 +26,27 @@ class DashboardService
 
     protected function tableExists(string $table): bool
     {
-        if (! array_key_exists($table, $this->tableExistsCache)) {
-            $this->tableExistsCache[$table] = Schema::hasTable($table);
+        $key = strtolower($table);
+        if (! array_key_exists($key, $this->tableExistsCache)) {
+            $conn = DB::getDefaultConnection();
+            /** @var array<string, bool> $tables */
+            $tables = Cache::remember('platform:schema:tables:'.$conn, 300, static function (): array {
+                try {
+                    return array_fill_keys(
+                        array_map('strtolower', Schema::getTableListing(schemaQualified: false)),
+                        true
+                    );
+                } catch (\Throwable) {
+                    return [];
+                }
+            });
+
+            $this->tableExistsCache[$key] = $tables !== []
+                ? isset($tables[$key])
+                : Schema::hasTable($table);
         }
 
-        return $this->tableExistsCache[$table];
+        return $this->tableExistsCache[$key];
     }
 
     /**
