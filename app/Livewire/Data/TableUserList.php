@@ -4,6 +4,9 @@ namespace App\Livewire\Data;
 
 use App\Exports\UserExport;
 use App\Models\User;
+use App\Platform\Audit\SystemAuditLog;
+use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\Iam\SudoModeService;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
@@ -50,6 +53,8 @@ class TableUserList extends Component
     public $filter_role = '';
 
     public $filter_2fa = '';
+
+    public $filter_status = '';
 
     public $showUserModal = false;
 
@@ -111,6 +116,18 @@ class TableUserList extends Component
                     }
                 },
             ],
+            'filter_status' => [
+                'type' => 'callback',
+                'callback' => function ($query, $value) {
+                    if ($value === 'active') {
+                        $query->where(function ($q): void {
+                            $q->where('status_account', 1)->orWhereNull('status_account');
+                        });
+                    } elseif ($value === 'suspended') {
+                        $query->where('status_account', 0);
+                    }
+                },
+            ],
         ];
     }
 
@@ -138,6 +155,14 @@ class TableUserList extends Component
                 'type' => 'select',
                 'options' => 'twoFaOptions',
                 'placeholder' => 'Semua 2FA',
+                'col' => 'col-md-3 col-sm-6',
+            ],
+            [
+                'key' => 'filter_status',
+                'label' => 'Status Akun',
+                'type' => 'select',
+                'options' => 'accountStatusOptions',
+                'placeholder' => 'Semua Status',
                 'col' => 'col-md-3 col-sm-6',
             ],
         ];
@@ -173,6 +198,11 @@ class TableUserList extends Component
         ['value' => 'disable', 'label' => 'Disable'],
     ];
 
+    public $accountStatusOptions = [
+        ['value' => 'active', 'label' => 'Aktif'],
+        ['value' => 'suspended', 'label' => 'Ditangguhkan (Non-Aktif)'],
+    ];
+
     /**
      * Additional properties to reset beyond filter keys.
      */
@@ -184,6 +214,7 @@ class TableUserList extends Component
             'filter_email',
             'filter_role',
             'filter_2fa',
+            'filter_status',
             'textSearch',
         ];
     }
@@ -566,7 +597,59 @@ class TableUserList extends Component
             return;
         }
 
+        if ($data['action'] === 'Tangguhkan Akun' || $data['action'] === 'Aktifkan Akun') {
+            $this->toggleStatus($decryptId);
+
+            return;
+        }
+
         $this->alertMessage('error', 'Aksi tidak dikenal', 'Aksi yang diminta tidak tersedia.');
+    }
+
+    public function toggleStatus(int $id): void
+    {
+        $user = User::withTrashed()->findOrFail($id);
+        $check = Gate::inspect('toggleStatus', $user);
+
+        if ($check->denied()) {
+            $this->alertMessage('warning', 'Akses Ditolak', $check->message() ?? 'Anda tidak berwenang mengubah status akun ini.', 2500);
+
+            return;
+        }
+
+        $wasActive = (int) ($user->status_account ?? 1) === 1;
+        $newStatus = $wasActive ? 0 : 1;
+
+        $user->status_account = $newStatus;
+        $user->save();
+
+        if ($newStatus === 0) {
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
+        }
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: $newStatus === 0 ? 'user.suspended' : 'user.activated',
+            subject: $user,
+            oldValues: ['status_account' => $wasActive ? 1 : 0],
+            newValues: ['status_account' => $newStatus],
+            metadata: [
+                'description' => $newStatus === 0
+                    ? "Menangguhkan akun @{$user->username} dan mencabut seluruh sesi aktif."
+                    : "Mengaktifkan kembali akun @{$user->username}.",
+            ],
+            module: 'users',
+            severity: $newStatus === 0 ? 'warning' : 'info',
+        );
+
+        $this->alertMessage(
+            'success',
+            $newStatus === 0 ? 'Akun Ditangguhkan' : 'Akun Diaktifkan',
+            $newStatus === 0
+                ? "Akun @{$user->username} berhasil ditangguhkan dan seluruh sesi aktif telah dicabut."
+                : "Akun @{$user->username} berhasil diaktifkan kembali.",
+            2500
+        );
     }
 
     public function reset2FA($id)

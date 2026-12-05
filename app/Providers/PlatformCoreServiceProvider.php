@@ -151,7 +151,7 @@ class PlatformCoreServiceProvider extends ServiceProvider
         // SUPER-ADMIN selalu boleh (bypass semua gate/policy),
         // KECUALI aksi destruktif atau perubahan role/sudo yang memiliki aturan proteksi khusus di policy.
         Gate::before(static function (User $user, string $ability): ?bool {
-            if (in_array($ability, ['delete', 'forceDelete', 'force_delete', 'restore', 'changeRole', 'createWithPayload'], true)) {
+            if (in_array($ability, ['delete', 'forceDelete', 'force_delete', 'restore', 'changeRole', 'createWithPayload', 'toggleStatus'], true)) {
                 return null;
             }
 

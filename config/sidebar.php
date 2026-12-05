@@ -288,6 +288,18 @@ return [
                 'feature_flag' => 'module.api_access_keys',
                 'extension' => 'api_access_keys',
             ],
+            [
+                'menu_key' => 'short_urls',
+                'label' => 'Short URLs',
+                'icon' => 'ni ni-link-alt',
+                'route' => 'admin.system.short-urls.index',
+                'desc' => 'Tautan Pendek & Statistik Klik',
+                'desc_color' => 'info',
+                'permissions' => ['short_urls.view', 'short_urls.manage'],
+                'feature' => 'module.short_urls',
+                'feature_flag' => 'module.short_urls',
+                'extension' => 'short_urls',
+            ],
         ],
     ],
     // 10b. Security Center (Dedicated Top-Level Group)
@@ -387,6 +399,13 @@ return [
         'label' => 'Aktivitas Saya',
         'icon' => 'ni ni-history',
         'route' => 'admin.account.my-activity',
+        'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
+    ],
+    // 11c. Pengajuan Akses Saya
+    [
+        'label' => 'Pengajuan Akses Saya',
+        'icon' => 'ni ni-shield-check',
+        'route' => 'admin.account.access-requests',
         'roles' => ['SUPER-ADMIN', 'ADMIN', 'MANAGER', 'USER'],
     ],
     // 12. Pengaturan TTD (Kondisional: SUPER-ADMIN & role yang diizinkan; Extension: DigitalSignature)

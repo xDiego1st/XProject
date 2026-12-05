@@ -26,6 +26,16 @@ class IamRoleList extends Component
 
     public bool $isEmbedded = false;
 
+    public bool $showCreateRoleModal = false;
+
+    public string $newRoleName = '';
+
+    public int $newRoleLevel = 20;
+
+    public string $newRoleDescription = '';
+
+    public string $cloneFromRoleId = '';
+
     public function mount()
     {
         $actor = auth()->user();
@@ -132,6 +142,113 @@ class IamRoleList extends Component
         }
 
         return $query;
+    }
+
+    public function openCreateRoleModal(): void
+    {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $this->reset(['newRoleName', 'newRoleDescription', 'cloneFromRoleId']);
+        $maxLevel = $actor->hasRole('SUPER-ADMIN') ? 90 : max(1, $actor->highestRoleLevel() - 1);
+        $this->newRoleLevel = min(20, $maxLevel);
+        $this->resetValidation();
+        $this->showCreateRoleModal = true;
+    }
+
+    public function closeCreateRoleModal(): void
+    {
+        $this->showCreateRoleModal = false;
+        $this->reset(['newRoleName', 'newRoleDescription', 'cloneFromRoleId']);
+        $this->resetValidation();
+    }
+
+    public function createRole(): void
+    {
+        $actor = auth()->user();
+        if (! $actor || (! $actor->hasRole('SUPER-ADMIN') && ! $actor->can('iam.manage'))) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $maxAllowedLevel = $actor->hasRole('SUPER-ADMIN')
+            ? 99
+            : max(1, $actor->highestRoleLevel() - 1);
+
+        $normalizedName = strtoupper(trim(preg_replace('/\s+/', '-', $this->newRoleName) ?? ''));
+        $this->newRoleName = $normalizedName;
+
+        $this->validate([
+            'newRoleName' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[A-Z0-9][A-Z0-9_\-]*$/', 'unique:roles,name'],
+            'newRoleLevel' => ['required', 'integer', 'min:1', 'max:'.$maxAllowedLevel],
+            'newRoleDescription' => ['nullable', 'string', 'max:255'],
+            'cloneFromRoleId' => ['nullable', 'integer', 'exists:roles,id'],
+        ], [
+            'newRoleName.required' => 'Nama role wajib diisi.',
+            'newRoleName.regex' => 'Nama role hanya boleh huruf, angka, tanda hubung (-), atau garis bawah (_).',
+            'newRoleName.unique' => 'Nama role tersebut sudah terdaftar.',
+            'newRoleLevel.max' => "Level hirarki maksimal yang dapat Anda tetapkan adalah {$maxAllowedLevel}.",
+        ]);
+
+        if ($normalizedName === 'SUPER-ADMIN') {
+            abort(403, 'Nama role SUPER-ADMIN dicadangkan oleh sistem.');
+        }
+
+        $newRole = Role::create([
+            'name' => $normalizedName,
+            'level' => (int) $this->newRoleLevel,
+            'description' => trim($this->newRoleDescription) !== '' ? trim($this->newRoleDescription) : null,
+            'is_system' => false,
+            'guard_name' => 'web',
+        ]);
+
+        $clonedFrom = null;
+        if ($this->cloneFromRoleId !== '') {
+            $source = Role::with('permissions')->find((int) $this->cloneFromRoleId);
+            if ($source instanceof Role) {
+                $sourceLevel = (int) ($source->level ?? Role::getDefaultLevel($source->name));
+                if ($actor->hasRole('SUPER-ADMIN') || $actor->highestRoleLevel() > $sourceLevel) {
+                    $perms = $source->permissions;
+                    if (! $actor->hasRole('SUPER-ADMIN')) {
+                        $perms = $perms->filter(static fn ($p): bool => $actor->can($p->name));
+                    }
+                    $newRole->syncPermissions($perms);
+                    $clonedFrom = $source->name;
+                }
+            }
+        }
+
+        app(UnifiedAuthorizationService::class)->invalidateAllCache();
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: 'role.created',
+            subject: $newRole,
+            newValues: [
+                'name' => $newRole->name,
+                'level' => $newRole->level,
+                'description' => $newRole->description,
+                'cloned_from' => $clonedFrom,
+            ],
+            module: 'iam',
+        );
+
+        $this->closeCreateRoleModal();
+        $this->dispatch('sweet-alert', icon: 'success', title: 'Role Dibuat', text: "Role kustom [{$newRole->name}] berhasil ditambahkan.");
+    }
+
+    public function getTemplateRoleOptionsProperty(): array
+    {
+        $actor = auth()->user();
+        $query = Role::query()->orderByDesc('level')->orderBy('name');
+        if ($actor && ! $actor->hasRole('SUPER-ADMIN')) {
+            $query->where('level', '<', $actor->highestRoleLevel());
+        }
+
+        return $query->get(['id', 'name', 'level'])->mapWithKeys(
+            static fn (Role $r): array => [(string) $r->id => "{$r->name} (Lv. ".(int) ($r->level ?? 10).')']
+        )->all();
     }
 
     public function cloneRole(int $roleId)

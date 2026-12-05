@@ -8,6 +8,7 @@ use App\Http\Controllers\SchedulerTaskDownloadController;
 use App\Http\Controllers\Security\BlockedController;
 use App\Http\Controllers\Signature\SignatureController;
 use App\Http\Controllers\WebSettingsController;
+use App\Livewire\Account\MyAccessRequests;
 use App\Livewire\Account\NotificationPreferences;
 use App\Livewire\Data\TableUserList;
 use App\Livewire\Extensions\Campaigns\CampaignManager;
@@ -16,6 +17,7 @@ use App\Livewire\Extensions\DynamicForms\FormIndex;
 use App\Livewire\Extensions\DynamicForms\FormReport;
 use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\OrganizationScope\OrganizationUnitManager;
+use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
 use App\Livewire\Form\PageDinamisForm;
 use App\Livewire\Login\PageSetProfile;
 use App\Livewire\Page\Login\Dashboard;
@@ -105,6 +107,7 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified'])->group
         Route::get('/dashboard', Dashboard::class)->middleware('menu.access')->name('admin.dashboard');
         Route::get('/account/profile', ProfileSettings::class)->name('admin.profile.show');
         Route::get('/account/my-activity', MyActivityLog::class)->name('admin.account.my-activity');
+        Route::get('/account/access-requests', MyAccessRequests::class)->name('admin.account.access-requests');
         Route::get('/account/notifications/preferences', NotificationPreferences::class)->name('admin.account.notification-preferences');
         Route::get('/set-profile', PageSetProfile::class)->name('admin.profile.set');
         Route::get('/web/settings', WebSettings::class)->middleware('menu.access')->name('admin.settings.index');
@@ -164,6 +167,9 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/organization-units', OrganizationUnitManager::class)
                 ->middleware('feature:module.organization_scope')
                 ->name('organization-units.index');
+            Route::get('/short-urls', ShortUrlManager::class)
+                ->middleware('feature:module.short_urls')
+                ->name('short-urls.index');
         });
 
         // Cloud Storage Management Center

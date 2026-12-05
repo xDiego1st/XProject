@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\DinamisForm\FormAnswer;
 use App\Models\Iam\IamUserOverride;
+use App\Platform\Iam\IamUserScope;
 use App\Platform\Iam\UnifiedAuthorizationService;
 use App\Platform\Security\UrlSafetyValidator;
 use App\Rules\SecureProfilePhoto;
@@ -123,7 +124,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
             : ($permission instanceof PermissionContract ? $permission->name : (string) $permission);
 
         // Model policy abilities with dedicated hierarchy/self-protection/sudo rules
-        if (in_array($permName, ['delete', 'forceDelete', 'force_delete', 'restore', 'changeRole', 'createWithPayload'], true)) {
+        if (in_array($permName, ['delete', 'forceDelete', 'force_delete', 'restore', 'changeRole', 'createWithPayload', 'toggleStatus'], true)) {
             return false;
         }
 
@@ -639,5 +640,10 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         }
 
         return false;
+    }
+
+    public function iamScopes(): HasMany
+    {
+        return $this->hasMany(IamUserScope::class, 'user_id');
     }
 }

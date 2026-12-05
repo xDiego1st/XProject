@@ -6,6 +6,8 @@ namespace App\Livewire\Page\System\User;
 
 use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
+use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Traits\WithSweetAlert;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -125,6 +127,49 @@ class PageUserDetail extends Component
         } else {
             $this->alertMessageError($check->message() ?? 'Anda tidak memiliki izin untuk mengelola akun pengguna ini.');
         }
+    }
+
+    public function toggleAccountStatus(): void
+    {
+        $check = Gate::inspect('toggleStatus', $this->targetUser);
+        if ($check->denied()) {
+            $this->alertMessageError($check->message() ?? 'Anda tidak memiliki izin untuk mengubah status akun pengguna ini.');
+
+            return;
+        }
+
+        $wasActive = (int) ($this->targetUser->status_account ?? 1) === 1;
+        $newStatus = $wasActive ? 0 : 1;
+
+        $this->targetUser->status_account = $newStatus;
+        $this->targetUser->save();
+
+        if ($newStatus === 0) {
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($this->targetUser);
+        }
+
+        UnifiedAuditLogger::record(
+            stream: SystemAuditLog::STREAM_IAM,
+            action: $newStatus === 0 ? 'user.suspended' : 'user.activated',
+            subject: $this->targetUser,
+            oldValues: ['status_account' => $wasActive ? 1 : 0],
+            newValues: ['status_account' => $newStatus],
+            metadata: [
+                'description' => $newStatus === 0
+                    ? "Menangguhkan akun @{$this->targetUser->username} melalui halaman detail pengguna."
+                    : "Mengaktifkan kembali akun @{$this->targetUser->username} melalui halaman detail pengguna.",
+            ],
+            module: 'users',
+            severity: $newStatus === 0 ? 'warning' : 'info',
+        );
+
+        $this->targetUser->refresh();
+        $this->alertMessageSuccess(
+            $newStatus === 0
+                ? 'Akun pengguna berhasil ditangguhkan dan seluruh sesi aktif telah dicabut.'
+                : 'Akun pengguna berhasil diaktifkan kembali.'
+        );
+        $this->dispatch('user-updated');
     }
 
     public function render()

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Extensions\OrganizationScope\Models;
 
 use App\Extensions\OrganizationScope\Services\OrganizationScopeService;
+use App\Extensions\OrganizationScope\Traits\HasDataScope;
 use App\Models\User;
 use App\Platform\Audit\AuditableModel;
 use App\Platform\Iam\IamUserScope;
@@ -17,7 +18,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class OrganizationUnit extends Model
 {
     use AuditableModel;
+    use HasDataScope;
     use SoftDeletes;
+
+    /**
+     * Map organization_unit user scope directly onto this model's primary key (`id`).
+     *
+     * @var array<string, string>
+     */
+    protected array $scopeColumnMapping = [
+        IamUserScope::TYPE_ORGANIZATION_UNIT => 'id',
+    ];
 
     public const TYPES = [
         'organization' => 'Organisasi / Holding',

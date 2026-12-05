@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Extensions\OrganizationScope;
 
+use App\Extensions\Campaigns\CampaignService;
+use App\Extensions\OrganizationScope\Audience\OrganizationUnitAudienceExtension;
 use App\Extensions\OrganizationScope\Models\OrganizationUnit;
 use App\Extensions\OrganizationScope\Services\OrganizationScopeService;
 use App\Models\User;
@@ -111,5 +113,17 @@ class OrganizationScopeExtension implements PlatformExtensionContract
         }
 
         Gate::policy(OrganizationUnit::class, OrganizationUnitPolicy::class);
+
+        // Register NotificationAudienceExtensionContract on CampaignService when Campaigns extension is available.
+        if (class_exists(CampaignService::class)) {
+            $audienceExtension = new OrganizationUnitAudienceExtension;
+            app()->afterResolving(CampaignService::class, static function (CampaignService $service) use ($audienceExtension): void {
+                $service->registerAudienceExtension($audienceExtension);
+            });
+
+            if (app()->resolved(CampaignService::class)) {
+                app(CampaignService::class)->registerAudienceExtension($audienceExtension);
+            }
+        }
     }
 }

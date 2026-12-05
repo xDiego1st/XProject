@@ -12,10 +12,19 @@
                             tooltip="Kelola daftar peran jabatan pengguna beserta skala tingkat wewenang (Role Hierarchy Level 1–100)."
                             description="Kelola daftar peran sistem, tingkat hirarki wewenang, dan pemetaan anggota (terdapat {{ $data ? $data->total() : '...' }} role terdaftar).">
                             <x-slot:actions>
+                                @if (auth()->user()?->hasRole('SUPER-ADMIN') || auth()->user()?->can('iam.manage'))
+                                    <x-custom.table.header-action-button
+                                        wire-click="openCreateRoleModal"
+                                        wire-target="openCreateRoleModal"
+                                        variant="primary"
+                                        icon="ni-plus"
+                                        label="Buat Role Baru"
+                                        tooltip="Buat peran (role) kustom baru lengkap dengan level hirarki wewenang" />
+                                @endif
                                 <x-custom.table.header-action-button
                                     href="{{ route('admin.iam.access.index') }}"
                                     wire:navigate
-                                    variant="primary"
+                                    variant="ghost"
                                     icon="ni-shield-check"
                                     label="Matriks Izin Role"
                                     tooltip="Buka halaman pengaturan centang hak akses untuk seluruh role" />
@@ -68,6 +77,20 @@
                                                 <span class="spinner-border spinner-border-sm"></span>
                                             </span>
                                         </button>
+                                        @if (($isEmbedded ?? false) && (auth()->user()?->hasRole('SUPER-ADMIN') || auth()->user()?->can('iam.manage')))
+                                            <button type="button"
+                                                class="btn btn-sm btn-success rounded-pill px-3"
+                                                wire:click="openCreateRoleModal"
+                                                wire:loading.attr="disabled"
+                                                wire:target="openCreateRoleModal">
+                                                <span wire:loading.remove wire:target="openCreateRoleModal">
+                                                    <em class="icon ni ni-plus me-1"></em>Buat Role
+                                                </span>
+                                                <span wire:loading wire:target="openCreateRoleModal" style="display: none;">
+                                                    <span class="spinner-border spinner-border-sm me-1"></span>Membuka...
+                                                </span>
+                                            </button>
+                                        @endif
                                     </div>
                                 </x-slot:left>
                             </x-custom.table.toolbar>
@@ -250,6 +273,76 @@
 
                     @if (method_exists($this, 'alertEvent'))
                         <x-custom.job-progress-overlay />
+                    @endif
+
+                    @if ($showCreateRoleModal)
+                        <div class="modal fade show d-block" id="modalCreateRole" tabindex="-1" role="dialog" style="background: rgba(15, 23, 42, 0.65); z-index: 1055;">
+                            <div class="modal-dialog modal-dialog-centered" role="document">
+                                <div class="modal-content border-0 shadow-lg rounded-4">
+                                    <div class="modal-header border-bottom">
+                                        <h5 class="modal-title fw-bold">
+                                            <em class="icon ni ni-shield-star text-primary me-2"></em>Buat Role Kustom Baru
+                                        </h5>
+                                        <button type="button" class="btn-close" wire:click="closeCreateRoleModal" aria-label="Tutup"></button>
+                                    </div>
+                                    <form wire:submit.prevent="createRole">
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">Nama Role <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control @error('newRoleName') is-invalid @enderror"
+                                                    wire:model.defer="newRoleName" placeholder="Contoh: AUDITOR-INTERNAL" maxlength="60" required>
+                                                <div class="form-text">Akan dinormalisasi ke huruf besar (A–Z, 0–9, tanda hubung/garis bawah).</div>
+                                                @error('newRoleName') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">Level Hirarki (1 – {{ auth()->user()?->hasRole('SUPER-ADMIN') ? 99 : max(1, (auth()->user()?->highestRoleLevel() ?? 10) - 1) }}) <span class="text-danger">*</span></label>
+                                                <input type="number" class="form-control @error('newRoleLevel') is-invalid @enderror"
+                                                    wire:model.defer="newRoleLevel" min="1" max="{{ auth()->user()?->hasRole('SUPER-ADMIN') ? 99 : max(1, (auth()->user()?->highestRoleLevel() ?? 10) - 1) }}" required>
+                                                <div class="form-text">Skala referensi: USER=10, MANAGER=50, ADMIN=80, SUPER-ADMIN=100.</div>
+                                                @error('newRoleLevel') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold">Salin Izin Dari Role (Opsional)</label>
+                                                <div wire:ignore wire:key="create-role-clone-select-{{ $this->getId() }}">
+                                                    <select id="cloneFromRoleSelect_{{ $this->getId() }}"
+                                                        class="form-select js-select2"
+                                                        data-search="on"
+                                                        data-dropdown-parent="#modalCreateRole"
+                                                        data-placeholder="Kosongkan untuk role tanpa izin awal"
+                                                        wire:model="cloneFromRoleId"
+                                                        data-csp-selectbox-id="cloneFromRoleSelect_{{ $this->getId() }}"
+                                                        data-csp-selectbox-model="cloneFromRoleId">
+                                                        <option value="">— Tanpa salin izin —</option>
+                                                        @foreach ($this->templateRoleOptions as $roleId => $roleLabel)
+                                                            <option value="{{ $roleId }}">{{ $roleLabel }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                @error('cloneFromRoleId') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                            </div>
+                                            <div class="mb-0">
+                                                <label class="form-label fw-semibold">Deskripsi Role</label>
+                                                <textarea class="form-control @error('newRoleDescription') is-invalid @enderror"
+                                                    wire:model.defer="newRoleDescription" rows="2" maxlength="255"
+                                                    placeholder="Jelaskan ruang lingkup wewenang role ini..."></textarea>
+                                                @error('newRoleDescription') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-top">
+                                            <button type="button" class="btn btn-light" wire:click="closeCreateRoleModal">Batal</button>
+                                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="createRole">
+                                                <span wire:loading.remove wire:target="createRole">
+                                                    <em class="icon ni ni-check me-1"></em>Simpan Role
+                                                </span>
+                                                <span wire:loading wire:target="createRole" style="display: none;">
+                                                    <span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
                     @endif
                 </div>
             </div>

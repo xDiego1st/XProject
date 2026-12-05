@@ -501,6 +501,16 @@
                                                                                         2FA</span>
                                                                                 </a>
                                                                             </li>
+                                                                            @php
+                                                                                $isUserActive = (int) ($i->status_account ?? 1) === 1;
+                                                                            @endphp
+                                                                            <li>
+                                                                                <a href="#"
+                                                                                    wire:click.prevent="openModalAsk('{{ $isUserActive ? 'Tangguhkan Akun' : 'Aktifkan Akun' }}', '{{ encrypt($i->id) }}')"
+                                                                                    class="{{ $isUserActive ? 'text-warning' : 'text-success' }}">
+                                                                                    <em class="icon ni {{ $isUserActive ? 'ni-na text-warning' : 'ni-check-circle text-success' }} me-2"></em><span>{{ $isUserActive ? 'Tangguhkan Akun' : 'Aktifkan Akun' }}</span>
+                                                                                </a>
+                                                                            </li>
                                                                             <li class="divider"></li>
                                                                             <li>
                                                                                 <a href="#"
@@ -583,6 +593,9 @@
                                                                             style="width: 5px; height: 5px;"></span>
                                                                         <span>Offline</span>
                                                                     </span>
+                                                                @endif
+                                                                @if ((int) ($i->status_account ?? 1) === 0)
+                                                                    <x-custom.badge.live-status status="rose" :pulse="false" size="xs" label="Ditangguhkan" />
                                                                 @endif
                                                             </div>
                                                         </div>
@@ -888,6 +901,9 @@
                                                                         Anda
                                                                     </span>
                                                                 @endif
+                                                                @if ((int) ($i->status_account ?? 1) === 0)
+                                                                    <x-custom.badge.live-status status="rose" :pulse="false" size="xs" label="Ditangguhkan" />
+                                                                @endif
                                                             </div>
 
                                                             <div
@@ -1057,6 +1073,16 @@
                                                                                     <em
                                                                                         class="icon ni ni-shield-off text-info me-2"></em><span>Reset
                                                                                         2FA</span>
+                                                                                </a>
+                                                                            </li>
+                                                                            @php
+                                                                                $isUserActive = (int) ($i->status_account ?? 1) === 1;
+                                                                            @endphp
+                                                                            <li>
+                                                                                <a href="#"
+                                                                                    wire:click.prevent="openModalAsk('{{ $isUserActive ? 'Tangguhkan Akun' : 'Aktifkan Akun' }}', '{{ encrypt($i->id) }}')"
+                                                                                    class="{{ $isUserActive ? 'text-warning' : 'text-success' }}">
+                                                                                    <em class="icon ni {{ $isUserActive ? 'ni-na text-warning' : 'ni-check-circle text-success' }} me-2"></em><span>{{ $isUserActive ? 'Tangguhkan Akun' : 'Aktifkan Akun' }}</span>
                                                                                 </a>
                                                                             </li>
                                                                             <li class="divider"></li>

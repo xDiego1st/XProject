@@ -93,3 +93,8 @@ if (config('platform.extensions.campaigns.enabled', true)) {
         ->withoutOverlapping()
         ->description('Mengirimkan kampanye notifikasi terjadwal yang telah jatuh tempo.');
 }
+
+Schedule::command('iam:expire-overrides')
+    ->hourly()
+    ->withoutOverlapping()
+    ->description('Menonaktifkan otomatis IAM user overrides berbatas waktu yang telah kedaluwarsa.');

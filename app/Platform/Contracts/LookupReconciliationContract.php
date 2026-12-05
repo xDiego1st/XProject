@@ -13,4 +13,11 @@ interface LookupReconciliationContract
      * @return array{matched: bool, resolved_value: mixed, candidates: array<int, array<string, mixed>>}
      */
     public function reconcile(mixed $rawValue, array $context = []): array;
+
+    /**
+     * Return canonical selectable lookup options for interactive reconciliation UIs.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function lookupOptions(string $scopeKey = ''): array;
 }

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Extensions\VisitorAndShortUrl;
 
+use App\Models\ShortUrl;
 use App\Models\User;
 use App\Platform\Contracts\PlatformExtensionContract;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Iam\FeatureFlagService;
+use App\Policies\ShortUrlPolicy;
 use App\Services\ShortUrlService;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 
 class ShortUrlExtension implements PlatformExtensionContract
 {
@@ -57,7 +61,24 @@ class ShortUrlExtension implements PlatformExtensionContract
      */
     public function sidebarItems(): array
     {
-        return [];
+        if (! Route::has('admin.system.short-urls.index')) {
+            return [];
+        }
+
+        return [
+            [
+                'menu_key' => 'short_urls',
+                'label' => 'Short URLs',
+                'icon' => 'ni ni-link-alt',
+                'route' => 'admin.system.short-urls.index',
+                'routes' => ['admin.system.short-urls.index'],
+                'roles' => ['SUPER-ADMIN', 'ADMIN'],
+                'permissions' => ['short_urls.view', 'short_urls.manage'],
+                'feature' => 'module.short_urls',
+                'feature_flag' => 'module.short_urls',
+                'extension' => $this->key(),
+            ],
+        ];
     }
 
     public function registerFileManifests(RegisteredFileManifestRegistry $registry): void
@@ -70,5 +91,7 @@ class ShortUrlExtension implements PlatformExtensionContract
         if (! app()->bound(ShortUrlService::class)) {
             app()->singleton(ShortUrlService::class);
         }
+
+        Gate::policy(ShortUrl::class, ShortUrlPolicy::class);
     }
 }

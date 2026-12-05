@@ -762,7 +762,7 @@
                             <div class="p-4">
                                 <div class="row g-3">
                                     <!-- Action 1: Reset Password -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div
                                             class="admin-action-box box-warning h-100 d-flex flex-column justify-content-between">
                                             <div>
@@ -778,14 +778,17 @@
                                             </div>
                                             <button type="button"
                                                 @click="$confirmAction($wire, 'resetPassword', null, 'Yakin ingin mereset password pengguna ini dengan sandi acak baru?', false)"
+                                                wire:loading.attr="disabled"
+                                                wire:target="resetPassword"
                                                 class="btn btn-sm btn-gradient-warning w-100 rounded-3 fw-semibold">
-                                                <em class="icon ni ni-reload me-1"></em>Reset Sandi Acak
+                                                <span wire:loading.remove wire:target="resetPassword"><em class="icon ni ni-reload me-1"></em>Reset Sandi Acak</span>
+                                                <span wire:loading wire:target="resetPassword" style="display: none;"><span class="spinner-border spinner-border-sm me-1"></span>Memproses...</span>
                                             </button>
                                         </div>
                                     </div>
 
                                     <!-- Action 2: Reset 2FA -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div
                                             class="admin-action-box box-info h-100 d-flex flex-column justify-content-between">
                                             <div>
@@ -808,14 +811,17 @@
                                             </div>
                                             <button type="button"
                                                 @click="$confirmAction($wire, 'reset2FA', null, 'Yakin ingin mereset Two-Factor Authentication akun ini? Pengguna akan dapat login tanpa kode OTP.', true)"
+                                                wire:loading.attr="disabled"
+                                                wire:target="reset2FA"
                                                 class="btn btn-sm btn-gradient-info w-100 rounded-3 fw-semibold shadow-sm text-white">
-                                                <em class="icon ni ni-shield-off me-1"></em>Matikan 2FA
+                                                <span wire:loading.remove wire:target="reset2FA"><em class="icon ni ni-shield-off me-1"></em>Matikan 2FA</span>
+                                                <span wire:loading wire:target="reset2FA" style="display: none;"><span class="spinner-border spinner-border-sm me-1"></span>Memproses...</span>
                                             </button>
                                         </div>
                                     </div>
 
                                     <!-- Action 3: Force Logout -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div
                                             class="admin-action-box box-danger h-100 d-flex flex-column justify-content-between">
                                             <div>
@@ -831,8 +837,49 @@
                                             </div>
                                             <button type="button"
                                                 @click="$confirmAction($wire, 'forceLogout', null, 'Yakin ingin memutuskan semua sesi aktif pengguna ini secara paksa?', true)"
+                                                wire:loading.attr="disabled"
+                                                wire:target="forceLogout"
                                                 class="btn btn-sm btn-gradient-danger w-100 rounded-3 fw-semibold">
-                                                <em class="icon ni ni-na me-1"></em>Force Logout Sesi
+                                                <span wire:loading.remove wire:target="forceLogout"><em class="icon ni ni-na me-1"></em>Force Logout Sesi</span>
+                                                <span wire:loading wire:target="forceLogout" style="display: none;"><span class="spinner-border spinner-border-sm me-1"></span>Memproses...</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Action 4: Suspend / Activate Account -->
+                                    @php
+                                        $targetAccountActive = (int) ($targetUser->status_account ?? 1) === 1;
+                                    @endphp
+                                    <div class="col-md-6 col-xl-3">
+                                        <div
+                                            class="admin-action-box {{ $targetAccountActive ? 'box-danger' : 'box-info' }} h-100 d-flex flex-column justify-content-between">
+                                            <div>
+                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="p-1 {{ $targetAccountActive ? 'bg-danger text-danger' : 'bg-success text-success' }} bg-opacity-10 rounded-circle">
+                                                            <em class="icon ni {{ $targetAccountActive ? 'ni-user-cross' : 'ni-user-check' }} fs-18px"></em>
+                                                        </div>
+                                                        <h6 class="mb-0 fs-14px fw-bold text-dark">{{ $targetAccountActive ? 'Tangguhkan Akun' : 'Aktifkan Akun' }}</h6>
+                                                    </div>
+                                                    <x-custom.badge.live-status :status="$targetAccountActive ? 'emerald' : 'rose'" :pulse="false" size="xs" :label="$targetAccountActive ? 'Aktif' : 'Non-Aktif'" />
+                                                </div>
+                                                <p class="text-muted fs-12px mb-3">
+                                                    {{ $targetAccountActive
+                                                        ? 'Bekukan akses login akun ini dan cabut seluruh sesi serta token API aktif secara instan.'
+                                                        : 'Pulihkan status aktif akun ini agar pengguna dapat kembali masuk ke sistem.' }}
+                                                </p>
+                                            </div>
+                                            <button type="button"
+                                                @click="$confirmAction($wire, 'toggleAccountStatus', null, '{{ $targetAccountActive ? 'Yakin ingin menangguhkan akun ini? Seluruh sesi aktif akan segera dicabut.' : 'Aktifkan kembali akun pengguna ini?' }}', {{ $targetAccountActive ? 'true' : 'false' }})"
+                                                wire:loading.attr="disabled"
+                                                wire:target="toggleAccountStatus"
+                                                class="btn btn-sm {{ $targetAccountActive ? 'btn-gradient-danger' : 'btn-success' }} w-100 rounded-3 fw-semibold">
+                                                <span wire:loading.remove wire:target="toggleAccountStatus">
+                                                    <em class="icon ni {{ $targetAccountActive ? 'ni-na' : 'ni-check-circle' }} me-1"></em>{{ $targetAccountActive ? 'Tangguhkan Akun' : 'Aktifkan Kembali' }}
+                                                </span>
+                                                <span wire:loading wire:target="toggleAccountStatus" style="display: none;">
+                                                    <span class="spinner-border spinner-border-sm me-1"></span>Memproses...
+                                                </span>
                                             </button>
                                         </div>
                                     </div>

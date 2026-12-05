@@ -137,6 +137,15 @@ class SidebarMenuRegistry
                 'desc' => 'Struktur Hirarki Unit Organisasi & Pembatasan Data Scope',
             ],
             [
+                'key' => 'short_urls',
+                'label' => 'Short URLs',
+                'heading' => 'Pusat Sistem & Infrastruktur',
+                'icon' => 'ni ni-link-alt',
+                'route' => 'admin.system.short-urls.index',
+                'routes' => ['admin.system.short-urls.index'],
+                'desc' => 'Manajemen Tautan Pendek & Statistik Redirect',
+            ],
+            [
                 'key' => 'system_center',
                 'label' => 'System Center',
                 'heading' => 'Pusat Sistem & Infrastruktur',
