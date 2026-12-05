@@ -16,6 +16,7 @@ use App\Http\Controllers\WebSettingsController;
 use App\Livewire\Account\MyAccessRequests;
 use App\Livewire\Account\NotificationPreferences;
 use App\Livewire\Data\TableUserList;
+use App\Livewire\Extensions\AiAssistant\AiCopilotWorkbench;
 use App\Livewire\Extensions\Campaigns\CampaignManager;
 use App\Livewire\Extensions\DocumentGeneration\DocumentCenter;
 use App\Livewire\Extensions\DynamicForms\FormBuilder;
@@ -207,6 +208,9 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/sso-oidc', SsoProviderManager::class)
                 ->middleware('feature:module.sso_oidc')
                 ->name('sso-oidc.index');
+            Route::get('/ai-assistant', AiCopilotWorkbench::class)
+                ->middleware('feature:module.ai_assistant')
+                ->name('ai-assistant.index');
         });
 
         // Cloud Storage Management Center

@@ -1,5 +1,6 @@
 <?php
 
+use App\Extensions\AiAssistant\AiAssistantExtension;
 use App\Extensions\ApiAccessKeys\ApiAccessKeysExtension;
 use App\Extensions\Campaigns\CampaignsExtension;
 use App\Extensions\DigitalSignature\DigitalSignatureExtension;
@@ -122,6 +123,11 @@ return [
         'sso_oidc' => [
             'enabled' => (bool) env('EXT_SSO_OIDC_ENABLED', false),
             'class' => SsoOidcExtension::class,
+        ],
+        // DEC-13: Strictly opt-in Read-Only AI Assistant & Copilot (false by default)
+        'ai_assistant' => [
+            'enabled' => (bool) env('EXT_AI_ASSISTANT_ENABLED', false),
+            'class' => AiAssistantExtension::class,
         ],
     ],
 ];

@@ -345,3 +345,8 @@ Breadcrumbs::for('admin.system.sso-oidc.index', function (BreadcrumbTrail $trail
     $trail->parent('admin.system.overview');
     $trail->push('Enterprise SSO (OIDC)', route('admin.system.sso-oidc.index'));
 });
+
+Breadcrumbs::for('admin.system.ai-assistant.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.system.overview');
+    $trail->push('AI Diagnostics & Copilot', route('admin.system.ai-assistant.index'));
+});
