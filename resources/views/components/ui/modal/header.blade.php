@@ -48,7 +48,7 @@
             @if ($closeModalId)
                 @click="$dispatch('close-modal', '{{ $closeModalId }}')"
             @else
-                @click="typeof closeModal === 'function' ? closeModal() : $dispatch('close-modal')"
+                @click="safeCloseModal($data, $dispatch)"
             @endif
             aria-label="Tutup modal"
             style="{{ $isGradient ? 'background: rgba(255, 255, 255, 0.15); color: #ffffff; width: 32px; height: 32px;' : 'background: #f1f5f9; color: #64748b; width: 32px; height: 32px;' }}"

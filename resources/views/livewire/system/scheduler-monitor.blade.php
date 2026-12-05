@@ -118,7 +118,7 @@
                                     <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                         <select id="selectBulkActionScheduler" class="form-select js-select2"
                                             data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                            onchange="return setSelectBox('selectBulkActionScheduler', 'bulkAction', false);">
+                                            data-csp-selectbox-id="selectBulkActionScheduler" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Hapus Log Terpilih</option>
                                         </select>
@@ -245,8 +245,8 @@
     </div>
 
     <!-- Output Detail Modal using Alpine -->
-    <div class="modal fade" id="outputModal" tabindex="-1" x-data="{ commandTitle: '', outputText: '' }"
-        @open-output-modal.window="commandTitle = $event.detail.command; outputText = $event.detail.output; new bootstrap.Modal($el).show()">
+    <div class="modal fade" id="outputModal" tabindex="-1" x-data="schedulerOutputModal"
+        @open-output-modal.window="openOutputModal($event)">
         <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
             <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
                 <div class="modal-header bg-dark text-white py-3">

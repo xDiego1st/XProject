@@ -10,7 +10,7 @@
                     &copy; {{ date('Y') }}
                     <button type="button"
                         class="nk-footer-brand-trigger nk-footer-brand-trigger-name"
-                        onclick="window.dispatchEvent(new CustomEvent('open-admin-brand-modal'))"
+                        data-csp-dispatch="open-admin-brand-modal"
                         title="Lihat informasi aplikasi &amp; pengembang">
                         {{ config('app.name') }}
                     </button>
@@ -18,7 +18,7 @@
                     Powered by
                     <button type="button"
                         class="nk-footer-brand-trigger"
-                        onclick="window.dispatchEvent(new CustomEvent('open-admin-brand-modal'))"
+                        data-csp-dispatch="open-admin-brand-modal"
                         title="Lihat informasi aplikasi &amp; pengembang">
                         <span class="nk-footer-brand-trigger-dot" aria-hidden="true"></span>
                         <span>{{ config('platform.name', 'ProjectStarter') }}</span>
@@ -33,7 +33,7 @@
                     <li class="nav-item" style="display: flex; align-items: center;">
                         <button type="button"
                             class="nk-footer-tagline-trigger"
-                            onclick="window.dispatchEvent(new CustomEvent('open-admin-brand-modal'))"
+                            data-csp-dispatch="open-admin-brand-modal"
                             title="Lihat informasi aplikasi &amp; pengembang">
                             <i class="ni ni-calendar-check" style="margin-right: 3px;"></i>
                             <span>{{ config('app.name') }}</span>
@@ -50,7 +50,7 @@
 
 <x-custom.modal.admin-brand-info />
 
-<a href="#" id="backToTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;"
+<a href="#" id="backToTop" data-csp-scroll-top
     style="position: fixed; bottom: max(84px, calc(76px + env(safe-area-inset-bottom))); right: 20px; width: 38px; height: 38px; background: #3f51b5; color: #ffffff; border-radius: 50%; display: none; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 4px 12px rgba(63, 81, 181, 0.3); z-index: 999; border: none; transition: opacity 0.3s ease;">
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
         <path fill-rule="evenodd"

@@ -106,9 +106,9 @@
                                 prevEl: $el.querySelector('.swiper-button-prev')
                             },
                             breakpoints: {
-                                640: { slidesPerView: 2, slidesPerGroup: 2 },
-                                1024: { slidesPerView: {{ $mdSlides }}, slidesPerGroup: {{ $mdSlides }} },
-                                1280: { slidesPerView: {{ $lgSlides }}, slidesPerGroup: {{ $lgSlides }} }
+                                '640': { slidesPerView: 2, slidesPerGroup: 2 },
+                                '1024': { slidesPerView: {{ $mdSlides }}, slidesPerGroup: {{ $mdSlides }} },
+                                '1280': { slidesPerView: {{ $lgSlides }}, slidesPerGroup: {{ $lgSlides }} }
                             }
                         })"
                     @endif>

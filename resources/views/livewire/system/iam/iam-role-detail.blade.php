@@ -245,7 +245,7 @@
                                                 <label class="form-label" for="color">Warna Badge</label>
                                                 <div class="form-control-wrap" wire:ignore>
                                                     <select class="form-select js-select2" data-search="on" wire:model="color"
-                                                        id="color" onchange="return setSelectBox('color', 'color');">
+                                                        id="color" data-csp-selectbox-id="color" data-csp-selectbox-model="color">
                                                         <option value="primary">Primary (Ungu)</option>
                                                         <option value="success">Success (Hijau)</option>
                                                         <option value="warning">Warning (Kuning)</option>

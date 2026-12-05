@@ -629,6 +629,10 @@ window.searchableSelect = function(config) {
             });
             return found ? found.label : '';
         },
+        isSelected(opt) {
+            if (!opt) return false;
+            return String(opt.value) === String(this.value);
+        },
         select(opt) {
             this.value = opt.value;
             this.open = false;
@@ -715,3 +719,326 @@ window.hideBootstrapModal = function(id) {
         }
     }
 };
+
+// 17. CSP-Safe Search Bar Close & Clear
+window.clearSearchAndClose = function(data, wire, prop = 'textSearch') {
+    if (data && typeof data === 'object') {
+        data.showSearch = false;
+    }
+    if (wire && typeof wire.set === 'function') {
+        wire.set(prop, '');
+    }
+};
+
+// 18. CSP-Safe Repeatable Form Section Helper
+window.prepareNewFormSection = function(sectionKey) {
+    if (!sectionKey) return;
+    window.dispatchEvent(new CustomEvent('collapse-all-sections', {
+        detail: { key: sectionKey }
+    }));
+    window.__lastAddedSection = { key: sectionKey };
+};
+
+// 19. CSP-Safe File Drop Upload Helper
+window.handleDroppedWireFile = function(data, wire, event, prop, flagKey = 'isDropping') {
+    if (data && typeof data === 'object' && flagKey) {
+        data[flagKey] = false;
+    }
+    const file = event && event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+    if (file && wire && typeof wire.upload === 'function') {
+        wire.upload(prop, file);
+    }
+};
+
+// 20. CSP-Safe Client Column Filter Clear Helper
+window.clearColumnFilter = function(data, key, inputId) {
+    if (data && data.clientSearch) {
+        data.clientSearch[key] = '';
+    }
+    if (inputId) {
+        const el = document.getElementById(inputId);
+        if (el && typeof window.$ !== 'undefined') {
+            window.$(el).val('').trigger('change.select2');
+        } else if (el) {
+            el.value = '';
+        }
+    }
+};
+
+// 21. CSP-Safe Modal Close Helper (falls back to dispatching close-modal)
+window.safeCloseModal = function(data, dispatchFn, modalId = null) {
+    if (modalId && typeof dispatchFn === 'function') {
+        dispatchFn('close-modal', modalId);
+        return;
+    }
+    if (data && typeof data.closeModal === 'function') {
+        data.closeModal();
+        return;
+    }
+    if (typeof dispatchFn === 'function') {
+        dispatchFn('close-modal');
+    } else {
+        window.dispatchEvent(new CustomEvent('close-modal', { detail: modalId ? { id: modalId } : {} }));
+    }
+};
+
+// 22. CSP-Safe Alpine.data Components
+window.jetstreamBanner = function(config = {}) {
+    return {
+        show: config.show !== undefined ? Boolean(config.show) : true,
+        style: config.style || 'success',
+        message: config.message || '',
+        handleBannerMessage(event) {
+            const detail = event && event.detail ? event.detail : {};
+            this.style = detail.style || 'success';
+            this.message = detail.message || '';
+            this.show = true;
+        },
+        dismiss() {
+            this.show = false;
+        }
+    };
+};
+
+window.dinamisCharCounter = function(model) {
+    return {
+        count: 0,
+        init() {
+            if (this.$wire && typeof this.$wire.get === 'function' && model) {
+                const val = this.$wire.get(model);
+                this.count = (val !== null && val !== undefined) ? String(val).length : 0;
+            }
+        }
+    };
+};
+
+window.fileUploadsDropzone = function(initialFileName = null) {
+    return {
+        uploading: false,
+        progress: 0,
+        isDragging: false,
+        fileName: initialFileName,
+        onUploadStart() {
+            this.uploading = true;
+        },
+        onUploadFinish() {
+            this.uploading = false;
+            this.progress = 0;
+        },
+        onUploadError() {
+            this.uploading = false;
+        },
+        onUploadProgress(event) {
+            this.progress = event && event.detail && event.detail.progress !== undefined ? event.detail.progress : 0;
+        },
+        onFileChange(event) {
+            const files = event && event.target ? event.target.files : null;
+            if (files && files[0]) {
+                this.fileName = files[0].name;
+            }
+        },
+        onDropFiles(event, inputRef) {
+            this.isDragging = false;
+            const dt = event && event.dataTransfer ? event.dataTransfer : null;
+            if (!inputRef || !dt || !dt.files) return;
+            inputRef.files = dt.files;
+            inputRef.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+};
+
+window.columnFlatpickrFilter = function(config = {}) {
+    return {
+        init() {
+            const self = this;
+            const el = this.$el;
+            let attempts = 0;
+            const checkFp = setInterval(function() {
+                attempts++;
+                if (typeof window.flatpickr !== 'undefined') {
+                    clearInterval(checkFp);
+                    if (el._flatpickr) return;
+                    window.flatpickr(el, {
+                        mode: 'range',
+                        dateFormat: 'Y-m-d',
+                        onChange: function(_selectedDates, dateStr) {
+                            if (config.client) {
+                                if (self.$data && self.$data.clientSearch && config.key) {
+                                    self.$data.clientSearch[config.key] = dateStr;
+                                }
+                            } else if (self.$wire && config.modelKey) {
+                                self.$wire.set(config.modelKey, dateStr, false);
+                            }
+                        }
+                    });
+                } else if (attempts > 80) {
+                    clearInterval(checkFp);
+                }
+            }, 50);
+        }
+    };
+};
+
+window.sharedConfirmationModal = function(modalId) {
+    return {
+        open: false,
+        handleOpen(event) {
+            if (event && event.detail === modalId) {
+                this.open = true;
+            }
+        },
+        handleClose(event) {
+            if (event && event.detail === modalId) {
+                this.open = false;
+            }
+        }
+    };
+};
+
+window.queueExceptionModal = function() {
+    return {
+        activeModalTab: 'trace',
+        openExceptionModal() {
+            this.activeModalTab = 'trace';
+            window.showBootstrapModal('exceptionModal');
+        },
+        closeExceptionModal() {
+            window.hideBootstrapModal('exceptionModal');
+        }
+    };
+};
+
+window.schedulerOutputModal = function() {
+    return {
+        commandTitle: '',
+        outputText: '',
+        openOutputModal(event) {
+            const detail = event && event.detail ? event.detail : {};
+            this.commandTitle = detail.command || '';
+            this.outputText = detail.output || '';
+            window.showBootstrapModal(this.$el);
+        }
+    };
+};
+
+// 23. Global Delegated CSP-Safe Event Listeners (Zero Inline HTML on* Attributes)
+if (typeof document !== 'undefined' && !window.__cspDomDelegationBound) {
+    window.__cspDomDelegationBound = true;
+
+    const ALLOWED_CSP_CLICK_CALLS = new Set([
+        'closeImagePreview',
+        'toggleNotificationChime',
+        'toggleTheme',
+    ]);
+
+    document.addEventListener('click', function(event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+
+        // 1. Submit closest form (e.g. Logout links)
+        const submitFormEl = target.closest('[data-csp-submit-closest-form]');
+        if (submitFormEl) {
+            event.preventDefault();
+            const form = submitFormEl.closest('form');
+            if (form) form.submit();
+            return;
+        }
+
+        // 2. Proxy click to target element by ID (e.g. hidden file inputs)
+        const clickTargetEl = target.closest('[data-csp-click-target]');
+        if (clickTargetEl) {
+            const targetId = clickTargetEl.getAttribute('data-csp-click-target');
+            if (targetId) {
+                const inputEl = document.getElementById(targetId);
+                if (inputEl) inputEl.click();
+            }
+            return;
+        }
+
+        // 3. Dispatch CustomEvent on window
+        const dispatchEl = target.closest('[data-csp-dispatch]');
+        if (dispatchEl) {
+            const eventName = dispatchEl.getAttribute('data-csp-dispatch');
+            if (eventName) {
+                window.dispatchEvent(new CustomEvent(eventName));
+            }
+            return;
+        }
+
+        // 4. Smooth scroll to top
+        const scrollTopEl = target.closest('[data-csp-scroll-top]');
+        if (scrollTopEl) {
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        // 5. Native date picker showPicker
+        const selfPickerEl = target.closest('[data-csp-show-picker="self"]');
+        if (selfPickerEl) {
+            if (typeof selfPickerEl.showPicker === 'function') {
+                try { selfPickerEl.showPicker(); } catch (e) {}
+            }
+            event.stopPropagation();
+            return;
+        }
+
+        const childPickerEl = target.closest('[data-csp-show-picker="child"]');
+        if (childPickerEl) {
+            const inputEl = childPickerEl.querySelector('input');
+            if (inputEl && typeof inputEl.showPicker === 'function') {
+                try { inputEl.showPicker(); } catch (e) {}
+            } else if (inputEl) {
+                inputEl.focus();
+            }
+            return;
+        }
+
+        // 6. Theme toggle fallback when Alpine is not loaded
+        const themeFallbackEl = target.closest('[data-csp-theme-toggle-fallback]');
+        if (themeFallbackEl && !window.Alpine && typeof window.toggleThemeWithWave === 'function') {
+            event.preventDefault();
+            window.toggleThemeWithWave(event);
+            return;
+        }
+
+        // 7. Allowlisted named click handlers
+        const callEl = target.closest('[data-csp-call]');
+        if (callEl) {
+            const fnName = callEl.getAttribute('data-csp-call');
+            if (fnName && ALLOWED_CSP_CLICK_CALLS.has(fnName) && typeof window[fnName] === 'function') {
+                window[fnName](callEl, event);
+            }
+        }
+    });
+
+    document.addEventListener('submit', function(event) {
+        const form = event.target;
+        if (form && form.hasAttribute && form.hasAttribute('data-csp-prevent-submit')) {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('change', function(event) {
+        const el = event.target;
+        if (!el || !el.getAttribute) return;
+
+        const fnName = el.getAttribute('data-csp-call-change');
+        if (fnName && ALLOWED_CSP_CLICK_CALLS.has(fnName) && typeof window[fnName] === 'function') {
+            window[fnName](el, event);
+        }
+    });
+
+    // Capture-phase image error fallback (replaces inline onerror)
+    document.addEventListener('error', function(event) {
+        const img = event.target;
+        if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-csp-img-fallback-icon')) return;
+        const iconName = img.getAttribute('data-csp-img-fallback-icon') || 'ni-img';
+        const parent = img.parentElement;
+        if (parent && /^[a-z0-9-]+$/i.test(iconName)) {
+            const icon = document.createElement('em');
+            icon.className = 'icon ni ' + iconName + ' text-muted fs-18px';
+            parent.replaceChildren(icon);
+        }
+    }, true);
+}

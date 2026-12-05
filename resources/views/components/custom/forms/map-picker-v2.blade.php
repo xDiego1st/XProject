@@ -920,7 +920,7 @@
                                    class="form-control form-control-sm map-v2-glass-input"
                                    placeholder="Nama jalan, nomor rumah, patokan..."
                                    x-model="address"
-                                   @keydown.enter.prevent="saveAddressToLivewire(); isEditingAddress = false"
+                                   @keydown.enter.prevent="saveAddressToLivewire()"
                                    @keydown.escape.prevent="isEditingAddress = false"
                                    style="padding: 5px 10px; font-size: 12px;">
                         </div>
@@ -934,7 +934,7 @@
                             </button>
                             <button type="button"
                                     class="btn btn-sm map-v2-btn-edit-action map-v2-btn-simpan"
-                                    @click="saveAddressToLivewire(); isEditingAddress = false">
+                                    @click="saveAddressToLivewire()">
                                 <i class="fas fa-check me-1"></i> Simpan
                             </button>
                         </div>

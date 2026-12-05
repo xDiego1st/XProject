@@ -86,7 +86,7 @@
                                                     wire:model="targetRole"
                                                     class="form-select js-select2"
                                                     data-search="on"
-                                                    onchange="return setSelectBox('ncTargetRole_{{ $this->getId() }}', 'targetRole', false);">
+                                                    data-csp-selectbox-id="ncTargetRole_{{ $this->getId() }}" data-csp-selectbox-model="targetRole" data-csp-selectbox-defer="false">
                                                     <option value="all">Semua Pengguna</option>
                                                     @foreach ($roleOptions as $roleName)
                                                         <option value="{{ $roleName }}">Hanya {{ $roleName }}</option>
@@ -195,7 +195,7 @@
                                             <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Bulk Action"
                                                 wire:model="bulkAction"
-                                                onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}','bulkAction', false);">
+                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Bulk Action</option>
                                                 <option value="delete">Hapus Log</option>
                                             </select>

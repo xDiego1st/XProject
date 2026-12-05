@@ -254,7 +254,7 @@ return [
      * | strict Content Security Policy (CSP) to protect against XSS attacks.
      * |
      */
-    'csp_safe' => false,
+    'csp_safe' => (bool) env('LIVEWIRE_CSP_SAFE', true),
 
     /*
      * |---------------------------------------------------------------------------

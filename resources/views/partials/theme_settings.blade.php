@@ -71,7 +71,7 @@
             <h4 class="fs-15 fw-semibold border-bottom pb-2 mb-3">RTL / LTR</h4>
             <div class="settings-btn rtl-btn">
                 <label id="switch" class="switch">
-                    <input type="checkbox" onchange="toggleTheme()" id="slider">
+                    <input type="checkbox" data-csp-call-change="toggleTheme" id="slider">
                     <span class="slider round">Click To RTL</span>
                 </label>
             </div>

@@ -25,7 +25,7 @@
             @if ($closeModalId)
                 @click="$dispatch('close-modal', '{{ $closeModalId }}')"
             @else
-                @click="typeof closeModal === 'function' ? closeModal() : $dispatch('close-modal')"
+                @click="safeCloseModal($data, $dispatch)"
             @endif
         >
             <em class="icon ni ni-cross me-1"></em>

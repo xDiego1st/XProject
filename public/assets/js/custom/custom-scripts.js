@@ -274,6 +274,44 @@ function setSelectBox(selectId, livewireModel, defer = true) {
     return true;
 }
 
+// Delegated CSP-safe handler for Select2 / select boxes using data-csp-selectbox-model
+if (typeof window !== 'undefined' && !window.__cspSelectBoxDelegatedBound) {
+    window.__cspSelectBoxDelegatedBound = true;
+
+    const handleCspSelectBoxChange = function (el) {
+        if (!el || !el.getAttribute) return;
+        const model = el.getAttribute('data-csp-selectbox-model');
+        if (!model) return;
+
+        // Avoid double-firing within the same tick when both jQuery & native change fire
+        const now = Date.now();
+        if (el.__cspLastSelectSync && (now - el.__cspLastSelectSync) < 25) {
+            return;
+        }
+        el.__cspLastSelectSync = now;
+
+        const selectId = el.getAttribute('data-csp-selectbox-id') || el.id;
+        const deferAttr = el.getAttribute('data-csp-selectbox-defer');
+        const defer = deferAttr === 'false' ? false : true;
+        if (selectId) {
+            setSelectBox(selectId, model, defer);
+        }
+    };
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery(document).on('change', 'select[data-csp-selectbox-model]', function () {
+            handleCspSelectBoxChange(this);
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        const target = event.target;
+        if (target && target.matches && target.matches('select[data-csp-selectbox-model]')) {
+            handleCspSelectBoxChange(target);
+        }
+    });
+}
+
 window.addEventListener("selectOption", (customEvent) => {
     const selectId = customEvent.detail.selectId;
     const selectedValue = customEvent.detail.selectedValue;
@@ -554,12 +592,14 @@ $(document).ready(function () {
                 $select.val('').trigger('change');
                 $select.trigger('change.select2');
 
-                // Eksekusi inline onchange jika ada (misal setSelectBox)
-                const onchangeAttr = $select.attr('onchange');
-                if (onchangeAttr) {
-                    try {
-                        eval($select.prop('onchange'));
-                    } catch (err) { }
+                // Eksekusi CSP-safe setSelectBox jika atribut data-csp-selectbox-model tersedia
+                const cspSelectModel = $select.attr('data-csp-selectbox-model');
+                if (cspSelectModel) {
+                    const cspSelectId = $select.attr('data-csp-selectbox-id') || $select.attr('id');
+                    const cspDefer = $select.attr('data-csp-selectbox-defer') === 'false' ? false : true;
+                    if (cspSelectId) {
+                        setSelectBox(cspSelectId, cspSelectModel, cspDefer);
+                    }
                 }
 
                 // Sinkronkan ke model Livewire

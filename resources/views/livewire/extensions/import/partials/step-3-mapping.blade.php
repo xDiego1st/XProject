@@ -61,8 +61,11 @@
                             {{ $samples !== [] ? implode(' · ', array_map(fn($v) => \Illuminate\Support\Str::limit((string) $v, 28), $samples)) : '-' }}
                         </td>
                         <td>
+                            @php
+                                $safeColLetter = str_replace(['\\', "'", "\r", "\n"], ['\\\\', "\\'", '', ' '], (string) $colLetter);
+                            @endphp
                             <div wire:ignore wire:key="map-col-{{ $importJobId }}-{{ $colLetter }}-{{ $m['target_field_key'] ?? 'skip' }}"
-                                x-data="importWizardSelect2({ mode: 'mapping', colLetter: '{{ str_replace(['\\', "'", "\r", "\n"], ['\\\\', "\\'", '', ' '], (string) $colLetter) }}' })">
+                                x-data="importWizardSelect2({ mode: 'mapping', colLetter: '{{ $safeColLetter }}' })">
                                 <select x-ref="select" class="form-select form-select-sm" data-search="on">
                                     <option value="__SKIP__" @selected(! $isMapped)>-- Lewati Kolom Ini --</option>
                                     @foreach ($targetFields as $tf)

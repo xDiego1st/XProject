@@ -180,7 +180,7 @@
                                 <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                     <select id="selectBulkActionBackup" class="form-select js-select2"
                                         data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                        onchange="return setSelectBox('selectBulkActionBackup', 'bulkAction', false);">
+                                        data-csp-selectbox-id="selectBulkActionBackup" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                         <option value="">Pilih Aksi Massal...</option>
                                         <option value="delete">Hapus Backup Terpilih</option>
                                     </select>

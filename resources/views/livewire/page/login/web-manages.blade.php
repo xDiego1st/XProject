@@ -1011,7 +1011,7 @@
                                                 <x-custom.tooltip-hint text="Gambar latar samping beserta judul dan tautan informasi yang muncul di halaman masuk (Sign In)." />
                                             </div>
                                             <div class="ws-section-body d-flex flex-column gap-3">
-                                                <div x-data="{ isUploading: false, progress: 0, errorMessage: '' }">
+                                                <div x-data="webSettingsImageUpload('login_banner', 'Terjadi kesalahan saat mengunggah gambar.')">
                                                     <div class="d-flex align-items-center gap-3 flex-wrap flex-sm-nowrap">
                                                         <div class="position-relative web-settings-soft-panel rounded-3 border d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0 cursor-pointer"
                                                             style="width: 96px; height: 124px;"
@@ -1031,32 +1031,12 @@
                                                         </div>
 
                                                         <div class="flex-grow-1 w-100">
-                                                            <div class="rounded-3 web-settings-dropzone p-3 text-center cursor-pointer" onclick="document.getElementById('login_banner_input').click()">
+                                                            <div class="rounded-3 web-settings-dropzone p-3 text-center cursor-pointer" data-csp-click-target="login_banner_input">
                                                                 <em class="icon ni ni-upload-cloud fs-3 text-primary mb-1"></em>
                                                                 <div class="fw-semibold fs-13px web-settings-strong">Unggah Banner Login</div>
                                                                 <div class="text-muted fs-11px">Portrait PNG/JPG/WEBP • Maks 2MB</div>
                                                                 <input type="file" id="login_banner_input" class="d-none" accept="image/png,image/jpeg,image/webp"
-                                                                    @change="
-                                                                        const file = $event.target.files[0];
-                                                                        if (!file) return;
-                                                                        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.name.toLowerCase().endsWith('.svg')) {
-                                                                            errorMessage = 'Hanya gambar raster PNG, JPG, atau WEBP yang diizinkan.';
-                                                                            $event.target.value = '';
-                                                                            return;
-                                                                        }
-                                                                        if (file.size > 2 * 1024 * 1024) {
-                                                                            errorMessage = 'Ukuran gambar melebihi batas maksimal 2MB.';
-                                                                            $event.target.value = '';
-                                                                            return;
-                                                                        }
-                                                                        errorMessage = '';
-                                                                        isUploading = true;
-                                                                        $wire.upload('login_banner', file,
-                                                                            () => { isUploading = false; },
-                                                                            () => { isUploading = false; errorMessage = 'Terjadi kesalahan saat mengunggah gambar.'; },
-                                                                            (e) => { progress = e.detail.progress; }
-                                                                        );
-                                                                    ">
+                                                                    @change="handleFileChange($event)">
                                                             </div>
                                                             <span class="text-danger fs-11px mt-1 d-block" x-show="errorMessage" style="display: none;"><em class="icon ni ni-alert-circle"></em> <span x-text="errorMessage"></span></span>
                                                             @error('login_banner')
@@ -1198,7 +1178,7 @@
                                     </div>
 
                                     <div class="col-lg-7">
-                                        <div class="ws-section-card h-100" x-data="{ isUploading: false, progress: 0, errorMessage: '' }">
+                                        <div class="ws-section-card h-100" x-data="webSettingsImageUpload('preloader_bg', 'Gagal mengunggah gambar.')">
                                             <div class="ws-section-head">
                                                 <div class="d-flex align-items-center gap-2">
                                                     <em class="icon ni ni-img text-purple fs-16px"></em>
@@ -1223,32 +1203,12 @@
                                                         </div>
                                                     </div>
                                                     <div class="col-sm-6">
-                                                        <div class="upload-zone web-settings-dropzone rounded-3 p-3 text-center cursor-pointer" onclick="document.getElementById('preloader_bg_input').click()">
+                                                        <div class="upload-zone web-settings-dropzone rounded-3 p-3 text-center cursor-pointer" data-csp-click-target="preloader_bg_input">
                                                             <em class="icon ni ni-upload-cloud fs-2 text-primary mb-1"></em>
                                                             <div class="fw-semibold fs-13px web-settings-strong mb-1">Unggah Background</div>
                                                             <p class="text-muted fs-11px mb-0">JPG, PNG, WEBP • Maks 2MB (SVG ditolak)</p>
                                                             <input type="file" id="preloader_bg_input" class="d-none" accept="image/png,image/jpeg,image/webp"
-                                                                @change="
-                                                                    const file = $event.target.files[0];
-                                                                    if (!file) return;
-                                                                    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.name.toLowerCase().endsWith('.svg')) {
-                                                                        errorMessage = 'Hanya gambar raster PNG, JPG, atau WEBP yang diizinkan.';
-                                                                        $event.target.value = '';
-                                                                        return;
-                                                                    }
-                                                                    if (file.size > 2 * 1024 * 1024) {
-                                                                        errorMessage = 'Ukuran gambar melebihi batas maksimal 2MB.';
-                                                                        $event.target.value = '';
-                                                                        return;
-                                                                    }
-                                                                    errorMessage = '';
-                                                                    isUploading = true;
-                                                                    $wire.upload('preloader_bg', file,
-                                                                        () => { isUploading = false; },
-                                                                        () => { isUploading = false; errorMessage = 'Gagal mengunggah gambar.'; },
-                                                                        (e) => { progress = e.detail.progress; }
-                                                                    );
-                                                                ">
+                                                                @change="handleFileChange($event)">
                                                         </div>
                                                         <span class="text-danger fs-11px mt-1 d-block" x-show="errorMessage" style="display: none;"><em class="icon ni ni-alert-circle"></em> <span x-text="errorMessage"></span></span>
                                                         @error('preloader_bg')

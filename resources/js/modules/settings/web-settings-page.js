@@ -85,3 +85,47 @@ export function webSettingsPage() {
         },
     };
 }
+
+export function webSettingsImageUpload(wireProp, uploadErrorText = 'Terjadi kesalahan saat mengunggah gambar.') {
+    return {
+        isUploading: false,
+        progress: 0,
+        errorMessage: '',
+
+        handleFileChange(event) {
+            const input = event && event.target ? event.target : null;
+            const file = input && input.files ? input.files[0] : null;
+            if (!file) return;
+
+            if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.name.toLowerCase().endsWith('.svg')) {
+                this.errorMessage = 'Hanya gambar raster PNG, JPG, atau WEBP yang diizinkan.';
+                input.value = '';
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                this.errorMessage = 'Ukuran gambar melebihi batas maksimal 2MB.';
+                input.value = '';
+                return;
+            }
+
+            this.errorMessage = '';
+            this.isUploading = true;
+
+            if (this.$wire && typeof this.$wire.upload === 'function') {
+                this.$wire.upload(
+                    wireProp,
+                    file,
+                    () => { this.isUploading = false; },
+                    () => {
+                        this.isUploading = false;
+                        this.errorMessage = uploadErrorText;
+                    },
+                    (e) => {
+                        this.progress = e && e.detail ? e.detail.progress : 0;
+                    }
+                );
+            }
+        },
+    };
+}

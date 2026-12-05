@@ -14,7 +14,7 @@
         : new \Illuminate\Support\ViewErrorBag();
 @endphp
 
-<form class="is-alter" onsubmit="return false;">
+<form class="is-alter" data-csp-prevent-submit>
     @csrf
 
     @if ($errors->any())
@@ -345,12 +345,7 @@
                                 <button type="button" class="btn btn-block btn-sm btn-outline-primary"
                                     wire:click="addSectionRow('{{ $sectionSlug }}')" wire:loading.attr="disabled"
                                     wire:target="addSectionRow('{{ $sectionSlug }}')"
-                                    x-on:click="
-                                    window.dispatchEvent(new CustomEvent('collapse-all-sections', {
-                                        detail: { key: '{{ $sectionSlug }}' }
-                                    }));
-                                    window.__lastAddedSection = { key: '{{ $sectionSlug }}' };
-                                ">
+                                    x-on:click="prepareNewFormSection('{{ $sectionSlug }}')">
                                     <span wire:loading.remove wire:target="addSectionRow('{{ $sectionSlug }}')">
                                         <em class="icon ni ni-plus"></em> Tambah {{ $section_name }}
                                     </span>

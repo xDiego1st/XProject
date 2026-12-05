@@ -50,7 +50,7 @@
                                     <div class="form-group">
                                         <label class="form-label" for="driverSelect_{{ $this->getId() }}">Driver <span class="text-danger">*</span></label>
                                         <div class="form-control-wrap" wire:ignore>
-                                            <select class="form-select js-select2" data-search="on" id="driverSelect_{{ $this->getId() }}" wire:model.live="driver" onchange="return setSelectBox('driverSelect_{{ $this->getId() }}', 'driver');">
+                                            <select class="form-select js-select2" data-search="on" id="driverSelect_{{ $this->getId() }}" wire:model.live="driver" data-csp-selectbox-id="driverSelect_{{ $this->getId() }}" data-csp-selectbox-model="driver">
                                                 <option value="local">Local Storage (Private/Public)</option>
                                                 <option value="s3">S3-Compatible (AWS / MinIO / R2)</option>
                                                 <option value="gdrive">Google Drive (OAuth 2.0)</option>
@@ -103,7 +103,7 @@
                                         <div class="form-group">
                                             <label class="form-label" for="localDisk_{{ $this->getId() }}">Filesystem Disk</label>
                                             <div class="form-control-wrap" wire:ignore>
-                                                <select class="form-select js-select2" data-search="on" id="localDisk_{{ $this->getId() }}" wire:model="localDisk" onchange="return setSelectBox('localDisk_{{ $this->getId() }}', 'localDisk');">
+                                                <select class="form-select js-select2" data-search="on" id="localDisk_{{ $this->getId() }}" wire:model="localDisk" data-csp-selectbox-id="localDisk_{{ $this->getId() }}" data-csp-selectbox-model="localDisk">
                                                     <option value="private">private (storage/app/private)</option>
                                                     <option value="local">local (storage/app)</option>
                                                     <option value="public">public (storage/app/public)</option>
@@ -180,14 +180,14 @@
                                             x-data="{ isDropping: false }"
                                             x-on:dragover.prevent="isDropping = true"
                                             x-on:dragleave.prevent="isDropping = false"
-                                            x-on:drop.prevent="isDropping = false; $wire.upload('credentialFile', $event.dataTransfer.files[0])">
+                                            x-on:drop.prevent="handleDroppedWireFile($data, $wire, $event, 'credentialFile', 'isDropping')">
                                             <div wire:loading wire:target="credentialFile" style="display: none;">
                                                 <span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span>
                                                 <span class="fw-bold text-primary">Memproses JSON (segera dihapus)...</span>
                                             </div>
                                             <h6 class="title">Upload Client Secret JSON (Opsional)</h6>
                                             <p class="text-soft mb-3">Berkas JSON langsung dihapus dari disk setelah Client ID &amp; Secret dibaca.</p>
-                                            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('credentialFile').click()">
+                                            <button type="button" class="btn btn-sm btn-primary" data-csp-click-target="credentialFile">
                                                 <em class="icon ni ni-upload me-1"></em><span>Pilih File JSON</span>
                                             </button>
                                             <input type="file" id="credentialFile" wire:model.live="credentialFile" accept=".json" class="d-none">

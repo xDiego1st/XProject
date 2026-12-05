@@ -148,7 +148,7 @@
                             <div wire:ignore>
                                 <select class="form-select js-select2" data-search="on"
                                     data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
-                                    onchange="return setSelectBox('{{ $selectId }}','{{ $modelBinding }}', false);">
+                                    data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
                                     <option value="">{{ $placeholder }}</option>
                                     @foreach ($items as $itemKey => $item)
                                         @php
@@ -252,7 +252,7 @@
                             <div wire:ignore>
                                 <select class="form-select js-select2" data-search="on"
                                     data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
-                                    onchange="return setSelectBox('{{ $selectId }}','{{ $modelBinding }}', false);">
+                                    data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
                                     <option value="">{{ $placeholder }}</option>
                                     @foreach ($items as $item)
                                         <option value="{{ $item }}"

@@ -34,7 +34,7 @@
                     icon="ni-undo"
                     iconClass="text-warning"
                     label="Reset Alur Standar"
-                    onclick="return confirm('Apakah Anda yakin ingin mengatur ulang status ke alur SOP standar sistem?')"
+                    wire:confirm="Apakah Anda yakin ingin mengatur ulang status ke alur SOP standar sistem?"
                     wireClick="resetToDefaultWorkflow"
                     wireTarget="resetToDefaultWorkflow"
                     loadingLabel="Mereset..."
@@ -115,7 +115,7 @@
                             wire:click="resetToDefaultWorkflow"
                             wire:loading.attr="disabled"
                             wire:target="resetToDefaultWorkflow"
-                            onclick="return confirm('Apakah Anda yakin ingin mengatur ulang status ke alur SOP standar sistem?')"
+                            wire:confirm="Apakah Anda yakin ingin mengatur ulang status ke alur SOP standar sistem?"
                             class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1">
                             <span wire:loading.remove wire:target="resetToDefaultWorkflow">
                                 <i class="fas fa-undo-alt me-1 text-muted"></i> Reset Alur Standar
@@ -249,7 +249,7 @@
                                             wire:click="deleteStatus({{ $st['id'] }})"
                                             wire:loading.attr="disabled"
                                             wire:target="deleteStatus({{ $st['id'] }})"
-                                            onclick="return confirm('Hapus status ini?')" title="Hapus Status">
+                                            wire:confirm="Hapus status ini?" title="Hapus Status">
                                             <i class="fas fa-trash" style="font-size: 10px;"></i>
                                         </button>
                                     </div>
@@ -338,7 +338,7 @@
                                                     wire:click="deleteStatus({{ $tSt['id'] }})"
                                                     wire:loading.attr="disabled"
                                                     wire:target="deleteStatus({{ $tSt['id'] }})"
-                                                    onclick="return confirm('Hapus status ini?')" title="Hapus Status">
+                                                    wire:confirm="Hapus status ini?" title="Hapus Status">
                                                     <i class="fas fa-trash" style="font-size: 10px;"></i>
                                                 </button>
                                             </div>
@@ -548,7 +548,7 @@
                                                         wire:click="deleteStatus({{ $row['id'] }})"
                                                         wire:loading.attr="disabled"
                                                         wire:target="deleteStatus({{ $row['id'] }})"
-                                                        onclick="return confirm('Hapus status ini?')">
+                                                        wire:confirm="Hapus status ini?">
                                                         <span wire:loading.remove wire:target="deleteStatus({{ $row['id'] }})">
                                                             <em class="icon ni ni-trash me-2"></em>Hapus Status
                                                         </span>

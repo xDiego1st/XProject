@@ -402,7 +402,7 @@
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <a href="{{ route('logout') }}"
-                                onclick="event.preventDefault();this.closest('form').submit();"
+                                data-csp-submit-closest-form
                                 class="nk-menu-link sidebar-logout-link"
                                 aria-label="Keluar dari sistem"
                                 title="Keluar Sistem">

@@ -55,7 +55,7 @@
                                     <div class="card-tools">
                                         <div class="flex-nowrap form-inline gy-3 gx-3">
                                             <div class="form-wrap w-200px bulk-select-wrap" wire:ignore wire:key="bulk-select-{{ $this->getId() }}">
-                                                <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2" data-search="on" data-placeholder="Bulk Action" wire:model="bulkAction" onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction');">
+                                                <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2" data-search="on" data-placeholder="Bulk Action" wire:model="bulkAction" data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
                                                     <option value="">Bulk Action</option>
                                                     <option value="delete">Hapus Koneksi Terpilih</option>
                                                 </select>

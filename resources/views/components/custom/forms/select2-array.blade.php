@@ -17,7 +17,7 @@
             <select class="form-select js-select2" data-placeholder="Select {{ $label }}" data-search="on"
                 data-key="{{ $model }}" data-value="{{ old($model, data_get($this, $model)) }}"
                 id="{{ $model }}_sb_{{ $this->getId() }}" wire:model.live="{{ $model }}"
-                onchange="return setSelectBox('{{ $model }}_sb_{{ $this->getId() }}','{{ $model }}',true);">
+                data-csp-selectbox-id="{{ $model }}_sb_{{ $this->getId() }}" data-csp-selectbox-model="{{ $model }}" data-csp-selectbox-defer="true">
                 <option value="">Select {{ $label }}</option>
                 @foreach ($this->$data as $b)
                     <option value="{{ $b['id'] }}">{{ $b[$labelOption] }}</option>

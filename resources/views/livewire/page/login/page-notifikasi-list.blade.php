@@ -278,7 +278,7 @@
                                             <select id="selectBulkAction_{{ $this->getId() }}"
                                                 class="form-select js-select2" data-search="on"
                                                 data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                                onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction', false);">
+                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="mark_read">✓ Tandai Sudah Dibaca</option>
                                                 <option value="mark_unread">✗ Tandai Belum Dibaca</option>
@@ -365,9 +365,9 @@
                                         wire:model.live.debounce.350ms="textSearch"
                                         class="form-control form-control-md rounded-pill ps-5 pe-5 border-primary shadow-sm notif-search-input w-100"
                                         placeholder="Ketik judul notifikasi, isi pesan, atau kode referensi untuk mencari..."
-                                        @keydown.escape="showSearch = false; $wire.set('textSearch', '')">
+                                        @keydown.escape="clearSearchAndClose($data, $wire, 'textSearch')">
                                     <button type="button"
-                                        @click.prevent="showSearch = false; $wire.set('textSearch', '')"
+                                        @click.prevent="clearSearchAndClose($data, $wire, 'textSearch')"
                                         class="btn btn-icon btn-sm text-muted position-absolute end-0 top-50 translate-middle-y me-2 rounded-circle hover-text-danger"
                                         style="width: 28px; height: 28px; z-index: 5;"
                                         title="Tutup Pencarian">

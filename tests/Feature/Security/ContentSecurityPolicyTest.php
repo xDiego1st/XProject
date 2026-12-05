@@ -108,4 +108,42 @@ class ContentSecurityPolicyTest extends TestCase
             ->expectsOutputToContain('No CSP violations or un-nonced scripts detected! All templates compliant.')
             ->assertExitCode(0);
     }
+
+    public function test_livewire_csp_safe_is_enabled_by_default_and_toastmagic_scripts_receive_nonce(): void
+    {
+        $this->assertTrue((bool) config('livewire.csp_safe'));
+
+        Config::set('csp.enabled', true);
+        Config::set('csp.report_only', false);
+
+        $response = $this->get('/login');
+        $response->assertSuccessful();
+
+        $nonce = app('csp-nonce');
+        $html = (string) $response->getContent();
+
+        // Every executable <script> tag on the rendered login page (including Livewire & ToastMagic) MUST have the active nonce
+        preg_match_all('/<script(\s+[^>]*?)?>/is', $html, $matches);
+        $this->assertNotEmpty($matches[0]);
+
+        foreach ($matches[0] as $scriptTag) {
+            if (preg_match('/\btype=["\'](?:application\/(?:ld\+)?json|text\/(?:html|template))["\']/i', $scriptTag)) {
+                continue;
+            }
+            $this->assertStringContainsString(
+                'nonce="'.$nonce.'"',
+                $scriptTag,
+                "Executable script tag missing active CSP nonce: {$scriptTag}"
+            );
+        }
+
+        // Verify CspNonceService::injectNonceIntoScriptTags preserves JSON scripts and already-nonced scripts
+        $service = app(\App\Platform\Security\CspNonceService::class);
+        $sample = '<script src="/a.js"></script><script type="application/json">{"a":1}</script><script nonce="existing">1</script>';
+        $processed = $service->injectNonceIntoScriptTags($sample, 'test-nonce');
+
+        $this->assertStringContainsString('<script nonce="test-nonce" src="/a.js"></script>', $processed);
+        $this->assertStringContainsString('<script type="application/json">{"a":1}</script>', $processed);
+        $this->assertStringContainsString('<script nonce="existing">1</script>', $processed);
+    }
 }

@@ -329,7 +329,7 @@
                                             data-search="on"
                                             data-placeholder="Pilih Aksi Massal..."
                                             wire:model="bulkAction"
-                                            onchange="return setSelectBox('selectBulkActionBlacklist','bulkAction');">
+                                            data-csp-selectbox-id="selectBulkActionBlacklist" data-csp-selectbox-model="bulkAction">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Unblock IP Terpilih</option>
                                         </select>
@@ -624,7 +624,7 @@
                                             data-search="on"
                                             data-placeholder="Pilih Aksi Massal..."
                                             wire:model="bulkAction"
-                                            onchange="return setSelectBox('selectBulkActionSessions','bulkAction');">
+                                            data-csp-selectbox-id="selectBulkActionSessions" data-csp-selectbox-model="bulkAction">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Terminate Sesi Terpilih</option>
                                         </select>

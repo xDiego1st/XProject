@@ -41,7 +41,7 @@
                                         <div class="form-wrap w-200px" wire:ignore>
                                             <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Aksi Massal" wire:model="bulkAction"
-                                                onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction');">
+                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
                                                 <option value="">Aksi Massal</option>
                                                 @role(['SUPER-ADMIN'])
                                                     <option value="delete">Hapus Pengajuan</option>

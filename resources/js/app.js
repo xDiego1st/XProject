@@ -22,7 +22,7 @@ import { queueMonitorShell, qmCopyText } from './components/queue-monitor.js';
 import { schedulerTaskDock } from './components/scheduler-task-dock.js';
 import importWizardDropzone, { importWizardSelect2, importEditRowModal } from './components/import-wizard-dropzone.js';
 import { paginationJump } from './components/pagination-jump.js';
-import { webSettingsPage } from './modules/settings/web-settings-page.js';
+import { webSettingsPage, webSettingsImageUpload } from './modules/settings/web-settings-page.js';
 
 window.dinamisCameraField = dinamisCameraField;
 window.select2Field = select2Field;
@@ -43,6 +43,7 @@ window.importWizardSelect2 = importWizardSelect2;
 window.importEditRowModal = importEditRowModal;
 window.paginationJump = paginationJump;
 window.webSettingsPage = webSettingsPage;
+window.webSettingsImageUpload = webSettingsImageUpload;
 
 window.safeEntangle = function(id, prop, isLive = false) {
     if (typeof window.Livewire === 'undefined') return {};
@@ -200,18 +201,30 @@ export function globalAppScope() {
         importWizardDropzone: (...args) => (window.importWizardDropzone ? window.importWizardDropzone(...args) : {}),
         importWizardSelect2: (...args) => (window.importWizardSelect2 ? window.importWizardSelect2(...args) : {}),
         importEditRowModal: (...args) => (window.importEditRowModal ? window.importEditRowModal(...args) : {}),
+        clearSearchAndClose: (...args) => (window.clearSearchAndClose ? window.clearSearchAndClose(...args) : null),
+        prepareNewFormSection: (...args) => (window.prepareNewFormSection ? window.prepareNewFormSection(...args) : null),
+        handleDroppedWireFile: (...args) => (window.handleDroppedWireFile ? window.handleDroppedWireFile(...args) : null),
+        clearColumnFilter: (...args) => (window.clearColumnFilter ? window.clearColumnFilter(...args) : null),
+        safeCloseModal: (...args) => (window.safeCloseModal ? window.safeCloseModal(...args) : null),
+        webSettingsImageUpload: (...args) => (window.webSettingsImageUpload ? window.webSettingsImageUpload(...args) : {}),
+        jetstreamBanner: (...args) => (window.jetstreamBanner ? window.jetstreamBanner(...args) : {}),
+        dinamisCharCounter: (...args) => (window.dinamisCharCounter ? window.dinamisCharCounter(...args) : {}),
+        fileUploadsDropzone: (...args) => (window.fileUploadsDropzone ? window.fileUploadsDropzone(...args) : {}),
+        columnFlatpickrFilter: (...args) => (window.columnFlatpickrFilter ? window.columnFlatpickrFilter(...args) : {}),
+        sharedConfirmationModal: (...args) => (window.sharedConfirmationModal ? window.sharedConfirmationModal(...args) : {}),
+        queueExceptionModal: (...args) => (window.queueExceptionModal ? window.queueExceptionModal(...args) : {}),
+        schedulerOutputModal: (...args) => (window.schedulerOutputModal ? window.schedulerOutputModal(...args) : {}),
     };
 
     const blockedProps = new Set([
         'undefined', 'null', 'constructor', 'prototype', '__proto__',
-        'eval', 'Function', 'document', 'top', 'parent', 'location',
+        'eval', 'Function', 'document', 'window', 'globalThis', 'top', 'parent', 'location',
         // Native window methods that must never be auto-invoked as getters
         'open', 'close', 'focus', 'blur', 'print', 'stop', 'alert', 'confirm', 'prompt'
     ]);
 
     return new Proxy(baseScope, {
         has(target, prop) {
-            if (prop === 'window') return true;
             if (prop in target) return true;
             if (typeof prop === 'string' && !blockedProps.has(prop) && prop in window) {
                 return true;
@@ -225,16 +238,13 @@ export function globalAppScope() {
             return false;
         },
         get(target, prop, receiver) {
-            if (prop === 'window') {
-                return window;
-            }
             if (prop in target) {
                 return Reflect.get(target, prop, receiver);
             }
             if (typeof prop === 'string' && !blockedProps.has(prop) && prop in window) {
                 const val = window[prop];
                 if (typeof val === 'function') {
-                    return val.bind(window);
+                    return (...args) => val.apply(window, args);
                 }
                 return val;
             }
@@ -246,7 +256,7 @@ export function globalAppScope() {
                 if (!blockedProps.has(stripped) && stripped in window) {
                     const val = window[stripped];
                     if (typeof val === 'function') {
-                        return val.bind(window);
+                        return (...args) => val.apply(window, args);
                     }
                     return val;
                 }
@@ -289,11 +299,18 @@ function registerAlpineComponents() {
         window.Alpine.data('importEditRowModal', importEditRowModal);
         window.Alpine.data('paginationJump', paginationJump);
         window.Alpine.data('webSettingsPage', webSettingsPage);
+        window.Alpine.data('webSettingsImageUpload', webSettingsImageUpload);
+        if (window.jetstreamBanner) window.Alpine.data('jetstreamBanner', window.jetstreamBanner);
+        if (window.dinamisCharCounter) window.Alpine.data('dinamisCharCounter', window.dinamisCharCounter);
+        if (window.fileUploadsDropzone) window.Alpine.data('fileUploadsDropzone', window.fileUploadsDropzone);
+        if (window.columnFlatpickrFilter) window.Alpine.data('columnFlatpickrFilter', window.columnFlatpickrFilter);
+        if (window.sharedConfirmationModal) window.Alpine.data('sharedConfirmationModal', window.sharedConfirmationModal);
+        if (window.queueExceptionModal) window.Alpine.data('queueExceptionModal', window.queueExceptionModal);
+        if (window.schedulerOutputModal) window.Alpine.data('schedulerOutputModal', window.schedulerOutputModal);
 
         // Register Alpine Magics for CSP compatibility
         window.Alpine.magic('safeEntangle', () => (id, prop, isLive = false) => window.safeEntangle(id, prop, isLive));
         window.Alpine.magic('formatNumber', () => (n) => window.formatNumber(n));
-        window.Alpine.magic('window', () => window);
         window.Alpine.magic('Livewire', () => window.Livewire);
         window.Alpine.magic('JSON', () => ({
             parse: (...args) => JSON.parse(...args),
@@ -332,6 +349,11 @@ function registerAlpineComponents() {
             'initOrphanedBarChart',
             'initUnusedAssetsChart',
             'initLogFilesChart',
+            'clearSearchAndClose',
+            'prepareNewFormSection',
+            'handleDroppedWireFile',
+            'clearColumnFilter',
+            'safeCloseModal',
         ];
 
         helperNames.forEach((name) => {

@@ -386,7 +386,7 @@
         <!-- Footer -->
         <div class="dropdown-foot border-top d-flex align-items-center justify-content-between px-3 py-2 notif-dropdown-foot">
             <button type="button" class="btn btn-link notif-foot-link p-0 text-decoration-none small d-inline-flex align-items-center gap-1"
-                onclick="toggleNotificationChime(this)" id="soundToggleBtn" style="font-size: 11.5px;"
+                data-csp-call="toggleNotificationChime" id="soundToggleBtn" style="font-size: 11.5px;"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
                 data-bs-title="Nyalakan atau bisukan bunyi lonceng saat ada pemberitahuan baru masuk">

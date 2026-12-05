@@ -7,7 +7,7 @@
     <div class="input-group" wire:ignore>
         <select class="form-select js-select2" data-placeholder="Select {{ $label }}" data-search="on"
             id="{{ $model }}_selectbox" wire:model.live="{{ $model }}"
-            onchange="return setSelectBox('{{ $model }}_selectbox','{{ $model }}');">
+            data-csp-selectbox-id="{{ $model }}_selectbox" data-csp-selectbox-model="{{ $model }}">
             <option value="">Select {{ $label }}</option>
             @foreach ($this->$data as $b)
                 <option value="{{ $b->id }}">{{ $b->$labelOption }}</option>

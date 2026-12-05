@@ -55,11 +55,11 @@
         x-on:keydown.escape.window="open = false"
         x-trap.noscroll="open"
     @else
-        x-data="{ open: false }"
+        x-data="sharedConfirmationModal('{{ $modalId }}')"
         x-show="open"
         x-cloak
-        x-on:open-modal.window="if ($event.detail === '{{ $modalId }}') open = true"
-        x-on:close-modal.window="if ($event.detail === '{{ $modalId }}') open = false"
+        x-on:open-modal.window="handleOpen($event)"
+        x-on:close-modal.window="handleClose($event)"
         x-on:keydown.escape.window="open = false"
     @endif
     id="{{ $modalId }}"

@@ -55,6 +55,35 @@ export function registerModalComponent() {
             this.open = false;
         },
 
+        resolveEventTarget(detail) {
+            if (typeof detail === 'string') return detail;
+            if (Array.isArray(detail)) {
+                const first = detail[0];
+                if (typeof first === 'string') return first;
+                return (first && (first.id || first.targetId)) || null;
+            }
+            if (detail && typeof detail === 'object') {
+                return detail.id || detail.targetId || null;
+            }
+            return null;
+        },
+
+        handleOpenEvent(event) {
+            const d = event ? event.detail : null;
+            const target = this.resolveEventTarget(d);
+            if (target === this.id) {
+                this.openModal(d);
+            }
+        },
+
+        handleCloseEvent(event) {
+            const d = event ? event.detail : null;
+            const target = this.resolveEventTarget(d);
+            if (!target || target === this.id) {
+                this.closeModal();
+            }
+        },
+
         onOpen() {
             try {
                 this.lastFocusedEl = document.activeElement;

@@ -301,7 +301,7 @@
                 <p>
                     <strong style="color: #f87171;">PERINGATAN SISTEM:</strong> Jika alamat IP ini terblokir hingga <strong>3 kali</strong>, sistem Anti-DDoS akan secara otomatis menaikkan status menjadi <strong>BLOKIR PERMANEN</strong>.
                 </p>
-                <button onclick="window.location.reload();" class="btn-refresh">
+                <button type="button" id="btnRefreshBlockStatus" class="btn-refresh">
                     <svg style="width:16px; height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -341,6 +341,11 @@
 
         updateCountdown();
         const intervalId = setInterval(updateCountdown, 1000);
+
+        const refreshBtn = document.getElementById('btnRefreshBlockStatus');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => window.location.reload());
+        }
     </script>
 </body>
 </html>

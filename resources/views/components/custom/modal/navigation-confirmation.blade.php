@@ -9,7 +9,7 @@
      x-cloak
      x-show="isOpen"
      @open-smart-nav-modal.window="openModal($event.detail)"
-     @keydown.escape.window="if(isOpen) closeModal()"
+     @keydown.escape.window="isOpen && closeModal()"
      class="smart-nav-wrapper position-fixed top-0 start-0 w-100 h-100"
      style="z-index: 1095; display: none;"
      data-app-modal="true"

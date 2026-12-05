@@ -176,8 +176,12 @@
                     <h6 class="fw-bold mb-0 d-flex align-items-center gap-1.5 profile-2fa-recovery-title">
                         <em class="icon ni ni-shield-alert text-warning fs-5"></em> Kode Pemulihan Darurat (Recovery Codes)
                     </h6>
+                    @php
+                        $recoveryCodesText = implode("\n", json_decode(decrypt($this->user->two_factor_recovery_codes), true));
+                    @endphp
                     <button type="button" class="btn btn-xs btn-outline-warning rounded-pill px-3"
-                        x-on:click="copyTextAndSetCopied($data, {{ json_encode(implode("\n", json_decode(decrypt($this->user->two_factor_recovery_codes), true))) }}, 'copiedAll', 2000)">
+                        data-copy-text="{{ $recoveryCodesText }}"
+                        x-on:click="copyTextAndSetCopied($data, $el.dataset.copyText, 'copiedAll', 2000)">
                         <span x-show="!copiedAll"><em class="icon ni ni-copy me-1"></em>Salin Semua Kode</span>
                         <span x-show="copiedAll" style="display: none;" class="text-success fw-bold"><em class="icon ni ni-check me-1"></em>Tersalin!</span>
                     </button>

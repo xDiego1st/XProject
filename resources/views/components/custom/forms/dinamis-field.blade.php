@@ -261,7 +261,7 @@
                         $ruleStr = is_array($rule) ? implode('|', $rule) : (string) ($rule ?? ($field->rules ?? ''));
                         $isDecimalField = ($field->field_type ?? '') === 'decimal' || str_contains($ruleStr, 'decimal');
                     @endphp
-                    <div x-data="{ count: (String($wire.get('{{ $model }}') ?? '')).length }">
+                    <div x-data="dinamisCharCounter('{{ $model }}')">
                         @if (count($inlineActions) > 0)
                             <div class="input-group">
                                 <input x-ref="numInput"
@@ -550,7 +550,7 @@
                 @elseif ($type === 'date')
                     <div x-data="dinamisDateField('{{ $model }}')">
                         <div class="modern-date-input-wrap df-date-wrap position-relative @error($model) is-invalid-wrap @enderror"
-                             onclick="const i = this.querySelector('input'); if(i && i.showPicker) { i.showPicker(); } else if(i) { i.focus(); }">
+                             data-csp-show-picker="child">
                             <div class="date-icon d-flex align-items-center justify-content-center flex-shrink-0"
                                  style="width: 36px; height: 36px; border-radius: 10px; background: rgba(2, 132, 199, 0.14); color: #0284c7;">
                                 <i class="fas fa-calendar-day"></i>
@@ -560,7 +560,7 @@
                                     class="form-control border-0 p-0 bg-transparent fw-semibold shadow-none @error($model) is-invalid @enderror"
                                     style="font-size: 14.5px; width: 100%; outline: none;"
                                     @if ($isPublic && !$isFieldReactive) wire:model="{{ $model }}" @else wire:model.live.debounce.500ms="{{ $model }}" @endif
-                                    onclick="if(this.showPicker) this.showPicker(); event.stopPropagation();"
+                                    data-csp-show-picker="self"
                                     @disabled($isDisable)>
                             </div>
                         </div>

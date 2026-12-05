@@ -117,7 +117,7 @@
                     <div>
                         <h6 class="fw-bold mb-0 text-primary fs-14px">Mengunggah Berkas ke Server...</h6>
                         <div class="text-soft fs-12px mt-0.5"
-                            x-text="typeof selectedFileNamesLabel === 'function' ? selectedFileNamesLabel() : 'Mengirim data berkas ke penyimpanan server...'">
+                            x-text="uploadingLabel">
                         </div>
                     </div>
                 </div>

@@ -130,7 +130,7 @@
     @endif
 
     @livewireScripts
-    {!! ToastMagic::scripts() !!}
+    {!! \App\Platform\Security\CspNonceService::renderWithNonce(ToastMagic::scripts()) !!}
 </body>
 
 </html>

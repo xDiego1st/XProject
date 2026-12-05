@@ -18,26 +18,8 @@
                 wire:model="{{ $modelKey }}" @endif>
     @elseif ($type === 'date')
         <input type="text" class="form-control form-control-sm column-filter-input flatpickr-input"
-            placeholder="{{ $placeholder ?: 'Pilih Tanggal...' }}" x-data x-init="var el = $el;
-            var attempts = 0;
-            var checkFp = setInterval(function() {
-                attempts++;
-                if (typeof flatpickr !== 'undefined') {
-                    clearInterval(checkFp);
-                    if (el._flatpickr) return;
-                    flatpickr(el, {
-                        mode: 'range',
-                        dateFormat: 'Y-m-d',
-                        onChange: function(selectedDates, dateStr, instance) {
-                            @if ($client) $data.clientSearch.{{ $key }} = dateStr;
-                            @else
-                                @this.set('{{ $modelKey }}', dateStr, false); @endif
-                        }
-                    });
-                } else if (attempts > 80) {
-                    clearInterval(checkFp);
-                }
-            }, 50);"
+            placeholder="{{ $placeholder ?: 'Pilih Tanggal...' }}"
+            x-data="columnFlatpickrFilter({ client: {{ $client ? 'true' : 'false' }}, key: '{{ $key }}', modelKey: '{{ $modelKey }}' })"
             @if ($client) x-model="clientSearch.{{ $key }}"
             @else
                 wire:model="{{ $modelKey }}" @endif>
@@ -74,7 +56,7 @@
 
     @if ($client)
         <a href="#" x-show="clientSearch.{{ $key }}"
-            @click.prevent="clientSearch.{{ $key }} = ''; if(document.getElementById('filter_{{ str_replace('.', '_', $key) }}')) { $(document.getElementById('filter_{{ str_replace('.', '_', $key) }}')).val('').trigger('change.select2'); }"
+            @click.prevent="clearColumnFilter($data, '{{ $key }}', 'filter_{{ str_replace('.', '_', $key) }}')"
             class="form-icon form-icon-right text-danger clear-btn" title="Reset Field"
             style="cursor: pointer; z-index: 5; opacity: 0.7; display: none;">
             <em class="icon ni ni-cross-sm"></em>

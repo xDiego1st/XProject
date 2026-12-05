@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Platform\Security;
 
+use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
 
@@ -27,6 +28,15 @@ class CspNonceService
             Vite::useCspNonce($nonce);
         }
 
+        if (class_exists(ToastMagic::class)) {
+            try {
+                config(['laravel-toaster-magic.csp_nonce' => $nonce]);
+                ToastMagic::nonce($nonce);
+            } catch (\Throwable) {
+                // Non-fatal if ToastMagic service is not booted yet
+            }
+        }
+
         return $nonce;
     }
 
@@ -44,6 +54,49 @@ class CspNonceService
     public function ensure(?Request $request = null): string
     {
         return $this->current() ?? $this->generate($request);
+    }
+
+    /**
+     * Inject the active CSP nonce attribute into any executable <script> tags
+     * emitted by third-party packages (such as ToastMagic::scripts()) so that
+     * external & inline scripts pass strict 'strict-dynamic' CSP without editing vendor/.
+     */
+    public function injectNonceIntoScriptTags(string $html, ?string $nonce = null): string
+    {
+        $activeNonce = $nonce ?? $this->current();
+
+        if ($activeNonce === null || $activeNonce === '' || ! str_contains(strtolower($html), '<script')) {
+            return $html;
+        }
+
+        $escapedNonce = e($activeNonce);
+
+        return (string) preg_replace_callback(
+            '/<script(\s+[^>]*?)?>/is',
+            static function (array $matches) use ($escapedNonce): string {
+                $fullTag = $matches[0];
+                $attrs = $matches[1] ?? '';
+
+                if (
+                    preg_match('/\btype=["\'](?:application\/(?:ld\+)?json|text\/(?:html|template))["\']/i', $attrs) ||
+                    preg_match('/\bnonce\s*=/i', $attrs)
+                ) {
+                    return $fullTag;
+                }
+
+                $trimmedAttrs = ltrim($attrs);
+
+                return $trimmedAttrs === ''
+                    ? '<script nonce="'.$escapedNonce.'">'
+                    : '<script nonce="'.$escapedNonce.'" '.$trimmedAttrs.'>';
+            },
+            $html
+        );
+    }
+
+    public static function renderWithNonce(string $html): string
+    {
+        return app(self::class)->injectNonceIntoScriptTags($html);
     }
 
     public function reset(): void

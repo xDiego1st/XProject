@@ -93,9 +93,9 @@
                     <button type="button"
                         class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1"
                         wire:click="resetInheritance"
+                        wire:confirm="Apakah Anda yakin ingin menghapus form khusus ini dan kembali mewarisi form dari induknya?"
                         wire:loading.attr="disabled"
-                        wire:target="resetInheritance"
-                        onclick="return confirm('Apakah Anda yakin ingin menghapus form khusus ini dan kembali mewarisi form dari induknya?')">
+                        wire:target="resetInheritance">
                         <span wire:loading.remove wire:target="resetInheritance">Gunakan Form Induk (Reset)</span>
                         <span wire:loading wire:target="resetInheritance" style="display: none;">
                             <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Mereset...

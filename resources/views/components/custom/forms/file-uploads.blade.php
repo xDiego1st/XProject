@@ -8,16 +8,11 @@
 @endphp
 
 <div class="custom-file-upload-wrap position-relative"
-    x-data="{
-        uploading: false,
-        progress: 0,
-        isDragging: false,
-        fileName: {{ json_encode($fileName) }}
-    }"
-    x-on:livewire-upload-start="uploading = true"
-    x-on:livewire-upload-finish="uploading = false; progress = 0"
-    x-on:livewire-upload-error="uploading = false"
-    x-on:livewire-upload-progress="progress = $event.detail.progress">
+    x-data="fileUploadsDropzone({{ json_encode($fileName) }})"
+    x-on:livewire-upload-start="onUploadStart"
+    x-on:livewire-upload-finish="onUploadFinish"
+    x-on:livewire-upload-error="onUploadError"
+    x-on:livewire-upload-progress="onUploadProgress($event)">
 
     <!-- Hidden native file input -->
     <input wire:model="{{ $model }}"
@@ -26,7 +21,7 @@
         class="d-none"
         id="upload_{{ $id }}"
         x-ref="fileInput_{{ $id }}"
-        x-on:change="fileName = ($event.target.files && $event.target.files[0]) ? $event.target.files[0].name : fileName">
+        x-on:change="onFileChange($event)">
 
     @if (!empty($value))
         <!-- File Selected / Uploaded Preview Card -->
@@ -60,7 +55,7 @@
             :class="{ 'dragover': isDragging }"
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
-            @drop.prevent="isDragging = false; $refs.fileInput_{{ $id }}.files = $event.dataTransfer.files; $refs.fileInput_{{ $id }}.dispatchEvent(new Event('change'))"
+            @drop.prevent="onDropFiles($event, $refs.fileInput_{{ $id }})"
             @click="$refs.fileInput_{{ $id }}.click()"
             style="border: 2px dashed #cbd5e1; background: #f8fafc; border-radius: 12px; transition: all 0.2s ease;">
 

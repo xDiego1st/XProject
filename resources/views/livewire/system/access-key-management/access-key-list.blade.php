@@ -27,7 +27,7 @@
                 <button type="button"
                     class="btn btn-sm btn-outline-primary"
                     data-copy-token="{{ $plainTextToken }}"
-                    x-on:click="navigator.clipboard?.writeText($el.dataset.copyToken)">
+                    x-on:click="copyToClipboardWithFeedback($el, $el.dataset.copyToken)">
                     <em class="icon ni ni-copy me-1"></em> Copy
                 </button>
             </div>
@@ -58,7 +58,7 @@
                             data-search="on"
                             data-placeholder="Pilih Aksi Massal..."
                             wire:model="bulkAction"
-                            onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction', false);">
+                            data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                             <option value="">Pilih Aksi Massal...</option>
                             <option value="delete">Cabut Token Terpilih (Revoke)</option>
                         </select>

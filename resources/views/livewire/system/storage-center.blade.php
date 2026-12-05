@@ -426,7 +426,7 @@
                                         <div class="bulk-select-wrap" style="min-width: 240px;" wire:ignore>
                                             <select id="orphanedBulkActionSelect" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                                onchange="return setSelectBox('orphanedBulkActionSelect', 'bulkAction', false);">
+                                                data-csp-selectbox-id="orphanedBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="quarantine">📦 Pindahkan ke Karantina</option>
                                                 <option value="whitelist">🛡️ Masukkan ke Whitelist</option>
@@ -495,9 +495,9 @@
                                         wire:model.live.debounce.350ms="searchOrphaned"
                                         class="form-control form-control-md rounded-pill ps-5 pe-5 border-primary shadow-sm storage-surface-input w-100"
                                         placeholder="Ketik nama berkas atau path relatif untuk mencari..."
-                                        @keydown.escape="showSearch = false; $wire.set('searchOrphaned', '')">
+                                        @keydown.escape="clearSearchAndClose($data, $wire, 'searchOrphaned')">
                                     <button type="button"
-                                        @click.prevent="showSearch = false; $wire.set('searchOrphaned', '')"
+                                        @click.prevent="clearSearchAndClose($data, $wire, 'searchOrphaned')"
                                         class="btn btn-icon btn-sm text-muted position-absolute end-0 top-50 translate-middle-y me-2 rounded-circle hover-text-danger"
                                         style="width: 28px; height: 28px; z-index: 5;" title="Tutup Pencarian">
                                         <em class="icon ni ni-cross fs-16px"></em>
@@ -758,7 +758,7 @@
                                         <div class="bulk-select-wrap" style="min-width: 260px;" wire:ignore>
                                             <select id="unusedBulkActionSelect" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                                onchange="return setSelectBox('unusedBulkActionSelect', 'bulkAction', false);">
+                                                data-csp-selectbox-id="unusedBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="quarantine_unused">📦 Pindahkan ke Karantina Aman</option>
                                                 <option value="backup_zip_unused">💾 Unduh Cadangan ZIP Terpilih</option>
@@ -828,9 +828,9 @@
                                         wire:model.live.debounce.350ms="searchUnused"
                                         class="form-control form-control-md rounded-pill ps-5 pe-5 border-primary shadow-sm storage-surface-input w-100"
                                         placeholder="Ketik nama berkas aset atau path untuk mencari..."
-                                        @keydown.escape="showSearch = false; $wire.set('searchUnused', '')">
+                                        @keydown.escape="clearSearchAndClose($data, $wire, 'searchUnused')">
                                     <button type="button"
-                                        @click.prevent="showSearch = false; $wire.set('searchUnused', '')"
+                                        @click.prevent="clearSearchAndClose($data, $wire, 'searchUnused')"
                                         class="btn btn-icon btn-sm text-muted position-absolute end-0 top-50 translate-middle-y me-2 rounded-circle hover-text-danger"
                                         style="width: 28px; height: 28px; z-index: 5;" title="Tutup Pencarian">
                                         <em class="icon ni ni-cross fs-16px"></em>
@@ -917,7 +917,7 @@
                                             <td class="text-center p-2">
                                                 @if(in_array(strtolower($asset->extension), ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif', 'ico']))
                                                     <div class="asset-preview-thumb storage-surface-panel rounded-2 border shadow-xs overflow-hidden d-flex align-items-center justify-content-center" role="button" wire:click="previewFile('{{ $asset->relative_path }}')" title="Klik untuk Pratinjau" style="width: 44px; height: 44px; cursor: pointer;">
-                                                        <img src="{{ $asset->preview_url }}" alt="{{ $asset->filename }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<em class=\'icon ni ni-img text-muted fs-18px\'></em>';">
+                                                        <img src="{{ $asset->preview_url }}" alt="{{ $asset->filename }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" data-csp-img-fallback-icon="ni-img">
                                                     </div>
                                                 @else
                                                     <div class="asset-preview-thumb storage-surface-panel rounded-2 border d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
@@ -1244,7 +1244,7 @@
                                         <div class="bulk-select-wrap" style="min-width: 240px;" wire:ignore>
                                             <select id="quarantineBulkActionSelect" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                                onchange="return setSelectBox('quarantineBulkActionSelect', 'bulkAction', false);">
+                                                data-csp-selectbox-id="quarantineBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="restore_quarantine">🔄 Pulihkan ke Lokasi Semula</option>
                                                 <option value="purge_quarantine">🗑️ Hapus Permanen dari Vault</option>

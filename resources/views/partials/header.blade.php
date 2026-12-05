@@ -230,7 +230,7 @@
                                         <form method="POST" action="{{ route('logout') }}">
                                             @csrf
                                             <a href="{{ route('logout') }}"
-                                                onclick="event.preventDefault();this.closest('form').submit();"
+                                                data-csp-submit-closest-form
                                                 role="button">
                                                 <em class="icon ni ni-signout"></em><span>Sign
                                                     out</span>

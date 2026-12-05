@@ -239,7 +239,7 @@
                                             <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                                 <select id="selectBulkActionQueue" class="form-select js-select2"
                                                     data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
-                                                    onchange="return setSelectBox('selectBulkActionQueue', 'bulkAction', false);">
+                                                    data-csp-selectbox-id="selectBulkActionQueue" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                     <option value="">Pilih Aksi Massal...</option>
                                                     @foreach ($this->bulkActionLabels() as $actKey => $actLabel)
                                                         <option value="{{ $actKey }}">{{ $actLabel }}</option>
@@ -553,9 +553,9 @@
 
     <!-- Exception & Payload Inspector Modal -->
     <div class="modal fade" id="exceptionModal" tabindex="-1" aria-hidden="true" wire:ignore.self
-        x-data="{ activeModalTab: 'trace' }"
-        @open-exception-modal-view.window="activeModalTab = 'trace'; window.showBootstrapModal('exceptionModal')"
-        @close-exception-modal-view.window="window.hideBootstrapModal('exceptionModal')">
+        x-data="queueExceptionModal"
+        @open-exception-modal-view.window="openExceptionModal"
+        @close-exception-modal-view.window="closeExceptionModal">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
             <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
                 <div class="modal-header bg-dark text-white py-3 border-0">

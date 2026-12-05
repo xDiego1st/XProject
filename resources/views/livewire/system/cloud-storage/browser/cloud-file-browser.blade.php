@@ -51,7 +51,7 @@
                                         <x-custom.tooltip-hint text="Pilih penyedia penyimpanan awan (S3/GCS Bucket, Google Drive, atau Disk Privat) yang ingin ditelusuri isi foldernya." />
                                     </span>
                                     <div class="form-control-wrap" wire:ignore style="min-width: 260px;">
-                                        <select class="form-select js-select2" data-search="on" id="browserConnectionSelect_{{ $this->getId() }}" wire:model.live="connectionId" wire:change="switchConnection($event.target.value)" onchange="return setSelectBox('browserConnectionSelect_{{ $this->getId() }}', 'connectionId');">
+                                        <select class="form-select js-select2" data-search="on" id="browserConnectionSelect_{{ $this->getId() }}" wire:model.live="connectionId" wire:change="switchConnection($event.target.value)" data-csp-selectbox-id="browserConnectionSelect_{{ $this->getId() }}" data-csp-selectbox-model="connectionId">
                                             <option value="">Pilih Koneksi Penyimpanan</option>
                                             @foreach ($connections as $conn)
                                                 <option value="{{ $conn->id }}">{{ $conn->name }} ({{ $conn->driver_label }})</option>

@@ -6,10 +6,8 @@
                     
                     <!-- Simple Absolute Icon Button (View More) -->
                     <!-- Nantinya bisa di-custom dengan: wire:click="$dispatch('openModal', ...)" -->
-                    <a href="#" class="position-absolute text-secondary d-flex align-items-center justify-content-center rounded-circle"
+                    <a href="#" class="position-absolute text-secondary d-flex align-items-center justify-content-center rounded-circle btn-icon"
                        style="top: 12px; right: 12px; width: 34px; height: 34px; z-index: 5; transition: all 0.3s ease; text-decoration: none;"
-                       onmouseover="this.style.backgroundColor='rgba(0,0,0,0.06)'; this.style.color='#364a63';"
-                       onmouseout="this.style.backgroundColor='transparent'; this.style.color='';"
                        wire:click="$dispatch('toastMagic', { status: 'info', title: 'Segera Hadir', message: 'Fitur melihat detail data ini belum tersedia.' })"
                        title="Opsi Lainnya">
                         <em class="icon ni ni-more-h" style="font-size: 20px;"></em>

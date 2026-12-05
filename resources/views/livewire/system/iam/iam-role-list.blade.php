@@ -46,7 +46,7 @@
                                             <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2"
                                                 data-search="on" data-placeholder="Pilih Aksi Massal"
                                                 wire:model="bulkAction"
-                                                onchange="return setSelectBox('selectBulkAction_{{ $this->getId() }}', 'bulkAction');">
+                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
                                                 <option value="">Aksi Massal</option>
                                                 @if (auth()->user()->hasRole('SUPER-ADMIN') || auth()->user()->hasPermissionTo('iam.manage'))
                                                     <option value="delete">Hapus Role Kustom</option>

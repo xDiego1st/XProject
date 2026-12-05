@@ -91,6 +91,10 @@ export default function importWizardDropzone() {
             return this.selectedFiles.map((f) => f.name).join(', ');
         },
 
+        get uploadingLabel() {
+            return this.selectedFileNamesLabel();
+        },
+
         clearSelection() {
             this.selectedFiles = [];
             this.uploadProgress = 0;

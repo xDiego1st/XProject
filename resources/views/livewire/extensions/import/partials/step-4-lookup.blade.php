@@ -29,8 +29,11 @@
                             <td class="small fw-semibold">{{ $pairKey }}</td>
                             <td class="small">{{ (int) $issue['count'] }} baris</td>
                             <td>
+                                @php
+                                    $safePairKey = str_replace(['\\', "'", "\r", "\n"], ['\\\\', "\\'", '', ' '], $pairKey);
+                                @endphp
                                 <div wire:ignore wire:key="lookup-opt-{{ $importJobId }}-{{ md5($pairKey) }}"
-                                    x-data="importWizardSelect2({ mode: 'lookup', pairKey: '{{ str_replace(['\\', "'", "\r", "\n"], ['\\\\', "\\'", '', ' '], $pairKey) }}' })">
+                                    x-data="importWizardSelect2({ mode: 'lookup', pairKey: '{{ $safePairKey }}' })">
                                     <select x-ref="select" class="form-select form-select-sm" data-search="on">
                                         <option value="">-- Pilih Nilai Referensi --</option>
                                         @foreach ($lookupOptions as $optVal => $optLabel)

@@ -23,7 +23,7 @@
         type="button"
         id="{{ $id }}"
         @click="toggle($event)"
-        onclick="if(!window.Alpine && window.toggleThemeWithWave){event.preventDefault();window.toggleThemeWithWave(event);}"
+        data-csp-theme-toggle-fallback
         class="switch-toggle group relative flex {{ $buttonSizeClass }} items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 transition-all duration-200 cursor-pointer shadow-xs"
         x-bind:aria-label="isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'"
         x-bind:title="isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'"

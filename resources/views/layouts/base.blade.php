@@ -528,7 +528,7 @@
     @include('partials.scripts')
     @stack('modals')
     @stack('scripts')
-    {!! ToastMagic::scripts() !!}
+    {!! \App\Platform\Security\CspNonceService::renderWithNonce(ToastMagic::scripts()) !!}
     <script @nonce>
         (function() {
             function purgeOrphanedBackdrops() {

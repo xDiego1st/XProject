@@ -1,5 +1,5 @@
 <div id="imagePreviewOverlay" class="image-preview-overlay">
-    <span class="image-preview-close" onclick="closeImagePreview()">×</span>
+    <span class="image-preview-close" data-csp-call="closeImagePreview">×</span>
     <img id="imagePreviewContent" />
 </div>
 

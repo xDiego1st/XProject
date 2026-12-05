@@ -15,7 +15,7 @@
         <div class="input-group" wire:ignore.self>
             <select class="form-select js-select2" data-placeholder="Select {{ $label }}" data-search="on"
                 id="{{ $model }}_sb_{{ $this->getId() }}" wire:model.live="{{ $model }}"
-                onchange="return setSelectBox('{{ $model }}_sb_{{ $this->getId() }}','{{ $model }}');">
+                data-csp-selectbox-id="{{ $model }}_sb_{{ $this->getId() }}" data-csp-selectbox-model="{{ $model }}">
                 <option value="">Select {{ $label }}</option>
                 @foreach ($this->$data as $b)
                     <option value="{{ $b }}">{{ $b }}</option>

@@ -48,16 +48,8 @@
     aria-modal="true"
     aria-labelledby="{{ $id }}-title"
     @if ($description || isset($descriptionSlot)) aria-describedby="{{ $id }}-desc" @endif
-    @open-modal.window="
-        const d = $event.detail;
-        const target = typeof d === 'string' ? d : (Array.isArray(d) ? (typeof d[0] === 'string' ? d[0] : (d[0]?.id || d[0]?.targetId)) : (d?.id || d?.targetId));
-        if (target === id) openModal(d);
-    "
-    @close-modal.window="
-        const d = $event.detail;
-        const target = typeof d === 'string' ? d : (Array.isArray(d) ? (typeof d[0] === 'string' ? d[0] : (d[0]?.id || d[0]?.targetId)) : (d?.id || d?.targetId));
-        if (!target || target === id) closeModal();
-    "
+    @open-modal.window="handleOpenEvent($event)"
+    @close-modal.window="handleCloseEvent($event)"
     @keydown.window="handleKeyDown($event)"
     class="app-modal-root position-fixed top-0 start-0 w-100 h-100 d-flex {{ $centered ? 'align-items-center' : 'align-items-start' }} justify-content-center p-2 p-sm-3"
     style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; z-index: {{ $zIndex }}; display: flex; align-items: {{ $centered ? 'center' : 'flex-start' }}; justify-content: center; overflow-y: auto;"

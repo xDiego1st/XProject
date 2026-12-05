@@ -105,9 +105,9 @@
                             wire:model.live.debounce.350ms="textSearch"
                             class="form-control form-control-md rounded-pill ps-5 pe-5 border-primary shadow-sm bg-body w-100"
                             placeholder="Cari berdasarkan IP Address, Path, atau URL Endpoint..."
-                            @keydown.escape="showSearch = false; $wire.set('textSearch', '')">
+                            @keydown.escape="clearSearchAndClose($data, $wire, 'textSearch')">
                         <button type="button"
-                            @click.prevent="showSearch = false; $wire.set('textSearch', '')"
+                            @click.prevent="clearSearchAndClose($data, $wire, 'textSearch')"
                             class="btn btn-icon btn-sm text-muted position-absolute end-0 top-50 translate-middle-y me-2 rounded-circle hover-text-danger"
                             style="width: 28px; height: 28px; z-index: 5;"
                             title="Tutup Pencarian">
