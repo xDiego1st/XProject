@@ -5,6 +5,7 @@ use App\Http\Controllers\CloudStorage\OAuthController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Internal\GenericImportDownloadController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\Observability\PrometheusMetricsController;
 use App\Http\Controllers\SchedulerTaskDownloadController;
 use App\Http\Controllers\Security\BlockedController;
 use App\Http\Controllers\Signature\SignatureController;
@@ -259,3 +260,6 @@ Route::get('/media/{media}/signed', [MediaController::class, 'signed'])->name('m
 // Health Check & Zero-Downtime Deployment Probes (Unauthenticated, Leak-Safe)
 Route::get('/up', [HealthCheckController::class, 'liveness'])->name('health.liveness');
 Route::get('/up/ready', [HealthCheckController::class, 'readiness'])->name('health.readiness');
+
+// Prometheus Metrics Endpoint (Token / Internal IP Protected)
+Route::get('/metrics', PrometheusMetricsController::class)->name('observability.metrics');

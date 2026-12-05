@@ -7,6 +7,7 @@ namespace App\Models\DinamisForm;
 use App\Extensions\DynamicForms\Models\FormSubmission;
 use App\Extensions\DynamicForms\Models\FormVersion;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 
 class Form extends Model
 {
+    use HasFactory;
     use SoftDeletes;
 
     public const STATUS_DRAFT = 'draft';

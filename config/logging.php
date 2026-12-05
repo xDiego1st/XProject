@@ -1,5 +1,6 @@
 <?php
 
+use App\Platform\Logging\StructuredJsonLogFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -130,6 +131,17 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/horizon.log'),
             'level' => 'info',
+        ],
+
+        'json_structured' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_LEVEL', 'info'),
+            'handler' => StreamHandler::class,
+            'formatter' => StructuredJsonLogFormatter::class,
+            'with' => [
+                'stream' => env('LOG_JSON_STREAM', storage_path('logs/structured.jsonl')),
+            ],
+            'processors' => [PsrLogMessageProcessor::class],
         ],
     ],
 

@@ -8,7 +8,9 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Platform\Audit\SystemAuditLog;
 use App\Platform\Audit\UnifiedAuditLogger;
+use App\Platform\Security\UrlSafetyValidator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -74,8 +76,56 @@ class AnomalyAlertService
         }
 
         $this->notifySuperAdmins($title, $message, $category, $actionUrl);
+        $this->dispatchAlertWebhook($cleanFingerprint, $title, $message, $category, $context);
 
         return true;
+    }
+
+    /**
+     * Optionally deliver anomaly alert to an external Slack/Teams/Generic webhook with SSRF & HMAC protection.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    protected function dispatchAlertWebhook(
+        string $fingerprint,
+        string $title,
+        string $message,
+        string $category,
+        array $context = []
+    ): void {
+        $url = trim((string) (config('observability.alert_webhook.url') ?? ''));
+        if ($url === '' || ! UrlSafetyValidator::isSafeExternalUrl($url)) {
+            return;
+        }
+
+        $payload = [
+            'event' => 'platform.anomaly_alert',
+            'app' => (string) config('app.name', 'ProjectStarter'),
+            'env' => (string) config('app.env', 'production'),
+            'fingerprint' => $fingerprint,
+            'category' => $category,
+            'title' => $title,
+            'text' => "[{$title}] {$message}",
+            'message' => $message,
+            'context' => $context,
+            'timestamp' => now()->toIso8601String(),
+        ];
+
+        try {
+            $json = json_encode($payload, JSON_THROW_ON_ERROR);
+            $headers = ['Content-Type' => 'application/json'];
+            $secret = trim((string) (config('observability.alert_webhook.secret') ?? ''));
+            if ($secret !== '') {
+                $headers['X-Platform-Alert-Signature'] = 'sha256='.hash_hmac('sha256', $json, $secret);
+            }
+
+            Http::timeout(max(1, (int) config('observability.alert_webhook.timeout_seconds', 5)))
+                ->withHeaders($headers)
+                ->withBody($json, 'application/json')
+                ->post($url);
+        } catch (Throwable $e) {
+            Log::debug('[AnomalyAlertService] Outbound alert webhook delivery failed: '.$e->getMessage());
+        }
     }
 
     public function isInCooldown(string $fingerprint): bool

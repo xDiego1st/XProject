@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Platform\Audit\AuditableModel;
 use App\Platform\Iam\IamUserScope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +20,7 @@ class OrganizationUnit extends Model
 {
     use AuditableModel;
     use HasDataScope;
+    use HasFactory;
     use SoftDeletes;
 
     /**
