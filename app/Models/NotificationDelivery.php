@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NotificationDelivery extends Model
 {
+    use MassPrunable;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_SENT = 'sent';
@@ -46,6 +50,16 @@ class NotificationDelivery extends Model
         'attempts' => 'integer',
         'campaign_id' => 'integer',
     ];
+
+    /**
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        $days = max(1, (int) config('platform.pruning.notification_deliveries_days', 90));
+
+        return static::where('created_at', '<=', now()->subDays($days));
+    }
 
     public function notification(): BelongsTo
     {

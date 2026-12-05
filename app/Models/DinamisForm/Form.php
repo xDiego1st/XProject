@@ -23,7 +23,16 @@ class Form extends Model
 
     public const STATUS_ARCHIVED = 'archived';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'slug',
+        'description',
+        'status',
+        'is_active',
+        'current_published_version_id',
+        'created_by',
+        'updated_by',
+    ];
 
     protected $hidden = ['created_at', 'updated_at'];
 

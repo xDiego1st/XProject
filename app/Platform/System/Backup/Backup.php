@@ -6,6 +6,8 @@ namespace App\Platform\System\Backup;
 
 use App\Models\CloudStorageConnection;
 use App\Models\User;
+use Database\Factories\BackupFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,7 +16,14 @@ use Illuminate\Support\Facades\Storage;
 
 class Backup extends Model
 {
+    /** @use HasFactory<BackupFactory> */
+    use HasFactory;
     use SoftDeletes;
+
+    protected static function newFactory(): BackupFactory
+    {
+        return BackupFactory::new();
+    }
 
     protected $table = 'backups';
 

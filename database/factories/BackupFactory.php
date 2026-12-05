@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Backup;
+use App\Platform\System\Backup\Backup;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
  */
 class BackupFactory extends Factory
 {
+    protected $model = Backup::class;
+
     /**
      * Define the model's default state.
      *
@@ -19,11 +21,11 @@ class BackupFactory extends Factory
     public function definition(): array
     {
         return [
-            'type' => 'database',
+            'backup_type' => 'database',
             'strategy' => 'scheduled',
             'filename' => 'backup_'.Str::random(10).'.sql',
             'path' => 'backups/database/backup_'.Str::random(10).'.sql',
-            'disk' => 'local',
+            'disk' => 'private',
             'status' => 'pending',
         ];
     }

@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Extensions\DynamicForms\Models\FormSubmission;
 use App\Listeners\Security\LogFailedLogin;
 use App\Listeners\Security\LogLogout;
 use App\Listeners\Security\LogSuccessfulLogin;
 use App\Models\DinamisForm\FormAnswer;
 use App\Models\ScheduledTaskLog;
+use App\Models\User;
 use App\Observers\FormAnswerObserver;
+use App\Observers\MediaObserver;
 use App\Platform\TaskQueue\Listeners\SchedulerTaskQueueListener;
 use App\Services\StatusRegistry;
 use Illuminate\Auth\Events\Failed;
@@ -71,6 +74,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         FormAnswer::observe(FormAnswerObserver::class);
+        FormAnswer::observe(MediaObserver::class);
+        User::observe(MediaObserver::class);
+        if (class_exists(FormSubmission::class)) {
+            FormSubmission::observe(MediaObserver::class);
+        }
 
         Role::creating(function ($role) {
             if (empty($role->level)) {

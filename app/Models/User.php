@@ -76,8 +76,6 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'current_team_id',
         'alamat',
         'keterangan_alamat',
-        'created_by',
-        'updated_by',
         'deleted_by',
     ];
 

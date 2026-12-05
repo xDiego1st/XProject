@@ -25,9 +25,16 @@ Schedule::command('scheduler-tasks:reconcile')
     ->withoutOverlapping()
     ->description('Rekonsiliasi tugas latar belakang TrackedJob yang terhenti atau kehilangan heartbeat.');
 
-Schedule::command('model:prune')
+Schedule::command('model:prune', [
+    '--path' => [
+        app_path('Models'),
+        app_path('Platform'),
+        app_path('Extensions'),
+    ],
+])
     ->daily()
-    ->description('Model Pruning: Menghapus baris data usang (expired / retensi 30 hari) secara permanen dari database.');
+    ->withoutOverlapping()
+    ->description('Model Pruning: Menghapus baris data usang (expired / retensi) lintas Models, Platform, dan Extensions.');
 
 Schedule::command('sanctum:prune-expired --hours=24')
     ->daily()
@@ -45,7 +52,25 @@ Schedule::command('notifications:clean --days=60')
 
 Schedule::command('audit:archive')
     ->daily()
+    ->withoutOverlapping()
     ->description('Mengarsipkan log audit sistem yang melewati masa retensi ke penyimpanan terenkripsi beserta manifest SHA-256.');
+
+Schedule::command('audit:ensure-partitions --months-ahead=3')
+    ->monthlyOn(1, '00:30')
+    ->withoutOverlapping()
+    ->description('Memastikan partisi bulanan PostgreSQL system_audit_logs siap hingga 3 bulan ke depan.');
+
+Schedule::command('storage:purge-quarantine')
+    ->dailyAt('04:00')
+    ->withoutOverlapping()
+    ->description('Membersihkan berkas karantina storage yang telah melewati masa retensi.');
+
+if (config('platform.extensions.visitor_analytics.enabled', true)) {
+    Schedule::command('visitors:prune')
+        ->dailyAt('03:30')
+        ->withoutOverlapping()
+        ->description('Memangkas log analitik kunjungan (web_analytics_visits) yang melewati masa retensi.');
+}
 
 Schedule::command('backup:run')
     ->dailyAt('02:00')

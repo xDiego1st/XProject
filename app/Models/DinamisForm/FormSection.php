@@ -10,7 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FormSection extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'form_id',
+        'title',
+        'description',
+        'custom_conditions',
+        'ordering',
+        'is_repeatable',
+    ];
 
     protected $hidden = ['created_at', 'updated_at'];
 

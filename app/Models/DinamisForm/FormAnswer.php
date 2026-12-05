@@ -22,7 +22,12 @@ class FormAnswer extends Model implements HasMedia
     use HasRowLevelSecurity;
     use SoftDeletes;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'form_id',
+        'created_by',
+        'answers',
+        'logs',
+    ];
 
     protected $table = 'form_answers';
 

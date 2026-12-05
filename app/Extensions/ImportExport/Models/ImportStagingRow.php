@@ -4,12 +4,26 @@ declare(strict_types=1);
 
 namespace App\Extensions\ImportExport\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ImportStagingRow extends Model
 {
+    use MassPrunable;
+
     protected $table = 'import_staging_rows';
+
+    /**
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        $days = max(1, (int) config('platform.pruning.import_staging_rows_days', 30));
+
+        return static::where('created_at', '<=', now()->subDays($days));
+    }
 
     protected $fillable = [
         'import_job_id',

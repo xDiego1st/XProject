@@ -5,12 +5,30 @@ declare(strict_types=1);
 namespace App\Platform\Auth\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PasswordResetOtp extends Model
 {
+    use MassPrunable;
+
     protected $table = 'password_reset_otps';
+
+    /**
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        $days = max(1, (int) config('platform.pruning.password_reset_otps_days', 7));
+        $cutoff = now()->subDays($days);
+
+        return static::where(static function (Builder $query) use ($cutoff): void {
+            $query->where('expires_at', '<=', $cutoff)
+                ->orWhere('consumed_at', '<=', $cutoff);
+        });
+    }
 
     protected $fillable = [
         'challenge_id',

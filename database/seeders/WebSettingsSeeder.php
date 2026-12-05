@@ -17,7 +17,7 @@ class WebSettingsSeeder extends Seeder
             ['key' => 'Facebook', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'Twitter', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'Instagram', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
-            ['key' => 'Linkedln', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
+            ['key' => 'LinkedIn', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
             ['key' => 'Youtube', 'group' => 'navigation', 'value' => '-', 'value_type' => 'string', 'is_public_safe' => true],
 
             // System

@@ -581,7 +581,6 @@ class FormSeeder extends Seeder
                         'field' => [
                             'field_key' => 'riwayat_pelatihan',
                             'input_name' => 'Riwayat Sertifikasi Keahlian atau Profesi',
-                            'input_desc' => 'Daftar pelatihan atau kursus keahlian yang pernah diikuti',
                             'rules' => 'nullable',
                             'input_type' => 'json',
                             'field_type' => 'json',
@@ -610,7 +609,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'nama_pelatihan',
                                     'input_name' => 'Nama Pelatihan',
-                                    'input_desc' => 'Nama pelatihan atau kursus yang diikuti',
                                     'rules' => 'required|string|max:255',
                                     'input_type' => 'text',
                                     'field_type' => 'string',
@@ -625,7 +623,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'penyelenggara',
                                     'input_name' => 'Penyelenggara',
-                                    'input_desc' => 'Lembaga atau instansi yang menyelenggarakan pelatihan',
                                     'rules' => 'nullable|string|max:255',
                                     'input_type' => 'text',
                                     'field_type' => 'string',
@@ -640,7 +637,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'tahun',
                                     'input_name' => 'Tahun Pelaksanaan',
-                                    'input_desc' => 'Tahun pelaksanaan pelatihan',
                                     'rules' => 'required|integer|min:1970|max:'.date('Y'),
                                     'input_type' => 'number',
                                     'field_type' => 'integer',
@@ -657,7 +653,6 @@ class FormSeeder extends Seeder
                         'field' => [
                             'field_key' => 'riwayat_sertifikasi',
                             'input_name' => 'Riwayat Sertifikasi',
-                            'input_desc' => 'Daftar sertifikasi resmi yang dimiliki',
                             'rules' => 'nullable',
                             'input_type' => 'json',
                             'field_type' => 'json',
@@ -686,7 +681,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'nama_sertifikasi',
                                     'input_name' => 'Nama Sertifikasi',
-                                    'input_desc' => 'Nama sertifikasi sesuai dokumen',
                                     'rules' => 'required|string|max:255',
                                     'input_type' => 'text',
                                     'field_type' => 'string',
@@ -701,7 +695,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'lembaga_penerbit',
                                     'input_name' => 'Lembaga Penerbit',
-                                    'input_desc' => 'Institusi yang menerbitkan sertifikasi',
                                     'rules' => 'nullable|string|max:255',
                                     'input_type' => 'text',
                                     'field_type' => 'string',
@@ -716,7 +709,6 @@ class FormSeeder extends Seeder
                                 'field' => [
                                     'field_key' => 'tahun_terbit',
                                     'input_name' => 'Tahun Terbit',
-                                    'input_desc' => 'Tahun sertifikasi diterbitkan',
                                     'rules' => 'required|integer|min:1970|max:'.date('Y'),
                                     'input_type' => 'number',
                                     'field_type' => 'integer',

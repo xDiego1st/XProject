@@ -13,8 +13,6 @@ class WebSettings extends Model
 
     protected $table = 'web_settings';
 
-    protected $guarded = [];
-
     protected $fillable = [
         'key',
         'group',

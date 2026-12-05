@@ -11,12 +11,33 @@ use Illuminate\Support\Str;
 
 class FormField extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'form_section_id',
+        'parent_field_id',
+        'field_uuid',
+        'field_key',
+        'field_type',
+        'input_name',
+        'input_type',
+        'input_desc',
+        'placeholder',
+        'rules',
+        'is_repeatable',
+        'min_rows',
+        'max_rows',
+        'is_searchable',
+        'is_sensitive',
+        'options',
+        'layout_config',
+        'custom_conditions',
+        'action_buttons',
+        'depends_on',
+        'ordering',
+    ];
 
     protected $hidden = ['created_at', 'updated_at'];
 
     protected $casts = [
-        'is_required' => 'boolean',
         'is_searchable' => 'boolean',
         'is_sensitive' => 'boolean',
         'is_repeatable' => 'boolean',
