@@ -149,6 +149,5 @@ return [
         // 'Example' => App\Facades\Example::class,
         'Carbon' => Carbon::class,
         'Excel' => Excel::class,
-        'Avatar' => Laravolt\Avatar\Facade::class,
     ])->toArray(),
 ];
