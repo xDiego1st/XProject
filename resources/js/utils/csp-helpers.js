@@ -921,6 +921,28 @@ window.schedulerOutputModal = function() {
     };
 };
 
+window.tableToolbarSearch = function(wire, modelName, initialShow) {
+    return {
+        showSearch: Boolean(initialShow),
+        toggleSearch() {
+            this.showSearch = !this.showSearch;
+            if (this.showSearch) {
+                this.$nextTick(() => {
+                    if (this.$refs.tableSearchInput) {
+                        this.$refs.tableSearchInput.focus();
+                    }
+                });
+            }
+        },
+        clearAndCloseSearch() {
+            this.showSearch = false;
+            if (wire && typeof wire.set === 'function' && modelName) {
+                wire.set(modelName, '');
+            }
+        }
+    };
+};
+
 // 23. Global Delegated CSP-Safe Event Listeners (Zero Inline HTML on* Attributes)
 if (typeof document !== 'undefined' && !window.__cspDomDelegationBound) {
     window.__cspDomDelegationBound = true;

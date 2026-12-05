@@ -1,6 +1,6 @@
 <script @nonce src="{{ url('/assets/js/bundle.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/scripts.js') }}?v={{ filemtime(public_path('assets/js/scripts.js')) }}" data-navigate-once></script>
-<script @nonce src="{{ url('/assets/js/sidebar-menu.js') }}" data-navigate-once></script>
+<script @nonce src="{{ url('/assets/js/sidebar-menu.js') }}?v={{ filemtime(public_path('assets/js/sidebar-menu.js')) }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/dragdrop.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/rangeslider.min.js') }}" data-navigate-once></script>
 <script @nonce src="{{ url('/assets/js/quill.min.js') }}" data-navigate-once></script>

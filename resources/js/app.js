@@ -214,6 +214,7 @@ export function globalAppScope() {
         sharedConfirmationModal: (...args) => (window.sharedConfirmationModal ? window.sharedConfirmationModal(...args) : {}),
         queueExceptionModal: (...args) => (window.queueExceptionModal ? window.queueExceptionModal(...args) : {}),
         schedulerOutputModal: (...args) => (window.schedulerOutputModal ? window.schedulerOutputModal(...args) : {}),
+        tableToolbarSearch: (...args) => (window.tableToolbarSearch ? window.tableToolbarSearch(...args) : {}),
     };
 
     const blockedProps = new Set([
@@ -307,6 +308,7 @@ function registerAlpineComponents() {
         if (window.sharedConfirmationModal) window.Alpine.data('sharedConfirmationModal', window.sharedConfirmationModal);
         if (window.queueExceptionModal) window.Alpine.data('queueExceptionModal', window.queueExceptionModal);
         if (window.schedulerOutputModal) window.Alpine.data('schedulerOutputModal', window.schedulerOutputModal);
+        if (window.tableToolbarSearch) window.Alpine.data('tableToolbarSearch', window.tableToolbarSearch);
 
         // Register Alpine Magics for CSP compatibility
         window.Alpine.magic('safeEntangle', () => (id, prop, isLive = false) => window.safeEntangle(id, prop, isLive));

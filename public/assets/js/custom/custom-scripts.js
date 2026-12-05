@@ -312,6 +312,41 @@ if (typeof window !== 'undefined' && !window.__cspSelectBoxDelegatedBound) {
     });
 }
 
+// Global CSP-safe tableToolbarSearch registration for deferred ($readyToLoad) Livewire pages
+(function () {
+    if (typeof window === 'undefined') return;
+    if (typeof window.tableToolbarSearch !== 'function') {
+        window.tableToolbarSearch = function (wire, modelName, initialShow) {
+            return {
+                showSearch: Boolean(initialShow),
+                toggleSearch() {
+                    this.showSearch = !this.showSearch;
+                    if (this.showSearch) {
+                        this.$nextTick(() => {
+                            if (this.$refs.tableSearchInput) {
+                                this.$refs.tableSearchInput.focus();
+                            }
+                        });
+                    }
+                },
+                clearAndCloseSearch() {
+                    this.showSearch = false;
+                    if (wire && typeof wire.set === 'function' && modelName) {
+                        wire.set(modelName, '');
+                    }
+                }
+            };
+        };
+    }
+    const registerToolbar = function () {
+        if (window.Alpine && typeof window.Alpine.data === 'function') {
+            window.Alpine.data('tableToolbarSearch', window.tableToolbarSearch);
+        }
+    };
+    registerToolbar();
+    document.addEventListener('alpine:init', registerToolbar);
+})();
+
 window.addEventListener("selectOption", (customEvent) => {
     const selectId = customEvent.detail.selectId;
     const selectedValue = customEvent.detail.selectedValue;
