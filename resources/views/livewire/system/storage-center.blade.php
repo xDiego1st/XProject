@@ -425,7 +425,7 @@
                                     <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('orphanedBulkActionSelect')">
                                         <div class="bulk-select-wrap" style="min-width: 240px;" wire:ignore>
                                             <select id="orphanedBulkActionSelect" class="form-select js-select2"
-                                                data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                                data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                 data-csp-selectbox-id="orphanedBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="quarantine">📦 Pindahkan ke Karantina</option>
@@ -755,9 +755,9 @@
                                 <!-- Left: Bulk Action Selector -->
                                 <div class="card-tools">
                                     <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('unusedBulkActionSelect')">
-                                        <div class="bulk-select-wrap" style="min-width: 260px;" wire:ignore>
+                                        <div class="bulk-select-wrap" style="min-width: min(260px, 100%);" wire:ignore>
                                             <select id="unusedBulkActionSelect" class="form-select js-select2"
-                                                data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                                data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                 data-csp-selectbox-id="unusedBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="quarantine_unused">📦 Pindahkan ke Karantina Aman</option>
@@ -1243,7 +1243,7 @@
                                     <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('quarantineBulkActionSelect')">
                                         <div class="bulk-select-wrap" style="min-width: 240px;" wire:ignore>
                                             <select id="quarantineBulkActionSelect" class="form-select js-select2"
-                                                data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                                data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                 data-csp-selectbox-id="quarantineBulkActionSelect" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
                                                 <option value="restore_quarantine">🔄 Pulihkan ke Lokasi Semula</option>
@@ -1644,7 +1644,6 @@
     document.addEventListener('livewire:initialized', function () {
         Livewire.on('refreshSelect2', function () {
             setTimeout(function () {
-                window.dispatchEvent(new Event('reinitSelect2'));
                 window.dispatchEvent(new Event('select2:sync-values'));
             }, 60);
         });

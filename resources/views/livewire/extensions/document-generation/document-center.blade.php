@@ -176,12 +176,15 @@
                                                 </div>
                                                 <div class="col-md-3">
                                                     <label class="form-label fw-semibold">Format Nomor Surat</label>
-                                                    <select class="form-select" wire:model="tplLetterFormatCode">
-                                                        <option value="">Otomatis</option>
-                                                        @foreach ($letterFormats as $code => $lbl)
-                                                            <option value="{{ $code }}">{{ $code }} — {{ $lbl }}</option>
-                                                        @endforeach
-                                                    </select>
+                                                    @php
+                                                        $letterFormatOptions = collect($letterFormats)->map(fn ($lbl, $code) => ['value' => (string) $code, 'label' => $code . ' — ' . $lbl])->values()->all();
+                                                    @endphp
+                                                    <x-custom.forms.select2
+                                                        model="tplLetterFormatCode"
+                                                        label="Format Nomor Surat"
+                                                        placeholder="Otomatis"
+                                                        :allow-clear="true"
+                                                        :data="$letterFormatOptions" />
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Isi Template HTML (Placeholder: <code>@{{recipient_name}}</code>, <code>@{{document_number}}</code>, <code>@{{generated_date}}</code>, <code>@{{notes}}</code>)</label>
@@ -197,8 +200,8 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer border-top">
-                                            <button type="button" class="btn btn-light" wire:click="closeTemplateModal">Batal</button>
-                                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveTemplate">
+                                            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" wire:click="closeTemplateModal">Batal</button>
+                                            <button type="submit" class="btn btn-primary rounded-pill px-4" wire:loading.attr="disabled" wire:target="saveTemplate">
                                                 <span wire:loading.remove wire:target="saveTemplate">Simpan Template</span>
                                                 <span wire:loading wire:target="saveTemplate" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                             </button>
@@ -221,13 +224,17 @@
                                         <div class="modal-body">
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Pilih Template <span class="text-danger">*</span></label>
-                                                <select class="form-select @error('genTemplateId') is-invalid @enderror" wire:model="genTemplateId" required>
-                                                    <option value="">— Pilih Template —</option>
-                                                    @foreach ($templateOptions as $tId => $tName)
-                                                        <option value="{{ $tId }}">{{ $tName }}</option>
-                                                    @endforeach
-                                                </select>
-                                                @error('genTemplateId') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                                @php
+                                                    $docTemplateOptions = collect($templateOptions)->map(fn ($tName, $tId) => ['value' => (string) $tId, 'label' => $tName])->values()->all();
+                                                @endphp
+                                                <x-custom.forms.select2
+                                                    model="genTemplateId"
+                                                    label="Pilih Template"
+                                                    placeholder="— Pilih Template —"
+                                                    :required="true"
+                                                    :allow-clear="true"
+                                                    :data="$docTemplateOptions" />
+                                                @error('genTemplateId') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Nama Penerima <span class="text-danger">*</span></label>
@@ -244,8 +251,8 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer border-top">
-                                            <button type="button" class="btn btn-light" wire:click="closeGenerateModal">Batal</button>
-                                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="generateDocument">
+                                            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" wire:click="closeGenerateModal">Batal</button>
+                                            <button type="submit" class="btn btn-primary rounded-pill px-4" wire:loading.attr="disabled" wire:target="generateDocument">
                                                 <span wire:loading.remove wire:target="generateDocument">Terbitkan &amp; Simpan</span>
                                                 <span wire:loading wire:target="generateDocument" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                             </button>

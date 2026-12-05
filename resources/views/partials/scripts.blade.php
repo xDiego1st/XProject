@@ -55,7 +55,7 @@
 <!-- MapLibre GL & MapPickerV2 Core Scripts -->
 <script @nonce src="{{ asset('assets/vendor/maplibre/maplibre-gl.js') }}" data-navigate-once></script>
 <script @nonce src="{{ asset('assets/vendor/maplibre/map-picker-v2.js') }}?v={{ file_exists(public_path('assets/vendor/maplibre/map-picker-v2.js')) ? filemtime(public_path('assets/vendor/maplibre/map-picker-v2.js')) : '1.0' }}" data-navigate-once></script>
-<script @nonce src="https://cdn.jsdelivr.net/npm/flatpickr" data-navigate-once></script>
+<script @nonce src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous" data-navigate-once></script>
 <script @nonce src="{{ asset('assets/js/dinamis-form-alpine-v2.js') }}?v={{ filemtime(public_path('assets/js/dinamis-form-alpine-v2.js')) }}" data-navigate-once></script>
 
 @if (session()->has('alert'))
@@ -75,85 +75,6 @@
 @endif
 
 <script @nonce>
-    /**
-     * Global Helper for SweetAlert Confirmations
-     * Supports both:
-     * 1. CSP-Safe Signature: confirmAction($wire, 'method', arg, message, isDanger)
-     * 2. Callback Signature (outside Blade attributes): swalConfirm(callback, message, isDanger)
-     */
-    window.confirmAction = function(wire, method, arg = null, message = 'Yakin ingin melanjutkan tindakan ini?', isDanger = true) {
-        if (typeof Swal === 'undefined') {
-            if (confirm(message)) {
-                if (arg !== undefined && arg !== null) {
-                    Array.isArray(arg) ? wire[method](...arg) : wire[method](arg);
-                } else {
-                    wire[method]();
-                }
-            }
-            return;
-        }
-
-        Swal.fire({
-            title: 'Apakah Anda Yakin?',
-            text: message,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan',
-            cancelButtonText: 'Batal',
-            customClass: {
-                confirmButton: isDanger ? 'btn btn-danger' : 'btn btn-primary',
-                cancelButton: 'btn btn-light ms-1'
-            },
-            buttonsStyling: false
-        }).then(function(result) {
-            if (result.isConfirmed) {
-                if (arg !== undefined && arg !== null) {
-                    Array.isArray(arg) ? wire[method](...arg) : wire[method](arg);
-                } else {
-                    wire[method]();
-                }
-            }
-        });
-    };
-
-    window.swalConfirmAction = window.confirmAction;
-
-    window.swalConfirm = function(target, message = 'Yakin ingin melanjutkan tindakan ini?', isDanger = true, extraMessage = '', extraIsDanger = true) {
-        if (typeof target === 'function') {
-            if (typeof Swal === 'undefined') {
-                if (confirm(message)) target();
-                return;
-            }
-            Swal.fire({
-                title: 'Apakah Anda Yakin?',
-                text: message,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan',
-                cancelButtonText: 'Batal',
-                customClass: {
-                    confirmButton: isDanger ? 'btn btn-danger' : 'btn btn-primary',
-                    cancelButton: 'btn btn-light ms-1'
-                },
-                buttonsStyling: false
-            }).then(function(result) {
-                if (result.isConfirmed) {
-                    target();
-                }
-            });
-        } else if (target && typeof target === 'object' && typeof message === 'string') {
-            window.confirmAction(target, message, isDanger, extraMessage || 'Yakin ingin melanjutkan tindakan ini?', extraIsDanger);
-        }
-    };
-
-    window.confirmBulkAction = function(wire, message = 'Yakin ingin memproses data yang dipilih?') {
-        if (wire && wire.bulkAction) {
-            window.confirmAction(wire, 'bulkButton', null, message, true);
-        } else if (wire && typeof wire.bulkButton === 'function') {
-            wire.bulkButton();
-        }
-    };
-
     /**
      * Global Interceptor for ToastMagic
      * Ensures all ToastMagic dispatches (including success) have a close button by default
@@ -345,8 +266,12 @@
             var root = scope || document;
             $(root).find('select.js-select2:not(.select2-hidden-accessible)').each(function () {
                 var el = $(this);
+                // Lewati Select2 yang dikelola penuh oleh Alpine select2Field atau paginationPerPageSelect
+                if (el.closest('[x-data^="select2Field"]').length || el.hasClass('custom-pag-s2-input')) {
+                    return;
+                }
                 // Khusus dropdown bulk-select-wrap gunakan konfigurasi standar aksi massal agar tidak stuck
-                if (el.closest('.bulk-select-wrap').length) {
+                if (el.closest('.bulk-select-wrap').length || String(el.attr('id') || '').indexOf('selectBulkAction') !== -1) {
                     el.select2({
                         placeholder: el.data('placeholder') || 'Pilih Aksi Massal...',
                         allowClear: false,
@@ -358,15 +283,34 @@
                     return;
                 }
 
-                var isSearch = el.data('search') === 'on';
-                var placeholder = el.data('placeholder') || el.attr('placeholder') || 'Pilih...';
-                el.select2({
+                var isSearch = el.data('search') !== 'off';
+                var placeholder = String(el.data('placeholder') || el.attr('placeholder') || 'Pilih...').trim();
+                var hasEmptyOption = el.find('option[value=""]').length > 0;
+                var canAllowClear = !el.prop('multiple') && Boolean(placeholder) && hasEmptyOption;
+                var opts = {
                     placeholder: placeholder,
-                    allowClear: Boolean(placeholder),
+                    allowClear: canAllowClear,
                     width: '100%',
                     dropdownAutoWidth: false,
                     minimumResultsForSearch: isSearch ? 0 : Infinity
-                });
+                };
+                var modalParent = el.closest('.modal');
+                if (modalParent.length) {
+                    opts.dropdownParent = modalParent;
+                }
+                el.select2(opts);
+
+                // Anti-reopen when clicking Clear (X) button
+                el.off('.autoHydrateClear')
+                    .on('select2:unselecting.autoHydrateClear select2:clearing.autoHydrateClear', function () {
+                        el.data('s2-unselecting', true);
+                    })
+                    .on('select2:opening.autoHydrateClear', function (e) {
+                        if (el.data('s2-unselecting')) {
+                            el.removeData('s2-unselecting');
+                            e.preventDefault();
+                        }
+                    });
             });
         }
 

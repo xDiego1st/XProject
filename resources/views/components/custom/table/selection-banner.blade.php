@@ -28,49 +28,42 @@
             <div class="small">
                 @if ($selectAllMatching)
                     @if ($excludedCount > 0)
-                        <strong class="text-primary">{{ number_format($effectiveAllCount, 0, ',', '.') }} dari {{ number_format($resolvedTotal, 0, ',', '.') }} {{ $label }} terpilih</strong>
-                        <span class="ms-1 opacity-75">({{ number_format($excludedCount, 0, ',', '.') }} dikecualikan lintas halaman).</span>
+                        <strong class="text-primary">{{ format_number($effectiveAllCount) }} {{ __('table.pagination.of') }} {{ format_number($resolvedTotal) }} {{ $label }} {{ app()->getLocale() === 'en' ? 'selected' : 'terpilih' }}</strong>
+                        <span class="ms-1 opacity-75">({{ format_number($excludedCount) }} {{ app()->getLocale() === 'en' ? 'excluded across pages' : 'dikecualikan lintas halaman' }}).</span>
                         @if (isset($this) && method_exists($this, 'selectAllMatchingRecords'))
                             <button type="button"
                                 wire:click="selectAllMatchingRecords"
                                 wire:loading.attr="disabled"
                                 wire:target="selectAllMatchingRecords"
-                                data-bs-toggle="tooltip"
-                                data-bs-placement="top"
-                                data-bs-title="Pilih kembali seluruh {{ number_format($resolvedTotal, 0, ',', '.') }} {{ $label }} termasuk yang sempat dikecualikan"
                                 class="btn btn-xs btn-link text-primary fw-bold text-decoration-underline p-0 ms-2">
                                 <span wire:loading.remove wire:target="selectAllMatchingRecords">
-                                    Pilih kembali semua {{ number_format($resolvedTotal, 0, ',', '.') }} {{ $label }}
+                                    {{ __('table.selection.select_all_matching', ['total' => format_number($resolvedTotal)]) }}
                                 </span>
                                 <span wire:loading wire:target="selectAllMatchingRecords" style="display: none;">
-                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memilih...
+                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>{{ __('common.actions.processing') }}
                                 </span>
                             </button>
                         @endif
                     @else
-                        <strong class="text-primary">Semua Data Terpilih:</strong>
+                        <strong class="text-primary">{{ __('table.selection.selected_label') }}:</strong>
                         <span class="ms-1">
-                            Seluruh <strong>{{ number_format($resolvedTotal, 0, ',', '.') }}</strong> {{ $label }} pada seluruh halaman telah dipilih sesuai filter aktif saat ini.
+                            {{ __('table.selection.all_matching_selected', ['total' => format_number($resolvedTotal)]) }}
                         </span>
                     @endif
                 @else
-                    <strong class="text-primary">{{ number_format($resolvedSelectedCount, 0, ',', '.') }} Data Terpilih:</strong>
-                    <span class="ms-1 opacity-75">Menandai {{ $label }} pada halaman ini.</span>
+                    <strong class="text-primary">{{ format_number($resolvedSelectedCount) }} {{ __('table.selection.selected_label') }}:</strong>
+                    <span class="ms-1 opacity-75">{{ app()->getLocale() === 'en' ? 'Selected on this page.' : "Menandai {$label} pada halaman ini." }}</span>
                     @if ($resolvedTotal > $resolvedSelectedCount && isset($this) && method_exists($this, 'selectAllMatchingRecords'))
                         <button type="button"
                             wire:click="selectAllMatchingRecords"
                             wire:loading.attr="disabled"
                             wire:target="selectAllMatchingRecords"
-                            class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 ms-2 fw-semibold"
-                            data-bs-toggle="tooltip"
-                            data-bs-placement="top"
-                            data-bs-title="Tandai seluruh {{ number_format($resolvedTotal, 0, ',', '.') }} {{ $label }} di semua halaman yang cocok dengan filter aktif"
-                            title="Pilih seluruh {{ $label }} yang cocok dengan filter aktif">
+                            class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 ms-2 fw-semibold">
                             <span wire:loading.remove wire:target="selectAllMatchingRecords">
-                                Pilih semua {{ number_format($resolvedTotal, 0, ',', '.') }} {{ $label }} (sesuai filter)
+                                {{ __('table.selection.select_all_matching', ['total' => format_number($resolvedTotal)]) }}
                             </span>
                             <span wire:loading wire:target="selectAllMatchingRecords" style="display: none;">
-                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memilih...
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>{{ __('common.actions.processing') }}
                             </span>
                         </button>
                     @endif
@@ -83,15 +76,12 @@
                 wire:loading.attr="disabled"
                 wire:target="{{ $resetAction }}"
                 class="btn btn-xs btn-outline-primary rounded-pill px-3 fw-semibold"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                data-bs-title="Hapus tanda centang dari seluruh {{ $label }} yang sedang dipilih"
-                title="Batalkan pilihan {{ $label }}">
+                title="{{ __('table.selection.clear_selection') }}">
                 <span wire:loading.remove wire:target="{{ $resetAction }}">
-                    <em class="icon ni ni-cross me-1"></em>Batalkan Pilihan
+                    <em class="icon ni ni-cross me-1"></em>{{ __('table.selection.clear_selection') }}
                 </span>
                 <span wire:loading wire:target="{{ $resetAction }}" style="display: none;">
-                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Membatalkan...
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>{{ __('common.actions.processing') }}
                 </span>
             </button>
         </div>

@@ -180,6 +180,19 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'email' => 'email address',
+        'username' => 'username',
+        'password' => 'password',
+        'current_password' => 'current password',
+        'password_confirmation' => 'password confirmation',
+        'phone_e164' => 'phone number',
+        'role_name' => 'role',
+        'alamat' => 'address',
+        'keterangan_alamat' => 'address notes',
+        'locale' => 'language',
+        'title' => 'title',
+        'body' => 'body',
+    ],
 
 ];

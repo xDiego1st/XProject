@@ -23,13 +23,13 @@
                     alt="{{ $appNameShort }}"
                     width="149"
                     height="38"
-                    style="height: 36px; width: auto; max-height: 36px; object-fit: contain;">
+                    style="height: 38px; width: auto; max-height: 38px; object-fit: contain;">
                 <img class="logo-dark logo-img app-logo-full flex-shrink-0"
                     src="{{ asset($appLogoDark) }}"
                     alt="{{ $appNameShort }}"
                     width="149"
                     height="38"
-                    style="height: 36px; width: auto; max-height: 36px; object-fit: contain;">
+                    style="height: 38px; width: auto; max-height: 38px; object-fit: contain;">
                 <img class="logo-img app-logo-icon flex-shrink-0"
                     src="{{ asset($appIconLogo) }}"
                     alt="{{ $appNameShort }}"
@@ -44,16 +44,16 @@
         </div>
         <div class="nk-menu-trigger flex-shrink-0 d-inline-flex align-items-center ms-2">
             <a href="#" class="nk-nav-toggle nk-quick-nav-icon d-xl-none" data-target="sidebarMenu"
-                aria-label="Tutup Menu Sidebar"
+                aria-label="{{ __('navigation.sidebar.close_aria') }}"
                 style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;">
                 <em class="icon ni ni-arrow-left fs-5"></em>
             </a>
             <a href="#" class="nk-nav-compact nk-quick-nav-icon d-none d-xl-inline-flex sidebar-compact-toggle-btn"
                 data-target="sidebarMenu"
-                data-tooltip-title="Lebarkan Sidebar"
-                data-tooltip-desc="Klik untuk membuka kembali tampilan navigasi penuh"
-                aria-label="Ciutkan / Lebarkan Navigasi"
-                title="Ciutkan / Lebarkan Navigasi">
+                data-tooltip-title="{{ __('navigation.sidebar.expand_tooltip_title') }}"
+                data-tooltip-desc="{{ __('navigation.sidebar.expand_tooltip_desc') }}"
+                aria-label="{{ __('navigation.sidebar.toggle_aria') }}"
+                title="{{ __('navigation.sidebar.toggle_aria') }}">
                 <em class="icon ni ni-menu"></em>
             </a>
         </div>
@@ -66,14 +66,14 @@
             <input type="text"
                    id="sidebarMenuSearchInput"
                    class="form-control form-control-sm sidebar-search-field"
-                   placeholder="Cari menu... (⌘K)"
+                   placeholder="{{ __('navigation.sidebar.search_placeholder') }}"
                    autocomplete="off"
-                   aria-label="Cari menu administrasi">
+                   aria-label="{{ __('navigation.sidebar.search_aria') }}">
             <kbd class="search-kbd-badge position-absolute top-50 end-0 translate-middle-y me-2 d-none d-md-inline-block">⌘K</kbd>
             <button type="button"
                     id="sidebarSearchClearBtn"
                     class="btn btn-sm btn-icon position-absolute top-50 end-0 translate-middle-y me-1 d-none text-muted"
-                    aria-label="Bersihkan pencarian">
+                    aria-label="{{ __('navigation.sidebar.search_clear_aria') }}">
                 <em class="icon ni ni-cross-sm fs-14px"></em>
             </button>
         </div>
@@ -82,8 +82,8 @@
                 class="btn btn-sm btn-icon sidebar-expand-toggle-btn flex-shrink-0"
                 data-bs-toggle="tooltip"
                 data-bs-placement="bottom"
-                title="Buka Semua Sub-Menu"
-                aria-label="Buka Semua Sub-Menu"
+                title="{{ __('navigation.sidebar.expand_all') }}"
+                aria-label="{{ __('navigation.sidebar.expand_all') }}"
                 aria-pressed="false">
             <em class="icon ni ni-unfold-more expand-toggle-icon"></em>
         </button>
@@ -96,8 +96,8 @@
                 <!-- Empty Search Feedback -->
                 <div id="sidebarSearchEmptyAlert" class="text-center py-4 px-3 text-muted d-none fs-12px">
                     <em class="icon ni ni-search fs-3 text-primary d-block mb-2 opacity-50"></em>
-                    <span class="fw-medium d-block">Tidak ada menu yang sesuai</span>
-                    <small class="text-muted d-block mt-1">Coba gunakan kata kunci lain</small>
+                    <span class="fw-medium d-block">{{ __('navigation.sidebar.empty_title') }}</span>
+                    <small class="text-muted d-block mt-1">{{ __('navigation.sidebar.empty_subtitle') }}</small>
                 </div>
 
                 <ul class="nk-menu" id="sidebarMenuNavList">
@@ -354,62 +354,19 @@
                         @endif
                     @endforeach
 
-                    <!-- Account & System Actions (Notifikasi, Profil Saya, Keluar Sistem) -->
-                    <li class="nk-menu-heading pillar-heading-primary pt-3" data-section-name="pengaturan akun">
-                        <div class="heading-divider"></div>
-                        <h6 class="overline-title d-flex align-items-center gap-2 mb-0">
-                            <span class="section-indicator-pill section-pill-primary"></span>
-                            <span class="section-heading-text">Akun & Sistem</span>
-                        </h6>
-                    </li>
-
-                    @if(!auth()->user() || auth()->user()->can('menu.notification') || auth()->user()->hasRole('SUPER-ADMIN'))
-                        @php
-                            $isNotifActive = request()->routeIs('admin.notifications.*');
-                        @endphp
-                        <li class="nk-menu-item pillar-item pillar-primary {{ $isNotifActive ? 'active current-page' : '' }}"
-                            data-menu-text="notifikasi pemberitahuan sistem">
-                            <a href="{{ route('admin.notifications.index') }}" wire:navigate class="nk-menu-link" title="Notifikasi">
-                                <span class="nk-menu-icon">
-                                    <em class="icon ni ni-bell"></em>
-                                </span>
-                                <span class="nk-menu-text">
-                                    <span class="menu-label-text">Notifikasi</span>
-                                    <small class="menu-desc-text text-info">Pemberitahuan Sistem</small>
-                                </span>
-                            </a>
-                        </li>
-                    @endif
-
-                    @php
-                        $isProfileActive = request()->routeIs('admin.profile.*');
-                    @endphp
-                    <li class="nk-menu-item pillar-item pillar-primary {{ $isProfileActive ? 'active current-page' : '' }}"
-                        data-menu-text="profil saya pengaturan akun">
-                        <a href="{{ route('admin.profile.show') }}" wire:navigate class="nk-menu-link" title="Profil Saya">
-                            <span class="nk-menu-icon">
-                                <em class="icon ni ni-user-circle"></em>
-                            </span>
-                            <span class="nk-menu-text">
-                                <span class="menu-label-text">Profil Saya</span>
-                                <small class="menu-desc-text text-secondary">Pengaturan Akun</small>
-                            </span>
-                        </a>
-                    </li>
-
                     <!-- Logout Option -->
-                    <li class="nk-menu-item sidebar-logout-wrap pt-2 mt-2" data-menu-text="keluar sistem logout">
+                    <li class="nk-menu-item sidebar-logout-wrap pt-2 mt-2" data-menu-text="keluar sistem logout sign out">
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <a href="{{ route('logout') }}"
                                 data-csp-submit-closest-form
                                 class="nk-menu-link sidebar-logout-link"
-                                aria-label="Keluar dari sistem"
-                                title="Keluar Sistem">
+                                aria-label="{{ ui_trans('Keluar dari sistem') }}"
+                                title="{{ ui_trans('Keluar Sistem') }}">
                                 <span class="nk-menu-icon"><em class="icon ni ni-signout text-danger"></em></span>
                                 <span class="nk-menu-text">
-                                    <span class="fw-semibold text-danger">Keluar Sistem</span>
-                                    <small class="d-block text-muted fs-11px mt-1">Kembali Ke Halaman Login</small>
+                                    <span class="fw-semibold text-danger">{{ ui_trans('Keluar Sistem') }}</span>
+                                    <small class="d-block text-muted fs-11px mt-1">{{ ui_trans('Kembali Ke Halaman Login') }}</small>
                                 </span>
                             </a>
                         </form>

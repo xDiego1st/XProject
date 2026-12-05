@@ -47,7 +47,7 @@
             <button type="button"
                     class="btn-close smart-nav-close-btn position-absolute top-0 end-0 m-3"
                     @click="closeModal()"
-                    aria-label="Tutup konfirmasi navigasi">
+                    aria-label="{{ __('navigation.smart_nav.close_aria') }}">
             </button>
 
             <div class="card-body p-4 p-sm-4.5">
@@ -68,9 +68,9 @@
                                 <em class="icon ni ni-layout me-1"></em><span x-text="payload.layout"></span>
                             </span>
                         </div>
-                        <h5 class="smart-nav-title mb-1" id="smartNavModalTitle">Konfirmasi Berpindah Tampilan</h5>
+                        <h5 class="smart-nav-title mb-1" id="smartNavModalTitle">{{ __('navigation.smart_nav.title') }}</h5>
                         <p class="smart-nav-subtitle text-muted mb-0 fs-13px" id="smartNavModalDesc">
-                            Halaman tujuan memiliki tampilan dan navigasi yang berbeda dari dashboard admin saat ini.
+                            {{ __('navigation.smart_nav.subtitle') }}
                         </p>
                     </div>
                 </div>
@@ -106,7 +106,7 @@
                     <button type="button"
                             class="btn btn-outline-light smart-nav-btn-cancel d-inline-flex align-items-center justify-content-center gap-1.5"
                             @click="closeModal()">
-                        <span>Batalkan</span>
+                        <span>{{ __('navigation.smart_nav.cancel') }}</span>
                     </button>
 
                     <button type="button"
@@ -114,7 +114,7 @@
                             x-show="payload.allow_same_tab !== false"
                             @click="proceedSameTab()">
                         <em class="icon ni ni-arrow-right"></em>
-                        <span>Lanjutkan di Tab Ini</span>
+                        <span>{{ app()->getLocale() === 'en' ? 'Continue in This Tab' : 'Lanjutkan di Tab Ini' }}</span>
                     </button>
 
                     <button type="button"
@@ -123,8 +123,8 @@
                             x-show="payload.allow_new_tab !== false"
                             @click="openNewTab()">
                         <em class="icon ni ni-external"></em>
-                        <span class="fw-semibold">Buka di Tab Baru</span>
-                        <span class="badge smart-nav-pill-recommend ms-1 d-none d-md-inline-block">Disarankan</span>
+                        <span class="fw-semibold">{{ app()->getLocale() === 'en' ? 'Open in New Tab' : 'Buka di Tab Baru' }}</span>
+                        <span class="badge smart-nav-pill-recommend ms-1 d-none d-md-inline-block">{{ app()->getLocale() === 'en' ? 'Recommended' : 'Disarankan' }}</span>
                     </button>
                 </div>
             </div>

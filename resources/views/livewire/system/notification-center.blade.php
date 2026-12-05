@@ -83,18 +83,22 @@
                                                 <span>Target Audiens</span>
                                                 <x-custom.tooltip-hint text="Pilih siapa penerima pengumuman ini: seluruh akun aktif atau hanya pengguna dengan peran (role) tertentu." />
                                             </label>
-                                            <div class="form-control-wrap" wire:ignore>
-                                                <select id="ncTargetRole_{{ $this->getId() }}"
-                                                    wire:model="targetRole"
-                                                    class="form-select js-select2"
-                                                    data-search="on"
-                                                    data-csp-selectbox-id="ncTargetRole_{{ $this->getId() }}" data-csp-selectbox-model="targetRole" data-csp-selectbox-defer="false">
-                                                    <option value="all">Semua Pengguna</option>
-                                                    @foreach ($roleOptions as $roleName)
-                                                        <option value="{{ $roleName }}">Hanya {{ $roleName }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
+                                            @php
+                                                $ncTargetRoleOptions = array_merge(
+                                                    [['value' => 'all', 'label' => 'Semua Pengguna']],
+                                                    collect($roleOptions)->map(fn ($roleName) => [
+                                                        'value' => (string) $roleName,
+                                                        'label' => 'Hanya ' . $roleName,
+                                                    ])->values()->all()
+                                                );
+                                            @endphp
+                                            <x-custom.forms.select2
+                                                model="targetRole"
+                                                label="Target Audiens"
+                                                placeholder="Pilih Target Audiens..."
+                                                :required="true"
+                                                :allow-clear="false"
+                                                :data="$ncTargetRoleOptions" />
                                             @error('targetRole')
                                                 <span class="text-danger small">{{ $message }}</span>
                                             @enderror
@@ -195,7 +199,7 @@
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                             <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2"
-                                                data-search="on" data-placeholder="Bulk Action"
+                                                data-search="off" data-placeholder="Bulk Action"
                                                 wire:model="bulkAction"
                                                 data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Bulk Action</option>
@@ -204,7 +208,7 @@
                                         </div>
                                         <button type="button"
                                             class="btn btn-sm btn-primary rounded-3 d-inline-flex align-items-center gap-1 {{ $this->hasBulkSelection($deliveryLogs->total()) && !empty($bulkAction) ? '' : 'disabled' }}"
-                                            wire:click.prevent="bulkButton"
+                                            @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus log pengiriman yang dipilih?')"
                                             wire:loading.attr="disabled"
                                             wire:target="bulkButton">
                                             <span wire:loading.remove wire:target="bulkButton">Apply</span>

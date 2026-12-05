@@ -198,7 +198,7 @@
                                             wire:ignore
                                             wire:key="bulk-select-wrap-{{ $withTrash ? 'trash' : 'active' }}">
                                             <select id="selectBulkAction_{{ $this->getId() }}"
-                                                class="form-select js-select2" data-search="on"
+                                                class="form-select js-select2" data-search="off"
                                                 data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                 data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
@@ -218,7 +218,8 @@
 
                                         <button type="button"
                                             class="btn btn-sm btn-primary rounded-3"
-                                            wire:click.prevent="bulkButton" wire:loading.attr="disabled"
+                                            @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses akun pengguna yang dipilih?')"
+                                            wire:loading.attr="disabled"
                                             wire:target="bulkButton"
                                             data-bs-toggle="tooltip"
                                             data-bs-title="Jalankan aksi massal yang dipilih untuk seluruh akun yang dicentang"
@@ -1200,13 +1201,20 @@
                                     <span>Pilih Role Baru <span class="text-danger">*</span></span>
                                     <x-custom.tooltip-hint text="Pilih jabatan baru. Hak akses menu dan fitur akun pengguna ini akan otomatis menyesuaikan jabatan yang dipilih." />
                                 </label>
-                                <div class="form-control-wrap">
-                                    <select wire:model="selectedNewRole" id="selectNewRole" class="form-select fs-13px py-2" style="border-radius: 8px;">
-                                        @foreach ($this->allRoleOptions as $rKey => $rLabel)
-                                            <option value="{{ $rKey }}">{{ $rLabel }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @php
+                                    $userRoleChangeOptions = collect($this->allRoleOptions)->map(fn ($rLabel, $rKey) => [
+                                        'value' => (string) $rKey,
+                                        'label' => (string) $rLabel,
+                                    ])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="selectedNewRole"
+                                    label="Pilih Role Baru"
+                                    placeholder="Pilih Role Baru..."
+                                    :required="true"
+                                    :allow-clear="false"
+                                    :is-live="true"
+                                    :data="$userRoleChangeOptions" />
                                 <span class="form-text text-muted fs-11px mt-1 d-block">
                                     <em class="icon ni ni-info me-1"></em>Sistem akan menyinkronkan (sync) role pengguna secara eksklusif ke role yang dipilih.
                                 </span>

@@ -207,7 +207,7 @@
 
             <!-- Filter Panel -->
             <div x-show="showFilters" style="display: none;" x-transition class="p-3 border-bottom bg-light-subtle">
-                <x-custom.table.filter-panel :component="$this" title="Filter Modul Izin" icon="ni-filter-fill" />
+                <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Modul Izin" icon="ni-filter-fill" />
             </div>
 
             <!-- Table -->
@@ -335,12 +335,19 @@
 
                             <div class="form-group mb-3">
                                 <label class="form-label fs-12px fw-bold text-dark">Pilih Kelompok Yang Ada</label>
-                                <select class="form-select sec-input" style="height: 42px;" wire:model="selectedGroupId">
-                                    <option value="">-- Pilih Kelompok --</option>
-                                    @foreach (\App\Models\Iam\IamPermissionGroup::orderBy('sort_order')->get() as $g)
-                                        <option value="{{ $g->id }}">{{ $g->display_name }}</option>
-                                    @endforeach
-                                </select>
+                                @php
+                                    $permGroupSelectOptions = \App\Models\Iam\IamPermissionGroup::orderBy('sort_order')
+                                        ->get()
+                                        ->map(fn ($g) => ['value' => (string) $g->id, 'label' => $g->display_name])
+                                        ->values()
+                                        ->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="selectedGroupId"
+                                    label="Pilih Kelompok Yang Ada"
+                                    placeholder="-- Pilih Kelompok --"
+                                    :allow-clear="true"
+                                    :data="$permGroupSelectOptions" />
                             </div>
 
                             <div class="text-center text-muted fs-11px my-2">atau buat baru</div>
@@ -351,7 +358,7 @@
                             </div>
 
                             <div class="d-flex align-items-center justify-content-end gap-2">
-                                <button type="button" class="btn btn-outline-light text-dark btn-sm rounded-pill px-3" wire:click="closeCategoryModal">Batal</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" wire:click="closeCategoryModal">Batal</button>
                                 <x-custom.button variant="primary" icon="ni-save" wire:click="saveCategory">Simpan Kelompok</x-custom.button>
                             </div>
                         </div>

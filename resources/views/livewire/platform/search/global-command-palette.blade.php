@@ -72,13 +72,13 @@
                         type="text"
                         class="form-control border-0 shadow-none bg-transparent fs-14px"
                         wire:model.live.debounce.250ms="query"
-                        placeholder="Cari menu, pengguna, form, atau Audit Correlation ID... (ESC untuk tutup)"
+                        placeholder="{{ __('navigation.command_palette.placeholder') }}"
                         autocomplete="off"
                         autofocus />
                     <span wire:loading wire:target="query" style="display: none;">
                         <span class="spinner-border spinner-border-sm text-primary"></span>
                     </span>
-                    <button type="button" class="btn btn-xs btn-icon btn-light rounded-circle" wire:click="close" aria-label="Tutup">
+                    <button type="button" class="btn btn-xs btn-icon btn-light rounded-circle" wire:click="close" aria-label="{{ __('navigation.command_palette.close_aria') }}">
                         <em class="icon ni ni-cross"></em>
                     </button>
                 </div>
@@ -99,11 +99,11 @@
                                         <em class="icon {{ $item['icon'] }}"></em>
                                     </span>
                                     <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-semibold fs-13px text-truncate">{{ $item['title'] }}</div>
-                                        <div class="text-muted fs-11px text-truncate">{{ $item['subtitle'] }}</div>
+                                        <div class="fw-semibold fs-13px text-truncate">{{ ui_trans($item['title']) }}</div>
+                                        <div class="text-muted fs-11px text-truncate">{{ ui_trans($item['subtitle']) }}</div>
                                     </div>
                                     <span class="badge badge-soft-indigo rounded-pill px-2 py-0.5 fs-10px flex-shrink-0">
-                                        {{ $item['category'] }}
+                                        {{ ui_trans($item['category']) }}
                                     </span>
                                 </a>
                             @endforeach
@@ -111,14 +111,14 @@
                     @empty
                         <div class="text-center py-4 text-muted">
                             <em class="icon ni ni-search fs-2 d-block mb-1 opacity-50"></em>
-                            <div class="fs-13px">Tidak ada hasil yang cocok dengan "{{ $query }}".</div>
+                            <div class="fs-13px">{{ __('navigation.command_palette.empty') }}</div>
                         </div>
                     @endforelse
                 </div>
 
                 <div class="px-3 py-2 border-top d-flex align-items-center justify-content-between text-muted fs-11px">
-                    <span>Terfilter otomatis sesuai otorisasi IAM &amp; ekstensi aktif</span>
-                    <span><kbd>Ctrl</kbd> + <kbd>K</kbd> • <kbd>Esc</kbd> Tutup</span>
+                    <span>{{ app()->getLocale() === 'en' ? 'Automatically filtered by IAM authorization & active extensions' : 'Terfilter otomatis sesuai otorisasi IAM & ekstensi aktif' }}</span>
+                    <span><kbd>Ctrl</kbd> + <kbd>K</kbd> • <kbd>Esc</kbd> {{ __('navigation.command_palette.hint_close') }}</span>
                 </div>
             </div>
         </div>

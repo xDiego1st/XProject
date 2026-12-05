@@ -500,8 +500,7 @@
                                                     <li><hr class="dropdown-divider my-1"></li>
                                                     <li>
                                                         <button type="button" class="dropdown-item text-danger"
-                                                            wire:click="deleteTemplate({{ $tpl->id }})"
-                                                            wire:confirm="Yakin ingin menghapus template pesan '{{ $tpl->name }}'?"
+                                                            @click.prevent="$confirmAction($wire, 'deleteTemplate', {{ $tpl->id }}, 'Yakin ingin menghapus template pesan &quot;{{ addslashes($tpl->name) }}&quot;?', true)"
                                                             wire:loading.attr="disabled" wire:target="deleteTemplate({{ $tpl->id }})">
                                                             <span wire:loading.remove wire:target="deleteTemplate({{ $tpl->id }})">
                                                                 <em class="icon ni ni-trash me-1"></em>
@@ -619,8 +618,7 @@
                                                 <span wire:loading wire:target="openEditModal({{ $tpl->id }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                             </button>
                                             <button type="button"
-                                                wire:click="deleteTemplate({{ $tpl->id }})"
-                                                wire:confirm="Yakin ingin menghapus template pesan '{{ $tpl->name }}'?"
+                                                @click.prevent="$confirmAction($wire, 'deleteTemplate', {{ $tpl->id }}, 'Yakin ingin menghapus template pesan &quot;{{ addslashes($tpl->name) }}&quot;?', true)"
                                                 wire:loading.attr="disabled" wire:target="deleteTemplate({{ $tpl->id }})"
                                                 data-bs-toggle="tooltip" data-bs-title="Hapus template ini secara permanen"
                                                 class="btn btn-icon btn-xs btn-outline-danger rounded-circle">

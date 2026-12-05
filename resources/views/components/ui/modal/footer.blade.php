@@ -14,14 +14,14 @@
     $target = $submitTarget ?? $submitAction;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'modal-footer border-top px-4 py-3 bg-light-subtle d-flex align-items-center justify-content-end gap-2 flex-wrap']) }}
-     style="background: #f8fafc; border-top: 1px solid #e2e8f0; flex-shrink: 0;">
+<div {{ $attributes->merge(['class' => 'modal-footer app-modal-footer-surface border-top px-4 py-3 d-flex align-items-center justify-content-end gap-2 flex-wrap']) }}
+     style="flex-shrink: 0;">
     {{ $slot }}
 
     @if ($showCancel)
         <button
             type="button"
-            class="btn btn-light border rounded-3 px-3 py-2 fw-semibold text-secondary"
+            class="btn btn-outline-secondary app-modal-cancel-btn rounded-3 px-3 py-2 fw-semibold"
             @if ($closeModalId)
                 @click="$dispatch('close-modal', '{{ $closeModalId }}')"
             @else
@@ -50,7 +50,7 @@
                     @endif
                     <span>{{ $submitText }}</span>
                 </span>
-                <span wire:loading wire:target="{{ $target }}">
+                <span wire:loading wire:target="{{ $target }}" style="display: none;">
                     <span class="spinner-border spinner-border-sm me-1.5" role="status" aria-hidden="true"></span>
                     <span>{{ $processingText }}</span>
                 </span>

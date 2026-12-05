@@ -71,7 +71,7 @@
                                     :order="$order" />
 
                                 <div x-show="showFilters" style="display: none;" x-transition>
-                                    <x-custom.table.filter-panel :component="$this" title="Filter Pengumuman" icon="ni-filter-fill" />
+                                    <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Pengumuman" icon="ni-filter-fill" />
                                 </div>
 
                                 <div class="p-0 card-inner table-responsive">
@@ -151,8 +151,7 @@
                                                                 </button>
                                                                 <button type="button"
                                                                     class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                                    wire:click="deleteAnnouncement({{ $item->id }})"
-                                                                    wire:confirm="Yakin ingin menghapus pengumuman ini?"
+                                                                    @click.prevent="$confirmAction($wire, 'deleteAnnouncement', {{ $item->id }}, 'Yakin ingin menghapus pengumuman ini?', true)"
                                                                     wire:loading.attr="disabled"
                                                                     wire:target="deleteAnnouncement({{ $item->id }})"
                                                                     data-bs-toggle="tooltip" data-bs-title="Hapus pengumuman">
@@ -202,11 +201,16 @@
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
-                                                    <select class="form-select" wire:model="severity">
-                                                        @foreach ($this->severityOptions as $sevKey => $sevLabel)
-                                                            <option value="{{ $sevKey }}">{{ $sevLabel }}</option>
-                                                        @endforeach
-                                                    </select>
+                                                    @php
+                                                        $sevSelectOptions = collect($this->severityOptions)->map(fn ($l, $v) => ['value' => (string) $v, 'label' => $l])->values()->all();
+                                                    @endphp
+                                                    <x-custom.forms.select2
+                                                        model="severity"
+                                                        label="Severity"
+                                                        placeholder="Pilih Severity..."
+                                                        :required="true"
+                                                        :allow-clear="false"
+                                                        :data="$sevSelectOptions" />
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Isi Pesan <span class="text-danger">*</span></label>
@@ -217,21 +221,15 @@
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Target Role (Kosongkan untuk Semua Pengguna)</label>
-                                                    <div wire:ignore wire:key="ann-roles-select-{{ $this->getId() }}">
-                                                        <select id="annTargetRoles_{{ $this->getId() }}"
-                                                            class="form-select js-select2"
-                                                            multiple
-                                                            data-search="on"
-                                                            data-dropdown-parent="#modalAnnouncementForm"
-                                                            data-placeholder="Semua Role"
-                                                            wire:model="targetRoles"
-                                                            data-csp-selectbox-id="annTargetRoles_{{ $this->getId() }}"
-                                                            data-csp-selectbox-model="targetRoles">
-                                                            @foreach ($this->roleOptions as $rName => $rLabel)
-                                                                <option value="{{ $rName }}">{{ $rLabel }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                                                    @php
+                                                        $roleSelectOptions = collect($this->roleOptions)->map(fn ($l, $v) => ['value' => (string) $v, 'label' => $l])->values()->all();
+                                                    @endphp
+                                                    <x-custom.forms.select2
+                                                        model="targetRoles"
+                                                        label="Target Role"
+                                                        placeholder="Semua Role"
+                                                        :multiple="true"
+                                                        :data="$roleSelectOptions" />
                                                 </div>
                                                 <div class="col-md-6">
                                                     <label class="form-label fw-semibold">Mulai Tayang (Opsional)</label>

@@ -59,7 +59,7 @@
             <x-custom.table.filter-panel-styles />
 
             <div x-data="{ showFilters: @entangle('showFilters') }">
-                <x-custom.table.card :ready="$readyToLoad" :shimmer-rows="6" :shimmer-cols="7">
+                <x-custom.table.card :ready="$readyToLoad" :shimmer-rows="6" :shimmer-cols="7" loading-target="gotoPage, previousPage, nextPage, perPage, order, textSearch, resetFilter, bulkButton, selectAllMatchingRecords, resetSelect">
                     <x-custom.table.toolbar
                         :show-search="true"
                         search-model="textSearch"
@@ -70,7 +70,39 @@
                         :show-display="true"
                         :per-page="$perPage"
                         :show-options="$show"
-                        :order="$order" />
+                        :order="$order">
+                        <x-slot:left>
+                            @if (auth()->user()?->hasRole('SUPER-ADMIN') || auth()->user()?->can('forms.submissions.manage'))
+                                <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('selectBulkAction_{{ $this->getId() }}')">
+                                    <div class="bulk-select-wrap" style="min-width: 210px;" wire:ignore wire:key="bulk-select-wrap-{{ $this->getId() }}">
+                                        <select id="selectBulkAction_{{ $this->getId() }}"
+                                            class="form-select js-select2"
+                                            data-search="off"
+                                            data-placeholder="Pilih Aksi Massal..."
+                                            wire:model="bulkAction"
+                                            data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
+                                            <option value="">Pilih Aksi Massal...</option>
+                                            @foreach ($this->bulkActionLabels() as $actKey => $actLabel)
+                                                <option value="{{ $actKey }}">{{ $actLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <button type="button"
+                                        class="btn btn-sm btn-primary rounded-3"
+                                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses pengajuan yang dipilih?')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="bulkButton"
+                                        :disabled="!bulkActionVal || {{ $this->hasBulkSelection($submissions ? $submissions->total() : 0) ? 'false' : 'true' }}"
+                                        :class="{ 'disabled': !bulkActionVal || {{ $this->hasBulkSelection($submissions ? $submissions->total() : 0) ? 'false' : 'true' }} }">
+                                        <span wire:loading.remove wire:target="bulkButton">Terapkan</span>
+                                        <span wire:loading wire:target="bulkButton" style="display: none;">
+                                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...
+                                        </span>
+                                    </button>
+                                </div>
+                            @endif
+                        </x-slot:left>
+                    </x-custom.table.toolbar>
 
                     <div x-show="showFilters" style="display: none;" x-transition>
                         <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Pengajuan" icon="ni-filter" />
@@ -113,8 +145,8 @@
                                     </th>
                                     <th class="text-center">
                                         <span class="d-inline-flex align-items-center justify-content-center gap-1">
-                                            <span>Workflow</span>
-                                            <x-custom.tooltip-hint text="Tahapan proses tindak lanjut berkas saat ini sesuai alur SOP layanan." />
+                                            <span>Status SOP</span>
+                                            <x-custom.tooltip-hint text="Tahapan proses tindak lanjut berkas saat ini sesuai Alur SOP Layanan." />
                                         </span>
                                     </th>
                                     <th>Pengisi</th>
@@ -128,8 +160,10 @@
                                         @php
                                             $wfState = $workflowStatuses[(string) $sub->id] ?? null;
                                             $wfStatus = $wfState?->currentStatus;
+                                            $isSubSelected = ($selectAllMatching && ! in_array((string) $sub->id, $excludedIds ?? [], true))
+                                                || in_array((string) $sub->id, array_map('strval', (array) $selected), true);
                                         @endphp
-                                        <tr class="user-row-item {{ in_array((string) $sub->id, array_map('strval', (array) $selected), true) ? 'is-selected' : '' }}"
+                                        <tr class="user-row-item {{ $isSubSelected ? 'is-selected' : '' }}"
                                             wire:key="sub-row-{{ $sub->id }}">
                                             <td>
                                                 <div class="custom-control custom-control-sm custom-checkbox notext">
@@ -222,7 +256,7 @@
                                 · Pengisi: <strong>{{ $inspectingDetail['submitter_name'] }}</strong>
                                 · {{ $inspectingDetail['submitted_at'] }}
                                 @if (! empty($inspectingDetail['workflow_status']))
-                                    · Status Workflow: <strong>{{ $inspectingDetail['workflow_status'] }}</strong>
+                                    · Status SOP: <strong>{{ $inspectingDetail['workflow_status'] }}</strong>
                                 @endif
                             </div>
                         @endif
@@ -283,6 +317,95 @@
                                     @endforeach
                                 </div>
                             @endforeach
+
+                            {{-- Panel Tindak Lanjut & Riwayat Alur SOP Layanan --}}
+                            @if (! empty($inspectingDetail['workflow_status']))
+                                <div class="border rounded-3 p-3 df-subpanel">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <em class="icon ni ni-flow-alt text-primary fs-5"></em>
+                                            <h6 class="fw-bold text-dark mb-0">Tindak Lanjut &amp; Riwayat Alur SOP</h6>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <x-custom.badge.live-status
+                                                :status="$inspectingDetail['workflow_category'] ?: 'in_progress'"
+                                                :label="$inspectingDetail['workflow_status']"
+                                                :pulse="false"
+                                                size="xs" />
+                                            @if (! empty($inspectingDetail['workflow_sla_due_at']))
+                                                <span class="badge rounded-pill {{ ! empty($inspectingDetail['workflow_is_overdue']) ? 'bg-danger-dim text-danger' : 'bg-warning-dim text-warning' }} px-2 py-1" style="font-size: 11px;">
+                                                    <em class="icon ni ni-clock me-1"></em>SLA: {{ $inspectingDetail['workflow_sla_due_at'] }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    @if (! empty($inspectingDetail['can_transition_sop']))
+                                        <form wire:submit.prevent="executeSopTransition" class="mb-3 p-3 rounded-3 border df-field-card">
+                                            <div class="row g-2 align-items-end">
+                                                <div class="col-md-12">
+                                                    <label class="form-label small fw-bold text-dark mb-1">Ubah ke Tahap SOP Berikutnya <span class="text-danger">*</span></label>
+                                                    <x-custom.forms.select2
+                                                        model="selectedTransitionId"
+                                                        label="Tahap SOP"
+                                                        placeholder="Pilih tahap SOP tujuan..."
+                                                        :allow-clear="true"
+                                                        :data="$inspectingDetail['available_transitions'] ?? []" />
+                                                    @error('selectedTransitionId')
+                                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-md-12 mt-2">
+                                                    <label class="form-label small fw-bold text-dark mb-1">Catatan Tindak Lanjut / Alasan</label>
+                                                    <textarea
+                                                        class="form-control form-control-sm @error('transitionNote') is-invalid @enderror"
+                                                        wire:model="transitionNote"
+                                                        rows="2"
+                                                        placeholder="Tulis catatan verifikasi atau alasan penolakan/pembatalan (wajib jika status tujuan mensyaratkan catatan)..."></textarea>
+                                                    @error('transitionNote')
+                                                        <div class="invalid-feedback">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-md-12 d-flex justify-content-end mt-2">
+                                                    <button type="submit"
+                                                        class="btn btn-sm btn-primary rounded-pill px-3"
+                                                        wire:loading.attr="disabled"
+                                                        wire:target="executeSopTransition">
+                                                        <span wire:loading.remove wire:target="executeSopTransition">
+                                                            <em class="icon ni ni-check-circle me-1"></em>Simpan Perubahan SOP
+                                                        </span>
+                                                        <span wire:loading wire:target="executeSopTransition" style="display: none;">
+                                                            <span class="spinner-border spinner-border-sm me-1"></span>Memproses...
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    @endif
+
+                                    @if (! empty($inspectingDetail['workflow_histories']))
+                                        <div class="d-flex flex-column gap-2">
+                                            <div class="small fw-bold text-muted text-uppercase" style="font-size: 11px;">Riwayat Transisi SOP</div>
+                                            @foreach ($inspectingDetail['workflow_histories'] as $hist)
+                                                <div class="p-2 rounded border df-field-card d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                    <div>
+                                                        <div class="small fw-semibold text-dark">
+                                                            {{ $hist['from'] }} <em class="icon ni ni-arrow-right mx-1 text-primary"></em> {{ $hist['to'] }}
+                                                        </div>
+                                                        @if ($hist['note'] !== '')
+                                                            <div class="small text-muted mt-0.5">{{ $hist['note'] }}</div>
+                                                        @endif
+                                                    </div>
+                                                    <div class="text-end small text-muted">
+                                                        <div class="fw-semibold text-dark">{{ $hist['actor'] }}</div>
+                                                        <div>{{ $hist['at'] }}</div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @endif
                 </div>

@@ -54,11 +54,11 @@
                                 :show-order="false">
                                 <x-slot:left>
                                     <div class="d-flex align-items-center gap-2 flex-nowrap">
-                                        <div class="form-wrap" style="min-width: 190px;" wire:ignore>
+                                        <div class="bulk-select-wrap" style="min-width: 190px;" wire:ignore>
                                             <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2"
-                                                data-search="on" data-placeholder="Pilih Aksi Massal"
+                                                data-search="off" data-placeholder="Pilih Aksi Massal"
                                                 wire:model="bulkAction"
-                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
+                                                data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Aksi Massal</option>
                                                 @if (auth()->user()->hasRole('SUPER-ADMIN') || auth()->user()->hasPermissionTo('iam.manage'))
                                                     <option value="delete">Hapus Role Kustom</option>
@@ -67,7 +67,7 @@
                                         </div>
                                         <button type="button"
                                             class="btn btn-sm btn-primary rounded-pill px-3"
-                                            wire:click.prevent="bulkButton"
+                                            @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses role yang dipilih?')"
                                             wire:loading.attr="disabled"
                                             wire:target="bulkButton"
                                             data-bs-toggle="tooltip"
@@ -103,7 +103,7 @@
                                 label="role" />
 
                             <div x-show="showFilters" style="display: none;" x-transition>
-                                <x-custom.table.filter-panel :component="$this" title="Filter Role" icon="ni-filter-fill" />
+                                <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Role" icon="ni-filter-fill" />
                             </div>
 
                             <div class="p-0 card-inner table-responsive nk-tb-scrollable">
@@ -237,8 +237,7 @@
                                                                     <li><hr class="dropdown-divider my-1"></li>
                                                                     <li>
                                                                         <button type="button" class="dropdown-item text-danger"
-                                                                            wire:click.prevent="deleteRole({{ $role->id }})"
-                                                                            wire:confirm="Yakin ingin menghapus role ini?"
+                                                                            @click.prevent="$confirmAction($wire, 'deleteRole', {{ $role->id }}, 'Yakin ingin menghapus role ini?', true)"
                                                                             wire:loading.attr="disabled"
                                                                             wire:target="deleteRole({{ $role->id }})">
                                                                             <span wire:loading.remove wire:target="deleteRole({{ $role->id }})">
@@ -303,21 +302,18 @@
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Salin Izin Dari Role (Opsional)</label>
-                                                <div wire:ignore wire:key="create-role-clone-select-{{ $this->getId() }}">
-                                                    <select id="cloneFromRoleSelect_{{ $this->getId() }}"
-                                                        class="form-select js-select2"
-                                                        data-search="on"
-                                                        data-dropdown-parent="#modalCreateRole"
-                                                        data-placeholder="Kosongkan untuk role tanpa izin awal"
-                                                        wire:model="cloneFromRoleId"
-                                                        data-csp-selectbox-id="cloneFromRoleSelect_{{ $this->getId() }}"
-                                                        data-csp-selectbox-model="cloneFromRoleId">
-                                                        <option value="">— Tanpa salin izin —</option>
-                                                        @foreach ($this->templateRoleOptions as $roleId => $roleLabel)
-                                                            <option value="{{ $roleId }}">{{ $roleLabel }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                </div>
+                                                @php
+                                                    $cloneRoleSelectOptions = collect($this->templateRoleOptions)->map(fn ($roleLabel, $roleId) => [
+                                                        'value' => (string) $roleId,
+                                                        'label' => $roleLabel,
+                                                    ])->values()->all();
+                                                @endphp
+                                                <x-custom.forms.select2
+                                                    model="cloneFromRoleId"
+                                                    label="Salin Izin Dari Role"
+                                                    placeholder="Kosongkan untuk role tanpa izin awal"
+                                                    :allow-clear="true"
+                                                    :data="$cloneRoleSelectOptions" />
                                                 @error('cloneFromRoleId') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                             </div>
                                             <div class="mb-0">

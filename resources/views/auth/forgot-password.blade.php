@@ -73,15 +73,32 @@
 
                 <div class="mb-3">
                     <label class="auth-form-label" for="otp_channel">Kanal Pengiriman OTP</label>
-                    <div class="form-control-wrap auth-input-wrap">
-                        <select id="otp_channel" name="channel" class="form-select auth-input" x-model="channel">
-                            @if (in_array('email', $otpChannels, true))
-                                <option value="email">Email Terdaftar</option>
-                            @endif
-                            @if (in_array('whatsapp', $otpChannels, true))
-                                <option value="whatsapp">WhatsApp Terdaftar</option>
-                            @endif
-                        </select>
+                    <input type="hidden" id="otp_channel" name="channel" :value="channel">
+                    <div class="auth-method-tabs mb-0" role="radiogroup" aria-label="Kanal Pengiriman OTP">
+                        @if (in_array('email', $otpChannels, true))
+                            <button
+                                type="button"
+                                class="auth-method-tab"
+                                :class="channel === 'email' ? 'is-active' : ''"
+                                :aria-checked="channel === 'email' ? 'true' : 'false'"
+                                role="radio"
+                                @click="setChannel('email')"
+                            >
+                                Email Terdaftar
+                            </button>
+                        @endif
+                        @if (in_array('whatsapp', $otpChannels, true))
+                            <button
+                                type="button"
+                                class="auth-method-tab"
+                                :class="channel === 'whatsapp' ? 'is-active' : ''"
+                                :aria-checked="channel === 'whatsapp' ? 'true' : 'false'"
+                                role="radio"
+                                @click="setChannel('whatsapp')"
+                            >
+                                WhatsApp Terdaftar
+                            </button>
+                        @endif
                     </div>
                 </div>
 

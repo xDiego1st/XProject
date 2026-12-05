@@ -18,6 +18,9 @@
     $elementTag = $tag ?? ($href ? 'a' : 'button');
     $resolvedTarget = $wireTarget ?? $attributes->get('wire:click');
     $resolvedTooltip = $tooltip ?? $attributes->get('data-bs-title');
+    $resolvedTooltip = $resolvedTooltip !== null ? ui_trans((string) $resolvedTooltip) : null;
+    $title = ui_trans((string) $title);
+    $chip = $chip !== null ? ui_trans((string) $chip) : null;
     $normalizedTheme = match (strtolower(trim((string) $theme))) {
         'emerald', 'success' => 'emerald',
         'purple', 'violet' => 'purple',
@@ -56,6 +59,6 @@
         </span>
     @endif
     @if ($count !== null && $count !== '')
-        <span class="tab-counter">{{ is_numeric($count) ? number_format((int) $count) : $count }}</span>
+        <span class="tab-counter">{{ is_numeric($count) ? format_number((int) $count) : $count }}</span>
     @endif
 </{{ $elementTag }}>

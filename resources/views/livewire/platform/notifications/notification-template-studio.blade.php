@@ -484,8 +484,7 @@
                                             @if (! $tpl->is_system)
                                                 <button type="button"
                                                     class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                    wire:click="deleteTemplate({{ $tpl->id }})"
-                                                    wire:confirm="Hapus template '{{ $tpl->name }}'?"
+                                                    @click.prevent="$confirmAction($wire, 'deleteTemplate', {{ $tpl->id }}, 'Hapus template &quot;{{ addslashes($tpl->name) }}&quot;?', true)"
                                                     wire:loading.attr="disabled"
                                                     wire:target="deleteTemplate({{ $tpl->id }})"
                                                     data-bs-toggle="tooltip"

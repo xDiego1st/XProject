@@ -13,7 +13,9 @@
 ])
 
 @php
-    $tooltipText = $tooltip ?: $label;
+    $label = ui_trans((string) $label);
+    $tooltipText = ui_trans((string) ($tooltip ?: $label));
+    $loadingLabel = $loadingLabel !== null ? ui_trans((string) $loadingLabel) : null;
     $target = $wireTarget ?: $wireClick;
     $variantClass = match ($variant) {
         'primary' => 'btn-primary shadow-sm',

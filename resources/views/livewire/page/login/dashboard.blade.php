@@ -9,11 +9,11 @@
     $quickLinks = $shortcuts['quickLinks'] ?? [];
 
     $periods = [
-        'today' => 'Hari Ini',
-        '7_days' => '7 Hari',
-        '30_days' => '30 Hari',
-        'this_month' => 'Bulan Ini',
-        'this_year' => 'Tahun Ini',
+        'today' => __('dashboard.periods.today'),
+        '7_days' => __('dashboard.periods.7_days'),
+        '30_days' => __('dashboard.periods.30_days'),
+        'this_month' => app()->getLocale() === 'en' ? 'This Month' : 'Bulan Ini',
+        'this_year' => __('dashboard.periods.this_year'),
     ];
 
     $periodTooltips = [
@@ -27,7 +27,7 @@
 
 <div class="nk-content-body" wire:init="loadDataInit" x-data="superAdminDashboard" data-charts="{{ json_encode($charts) }}">
     @once
-        <style>
+        <style @nonce>
             @keyframes dashFadeSlideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
             @keyframes dashAmbientFloat { 0%, 100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(12px,-8px,0) scale(1.06); } }
             /* Dashboard Hero Card — Light Mode Default */
@@ -391,13 +391,27 @@
             .dark-mode .dash-shortcut-more-menu .dropdown-item, [data-theme="dark"] .dash-shortcut-more-menu .dropdown-item, [data-bs-theme="dark"] .dash-shortcut-more-menu .dropdown-item, html.dark-mode .dash-shortcut-more-menu .dropdown-item, body.dark-mode .dash-shortcut-more-menu .dropdown-item { color: #cbd5e1 !important; }
             .dark-mode .dash-shortcut-more-menu .dropdown-item:hover, [data-theme="dark"] .dash-shortcut-more-menu .dropdown-item:hover, [data-bs-theme="dark"] .dash-shortcut-more-menu .dropdown-item:hover, html.dark-mode .dash-shortcut-more-menu .dropdown-item:hover, body.dark-mode .dash-shortcut-more-menu .dropdown-item:hover { background-color: #1e293b !important; color: #ffffff !important; }
             .dark-mode .dash-anim-card:hover, [data-theme="dark"] .dash-anim-card:hover, [data-bs-theme="dark"] .dash-anim-card:hover, html.dark-mode .dash-anim-card:hover, body.dark-mode .dash-anim-card:hover, .dark-mode .dash-chart-card:hover, [data-theme="dark"] .dash-chart-card:hover, [data-bs-theme="dark"] .dash-chart-card:hover, html.dark-mode .dash-chart-card:hover, body.dark-mode .dash-chart-card:hover { border-color: rgba(99,102,241,0.36) !important; box-shadow: 0 14px 32px rgba(0,0,0,0.4) !important; }
+            .dash-hero-main-col { min-width: 0; flex: 1 1 320px; max-width: 100%; }
+            .badge.dash-hero-eyebrow { max-width: 100%; white-space: normal; text-align: left; }
+            .dash-period-switcher { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; scrollbar-width: none; }
+            .dash-period-switcher::-webkit-scrollbar { display: none; }
+            .dash-period-switcher .btn { white-space: nowrap; flex-shrink: 0; }
+            @media (max-width: 767.98px) {
+                .dash-hero-main-col { flex: 0 0 auto !important; width: 100% !important; }
+                .dash-hero-actions-col { margin-left: 0 !important; width: 100% !important; }
+            }
+            @media (max-width: 575.98px) {
+                .dash-hero-surface { padding: 14px 14px !important; border-radius: 14px; }
+                .dash-hero-icon-box { width: 40px; height: 40px; font-size: 18px; border-radius: 11px; }
+                .dash-hero-surface .dash-hero-title { font-size: clamp(1.1rem, 4.6vw, 1.35rem) !important; }
+            }
         </style>
     @endonce
 
     <!-- Top Adaptive Deep-Indigo Hero Header & Filter Bar -->
     <div class="nk-block-head nk-block-head-sm mb-4 dash-hero-surface">
         <div class="nk-block-between align-items-center flex-wrap gap-3">
-            <div class="nk-block-head-content" style="min-width: 0; flex: 1 1 320px;">
+            <div class="nk-block-head-content dash-hero-main-col">
                 <div class="d-flex align-items-start align-items-sm-center gap-3">
                     <div class="dash-hero-icon-box" aria-hidden="true">
                         <em class="icon ni {{ $isCommandCenter ? 'ni-grid-alt' : 'ni-user-check' }}"></em>
@@ -405,22 +419,22 @@
                     <div class="min-w-0 flex-grow-1">
                         <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
                             @if ($isCommandCenter)
-                                <span class="badge rounded-pill dash-hero-eyebrow px-3 py-1 d-inline-flex align-items-center gap-1.5"
+                                <span class="badge rounded-pill dash-hero-eyebrow px-3 py-1 d-inline-flex align-items-center gap-1"
                                     data-bs-toggle="tooltip"
                                     data-bs-placement="bottom"
                                     data-bs-title="Tampilan pusat kendali untuk memantau seluruh aktivitas, pengguna, dan kesehatan sistem"
                                     title="Tampilan pusat kendali untuk memantau seluruh aktivitas, pengguna, dan kesehatan sistem">
                                     <em class="icon ni ni-shield-check"></em>
-                                    <span>COMMAND CENTER EKSEKUTIF</span>
+                                    <span>{{ __('dashboard.hero.exec_badge') }}</span>
                                 </span>
                             @else
-                                <span class="badge rounded-pill dash-hero-eyebrow px-3 py-1 d-inline-flex align-items-center gap-1.5"
+                                <span class="badge rounded-pill dash-hero-eyebrow px-3 py-1 d-inline-flex align-items-center gap-1"
                                     data-bs-toggle="tooltip"
                                     data-bs-placement="bottom"
                                     data-bs-title="Ruang kerja pribadi yang menampilkan ringkasan akun, notifikasi, dan riwayat aktivitas Anda"
                                     title="Ruang kerja pribadi yang menampilkan ringkasan akun, notifikasi, dan riwayat aktivitas Anda">
                                     <em class="icon ni ni-user-check"></em>
-                                    <span>WORKSPACE PENGGUNA</span>
+                                    <span>{{ __('dashboard.hero.user_badge') }}</span>
                                 </span>
                             @endif
                             <span class="dash-hero-meta small"
@@ -428,31 +442,41 @@
                                 data-bs-placement="bottom"
                                 data-bs-title="Waktu terakhir angka statistik di halaman ini diperbarui dari server"
                                 title="Waktu terakhir angka statistik di halaman ini diperbarui dari server">
-                                | Diperbarui: <strong>{{ $analytics['generated_at'] ?? 'Memuat...' }}</strong>
+                                | {{ __('dashboard.hero.last_updated') }}: <strong>{{ $analytics['generated_at'] ?? __('common.actions.processing') }}</strong>
                             </span>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                            <h3 class="nk-block-title page-title dash-hero-title fw-bold mb-0" style="font-size: clamp(1.3rem, 2.3vw, 1.7rem);">
-                                {{ $isCommandCenter ? 'Executive Analytics & Pusat Kendali Sistem' : 'Workspace & Aktivitas Pribadi' }}
-                            </h3>
-                            <x-custom.tooltip-hint
-                                light
-                                :text="$isCommandCenter
-                                    ? 'Halaman utama untuk melihat ringkasan jumlah pengguna, kunjungan web, arus notifikasi, dan kondisi kesehatan server dalam satu layar.'
-                                    : 'Halaman utama akun Anda untuk memantau pemberitahuan terbaru, keamanan profil, dan jejak aktivitas pribadi.'" />
-                        </div>
+                        <h3 class="nk-block-title page-title dash-hero-title fw-bold mb-1" style="font-size: clamp(1.2rem, 2.3vw, 1.7rem);">
+                            <span>{{ $isCommandCenter
+                                ? (app()->getLocale() === 'en' ? 'Executive Analytics & System Control Center' : 'Executive Analytics & Pusat Kendali Sistem')
+                                : (app()->getLocale() === 'en' ? 'Personal Workspace & Activity' : 'Workspace & Aktivitas Pribadi') }}</span>
+                            <span class="d-inline-flex align-middle ms-1">
+                                <x-custom.tooltip-hint
+                                    light
+                                    :text="$isCommandCenter
+                                        ? (app()->getLocale() === 'en'
+                                            ? 'Main overview for monitoring user metrics, web traffic, notification streams, and server health in one screen.'
+                                            : 'Halaman utama untuk melihat ringkasan jumlah pengguna, kunjungan web, arus notifikasi, dan kondisi kesehatan server dalam satu layar.')
+                                        : (app()->getLocale() === 'en'
+                                            ? 'Your personal workspace for tracking notifications, account security, and recent activity logs.'
+                                            : 'Halaman utama akun Anda untuk memantau pemberitahuan terbaru, keamanan profil, dan jejak aktivitas pribadi.')" />
+                            </span>
+                        </h3>
                         <p class="dash-hero-subtitle mb-0">
                             {{ $isCommandCenter
-                                ? 'Pusat kendali operasional, manajemen layanan, pemantauan aktivitas, dan analitik aplikasi.'
-                                : 'Ringkasan notifikasi pribadi, rekam jejak aktivitas akun Anda, dan akses cepat modul yang tersedia.' }}
+                                ? (app()->getLocale() === 'en'
+                                    ? 'Operational command center for service management, activity monitoring, and platform analytics.'
+                                    : 'Pusat kendali operasional, manajemen layanan, pemantauan aktivitas, dan analitik aplikasi.')
+                                : (app()->getLocale() === 'en'
+                                    ? 'Summary of your personal notifications, account activity trail, and quick module access.'
+                                    : 'Ringkasan notifikasi pribadi, rekam jejak aktivitas akun Anda, dan akses cepat modul yang tersedia.') }}
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Time Range Filter & Actions -->
-            <div class="nk-block-head-content ms-auto">
-                <div class="d-flex align-items-center flex-wrap gap-2">
+            <div class="nk-block-head-content ms-auto dash-hero-actions-col">
+                <div class="d-flex align-items-center flex-wrap gap-2 w-100">
                     <!-- Period Pill Switcher -->
                     <div class="btn-group dash-period-switcher p-1 rounded-pill shadow-xs" role="group" aria-label="Filter Rentang Waktu">
                         @foreach ($periods as $periodKey => $periodLabel)
@@ -503,8 +527,8 @@
                     'security' => ['status' => 'Memuat...'],
                 ];
             @endphp
-            <div class="d-flex align-items-center flex-wrap gap-2 mt-3 pt-2.5 border-top dash-hero-divider">
-                <span class="dash-health-label fw-bold small me-1 d-inline-flex align-items-center gap-1.5">
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-3 pt-2 border-top dash-hero-divider">
+                <span class="dash-health-label fw-bold small me-1 d-inline-flex align-items-center gap-1">
                     <em class="icon ni ni-activity"></em>
                     <span>Status Sistem:</span>
                     <x-custom.tooltip-hint

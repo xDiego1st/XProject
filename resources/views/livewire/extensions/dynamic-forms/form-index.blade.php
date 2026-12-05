@@ -269,8 +269,7 @@
                                                                         @if ($form->status !== 'archived')
                                                                             <li>
                                                                                 <button type="button" class="dropdown-item"
-                                                                                    wire:confirm="Arsipkan formulir '{{ $form->name }}'?"
-                                                                                    wire:click="archiveForm({{ $form->id }})"
+                                                                                    @click.prevent="$confirmAction($wire, 'archiveForm', {{ $form->id }}, 'Arsipkan formulir &quot;{{ addslashes($form->name) }}&quot;?', false)"
                                                                                     wire:loading.attr="disabled"
                                                                                     wire:target="archiveForm({{ $form->id }})">
                                                                                     <span wire:loading.remove wire:target="archiveForm({{ $form->id }})"><em class="icon ni ni-archive me-2 text-warning"></em>Arsipkan</span>
@@ -281,8 +280,7 @@
                                                                         <li><hr class="dropdown-divider"></li>
                                                                         <li>
                                                                             <button type="button" class="dropdown-item text-danger"
-                                                                                wire:confirm="Pindahkan formulir '{{ $form->name }}' ke sampah?"
-                                                                                wire:click="deleteForm({{ $form->id }})"
+                                                                                @click.prevent="$confirmAction($wire, 'deleteForm', {{ $form->id }}, 'Pindahkan formulir &quot;{{ addslashes($form->name) }}&quot; ke sampah?', true)"
                                                                                 wire:loading.attr="disabled"
                                                                                 wire:target="deleteForm({{ $form->id }})">
                                                                                 <span wire:loading.remove wire:target="deleteForm({{ $form->id }})"><em class="icon ni ni-trash me-2"></em>Hapus (Soft Delete)</span>
@@ -363,13 +361,17 @@
                                 <span>Status Formulir</span>
                                 <x-custom.tooltip-hint text="Pilih Draft jika formulir masih dirancang, atau Dipublikasikan agar formulir siap diisi." />
                             </label>
-                            <div wire:ignore wire:key="df-meta-status-wrap">
-                                <select id="dfMetaStatusSelect" class="form-select" data-search="on" data-placeholder="Pilih Status...">
-                                    <option value="draft">Draft (Belum Dipublikasikan)</option>
-                                    <option value="published">Dipublikasikan</option>
-                                    <option value="archived">Diarsipkan</option>
-                                </select>
-                            </div>
+                            <x-custom.forms.select2
+                                model="formStatus"
+                                label="Status Formulir"
+                                placeholder="Pilih Status..."
+                                :required="true"
+                                :allow-clear="false"
+                                :data="[
+                                    ['value' => 'draft', 'label' => 'Draft (Belum Dipublikasikan)'],
+                                    ['value' => 'published', 'label' => 'Dipublikasikan'],
+                                    ['value' => 'archived', 'label' => 'Diarsipkan'],
+                                ]" />
                             @error('formStatus') <span class="text-danger small">{{ $message }}</span> @enderror
                         </div>
                         <div class="col-12">
@@ -517,32 +519,6 @@
 
     <script @nonce>
         document.addEventListener('livewire:init', () => {
-            const initFormMetaSelect2 = (attempts = 0) => {
-                if (typeof window.jQuery === 'undefined' || typeof window.jQuery.fn.select2 === 'undefined') {
-                    if (attempts < 20) {
-                        setTimeout(() => initFormMetaSelect2(attempts + 1), 150);
-                    }
-                    return;
-                }
-
-                const $modal = window.jQuery('#formMetaModal');
-                const $el = window.jQuery('#dfMetaStatusSelect');
-                if (!$el.length) return;
-                if ($el.data('select2')) {
-                    $el.select2('destroy');
-                }
-                $el.select2({
-                    dropdownParent: $modal,
-                    width: '100%',
-                    dropdownAutoWidth: false,
-                    minimumResultsForSearch: 0,
-                }).on('change', function () {
-                    @this.set('formStatus', window.jQuery(this).val() ?? 'draft');
-                });
-            };
-
-            initFormMetaSelect2();
-
             const showModal = (id) => {
                 const el = document.getElementById(id);
                 if (el && typeof bootstrap !== 'undefined') {
@@ -558,11 +534,8 @@
                 }
             };
 
-            Livewire.on('sync-form-meta-select2', (payload) => {
-                if (typeof window.jQuery !== 'undefined') {
-                    const statusVal = payload?.status ?? (Array.isArray(payload) ? payload[0]?.status : 'draft') ?? 'draft';
-                    window.jQuery('#dfMetaStatusSelect').val(statusVal).trigger('change.select2');
-                }
+            Livewire.on('sync-form-meta-select2', () => {
+                setTimeout(() => window.dispatchEvent(new Event('select2:sync-values')), 30);
             });
 
             Livewire.on('open-form-meta-modal', () => showModal('formMetaModal'));

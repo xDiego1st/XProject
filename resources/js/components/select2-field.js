@@ -277,13 +277,26 @@ export function select2Field({ model, label = '', placeholder = '', tags = false
             window.addEventListener('reinitselect2', handleReinit);
             window.addEventListener('reinitSelect2', handleReinit);
             window.addEventListener('select2:sync-values', handleSyncValues);
+            window.addEventListener('reset-filter-select2', handleSyncValues);
             window.addEventListener('refreshDynamicSelectbox2', handleRefreshDynamic);
+
+            if (this.$wire && typeof this.$wire.$watch === 'function') {
+                try {
+                    this._unwatch = this.$wire.$watch(model, (val) => {
+                        syncValFromLivewire(val);
+                    });
+                } catch (e) {}
+            }
         },
 
         destroy() {
             if (this._retryTimer) {
                 clearTimeout(this._retryTimer);
                 this._retryTimer = null;
+            }
+            if (typeof this._unwatch === 'function') {
+                try { this._unwatch(); } catch (e) {}
+                this._unwatch = null;
             }
 
             if (this._handlers.scrollError) {
@@ -295,6 +308,7 @@ export function select2Field({ model, label = '', placeholder = '', tags = false
             }
             if (this._handlers.syncValues) {
                 window.removeEventListener('select2:sync-values', this._handlers.syncValues);
+                window.removeEventListener('reset-filter-select2', this._handlers.syncValues);
             }
             if (this._handlers.refreshDynamic) {
                 window.removeEventListener('refreshDynamicSelectbox2', this._handlers.refreshDynamic);

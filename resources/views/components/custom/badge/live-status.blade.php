@@ -72,6 +72,6 @@
     @endif
 
     <span class="align-self-center" style="display: inline-block; line-height: 1;">
-        {{ $label ?? $slot }}
+        {{ $label !== null ? ui_trans((string) $label) : $slot }}
     </span>
 </span>

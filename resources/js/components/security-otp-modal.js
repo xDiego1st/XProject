@@ -73,7 +73,18 @@ export function securityOtpModalComponent(config = {}) {
                 }
             } catch (err) {
                 console.error('Gagal membaca clipboard: ', err);
-                alert('Browser Anda memblokir akses clipboard. Silakan paste (Ctrl+V / Cmd+V) secara manual di kotak input.');
+                const msg = 'Browser Anda memblokir akses clipboard. Silakan paste (Ctrl+V / Cmd+V) secara manual di kotak input.';
+                if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+                    window.toastMagic.warning('Akses Clipboard Diblokir', msg);
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Akses Clipboard Diblokir',
+                        text: msg,
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'btn btn-primary rounded-pill px-4' }
+                    });
+                }
             }
         },
 

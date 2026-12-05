@@ -188,9 +188,10 @@
                             <span class="badge bg-primary text-white rounded-pill px-2 py-1 small">
                                 {{ count($selected) }} Terpilih
                             </span>
-                            <div class="form-wrap" style="width: 160px;" wire:ignore>
+                            <div class="bulk-select-wrap" style="width: 160px;" wire:ignore>
                                 <select id="selectBulkAction_{{ $this->getId() }}" class="form-select form-select-xs js-select2"
-                                    data-search="on" wire:model="bulkAction">
+                                    data-search="off" data-placeholder="Aksi Massal" wire:model="bulkAction"
+                                    data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                     <option value="">Aksi Massal</option>
                                     @role(['SUPER-ADMIN'])
                                         <option value="delete">Hapus Terpilih</option>
@@ -199,7 +200,7 @@
                             </div>
                             <button type="button"
                                 class="btn btn-xs btn-primary rounded-pill px-2"
-                                wire:click.prevent="bulkButton"
+                                @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus feature flag yang dipilih?')"
                                 wire:loading.attr="disabled"
                                 wire:target="bulkButton">
                                 <span wire:loading.remove wire:target="bulkButton">Terapkan</span>
@@ -260,7 +261,7 @@
 
             <!-- Collapsible Table Filter Panel -->
             <div x-show="showFilters" style="display: none;" x-transition class="p-3 border-bottom border-light-subtle">
-                <x-custom.table.filter-panel :component="$this" title="Filter Feature Flags" icon="ni-filter-fill" />
+                <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Feature Flags" icon="ni-filter-fill" />
             </div>
 
             <!-- Table Responsive Body -->
@@ -384,8 +385,7 @@
                                                 <div class="dropdown-divider my-1"></div>
                                                 <button type="button"
                                                     class="dropdown-item rounded-8 py-1.5 small text-danger"
-                                                    wire:click.prevent="deleteFlag({{ $flag->id }})"
-                                                    wire:confirm="Yakin ingin menghapus feature flag '{{ $flag->display_name }}'? Seluruh target override yang terkait akan ikut dihapus."
+                                                    @click.prevent="$confirmAction($wire, 'deleteFlag', {{ $flag->id }}, 'Yakin ingin menghapus feature flag &quot;{{ addslashes($flag->display_name) }}&quot;? Seluruh target override yang terkait akan ikut dihapus.', true)"
                                                     wire:loading.attr="disabled"
                                                     wire:target="deleteFlag({{ $flag->id }})">
                                                     <span wire:loading.remove wire:target="deleteFlag({{ $flag->id }})">

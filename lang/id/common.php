@@ -1,0 +1,60 @@
+<?php
+
+return [
+    'locale' => [
+        'label' => 'Bahasa',
+        'choose_language' => 'Pilih Bahasa Antarmuka',
+        'id_label' => 'ID — Bahasa Indonesia',
+        'en_label' => 'EN — English',
+        'switched_title' => 'Bahasa Diperbarui',
+        'switched_message' => 'Bahasa antarmuka berhasil diubah ke :language.',
+    ],
+
+    'actions' => [
+        'save' => 'Simpan',
+        'saving' => 'Menyimpan...',
+        'cancel' => 'Batal',
+        'delete' => 'Hapus',
+        'edit' => 'Ubah',
+        'create' => 'Tambah',
+        'close' => 'Tutup',
+        'search' => 'Cari',
+        'reset' => 'Reset',
+        'apply' => 'Terapkan',
+        'back' => 'Kembali',
+        'refresh' => 'Segarkan',
+        'export' => 'Ekspor',
+        'import' => 'Impor',
+        'confirm' => 'Konfirmasi',
+        'proceed' => 'Lanjutkan',
+        'processing' => 'Memproses...',
+    ],
+
+    'alerts' => [
+        'success_title' => 'Berhasil',
+        'error_title' => 'Gagal :(',
+        'warning_title' => 'Perhatian',
+        'info_title' => 'Informasi',
+        'validation_failed' => 'Validasi Gagal',
+        'are_you_sure' => 'Apakah kamu yakin?',
+        'security_confirm_title' => 'Konfirmasi Keamanan',
+        'security_confirm_text' => 'Silakan masukkan kata sandi Anda untuk melanjutkan aksi ini:',
+        'access_denied' => 'Akses ditolak.',
+        'bulk_action_prefix' => 'Bulk Action: :action',
+        'bulk_queued' => 'Memulai proses antrean di latar belakang...',
+        'invalid_phone_e164' => 'Format nomor telepon E.164 tidak valid.',
+    ],
+
+    'js' => [
+        'confirm_delete' => 'Ya, Hapus',
+        'confirm_proceed' => 'Ya, Lanjutkan',
+        'cancel' => 'Batal',
+        'are_you_sure' => 'Apakah Anda yakin?',
+        'processing' => 'Memproses...',
+        'no_results' => 'Tidak ada hasil yang cocok',
+        'searching' => 'Mencari...',
+        'save_iam_confirm_title' => 'Simpan Konfigurasi Hak Akses?',
+        'save_iam_confirm_text' => 'Apakah Anda yakin ingin menyimpan perubahan konfigurasi hak akses untuk peran :role?',
+        'save_iam_confirm_btn' => 'Ya, Simpan Perubahan',
+    ],
+];

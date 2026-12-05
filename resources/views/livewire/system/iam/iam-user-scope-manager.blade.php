@@ -69,9 +69,9 @@
                                     <div class="bulk-select-wrap w-200px" wire:ignore>
                                         <select id="selectBulkAction_{{ $this->getId() }}"
                                             class="form-select js-select2"
-                                            data-search="on"
+                                            data-search="off"
                                             data-placeholder="Aksi Massal"
-                                            data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
+                                            data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                             <option value="">Aksi Massal</option>
                                             @if ($withTrash)
                                                 <option value="restore">Pulihkan Data</option>
@@ -83,7 +83,7 @@
                                     </div>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                                        wire:click="bulkButton"
+                                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses data scope yang dipilih?')"
                                         wire:loading.attr="disabled"
                                         wire:target="bulkButton"
                                         data-bs-toggle="tooltip"
@@ -264,8 +264,7 @@
                                                                     <li><hr class="dropdown-divider my-1"></li>
                                                                     <li>
                                                                         <button type="button" class="dropdown-item text-danger"
-                                                                            wire:confirm="Cabut batasan akses scope '{{ $scope->scope_value }}'?"
-                                                                            wire:click="removeScope({{ $scope->id }})"
+                                                                            @click.prevent="$confirmAction($wire, 'removeScope', {{ $scope->id }}, 'Cabut batasan akses scope &quot;{{ addslashes($scope->scope_value) }}&quot;?', true)"
                                                                             wire:loading.attr="disabled"
                                                                             wire:target="removeScope({{ $scope->id }})">
                                                                             <span wire:loading.remove wire:target="removeScope({{ $scope->id }})">

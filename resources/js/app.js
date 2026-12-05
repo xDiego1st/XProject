@@ -21,9 +21,10 @@ import { scrollableTabs } from './components/scrollable-tabs.js';
 import { queueMonitorShell, qmCopyText } from './components/queue-monitor.js';
 import { schedulerTaskDock } from './components/scheduler-task-dock.js';
 import importWizardDropzone, { importWizardSelect2, importEditRowModal } from './components/import-wizard-dropzone.js';
-import { paginationJump } from './components/pagination-jump.js';
+import { paginationJump, paginationPerPageSelect } from './components/pagination-jump.js';
 import { commandPaletteShell } from './components/command-palette.js';
 import { webSettingsPage, webSettingsImageUpload } from './modules/settings/web-settings-page.js';
+import { formBuilderStudio, fbsConditionRule } from './components/form-builder-studio.js';
 
 window.dinamisCameraField = dinamisCameraField;
 window.select2Field = select2Field;
@@ -43,9 +44,12 @@ window.importWizardDropzone = importWizardDropzone;
 window.importWizardSelect2 = importWizardSelect2;
 window.importEditRowModal = importEditRowModal;
 window.paginationJump = paginationJump;
+window.paginationPerPageSelect = paginationPerPageSelect;
 window.commandPaletteShell = commandPaletteShell;
 window.webSettingsPage = webSettingsPage;
 window.webSettingsImageUpload = webSettingsImageUpload;
+window.formBuilderStudio = formBuilderStudio;
+window.fbsConditionRule = fbsConditionRule;
 
 window.safeEntangle = function(id, prop, isLive = false) {
     if (typeof window.Livewire === 'undefined') return {};
@@ -174,6 +178,7 @@ export function globalAppScope() {
         mapPickerV2Component: (...args) => (window.mapPickerV2Component ? window.mapPickerV2Component(...args) : {}),
         livewireFilePondComponent: (...args) => (window.livewireFilePondComponent ? window.livewireFilePondComponent(...args) : {}),
         confirmAction: (...args) => (window.confirmAction ? window.confirmAction(...args) : null),
+        confirmActionArgs: (...args) => (window.confirmActionArgs ? window.confirmActionArgs(...args) : null),
         swalConfirm: (...args) => (window.swalConfirm ? window.swalConfirm(...args) : null),
         confirmBulkAction: (...args) => (window.confirmBulkAction ? window.confirmBulkAction(...args) : null),
         focusElement: (...args) => (window.focusElement ? window.focusElement(...args) : null),
@@ -184,6 +189,13 @@ export function globalAppScope() {
         syncInputLength: (...args) => (window.syncInputLength ? window.syncInputLength(...args) : null),
         handlePasswordConfirmed: (...args) => (window.handlePasswordConfirmed ? window.handlePasswordConfirmed(...args) : null),
         dispatchDomEvent: (...args) => (window.dispatchDomEvent ? window.dispatchDomEvent(...args) : null),
+        hydrateFilterPanelSelect2: (el) => {
+            setTimeout(() => {
+                if (typeof window.autoHydrateSelect2 === 'function') {
+                    window.autoHydrateSelect2(el || document);
+                }
+            }, 30);
+        },
         closeWargaFilters: (...args) => (window.closeWargaFilters ? window.closeWargaFilters(...args) : null),
         initPublicTheme: (...args) => (window.initPublicTheme ? window.initPublicTheme(...args) : null),
         handlePhotoPreview: (...args) => (window.handlePhotoPreview ? window.handlePhotoPreview(...args) : null),
@@ -217,6 +229,8 @@ export function globalAppScope() {
         queueExceptionModal: (...args) => (window.queueExceptionModal ? window.queueExceptionModal(...args) : {}),
         schedulerOutputModal: (...args) => (window.schedulerOutputModal ? window.schedulerOutputModal(...args) : {}),
         tableToolbarSearch: (...args) => (window.tableToolbarSearch ? window.tableToolbarSearch(...args) : {}),
+        formBuilderStudio: (...args) => (window.formBuilderStudio ? window.formBuilderStudio(...args) : {}),
+        fbsConditionRule: (...args) => (window.fbsConditionRule ? window.fbsConditionRule(...args) : {}),
     };
 
     const blockedProps = new Set([
@@ -301,8 +315,11 @@ function registerAlpineComponents() {
         window.Alpine.data('importWizardSelect2', importWizardSelect2);
         window.Alpine.data('importEditRowModal', importEditRowModal);
         window.Alpine.data('paginationJump', paginationJump);
+        window.Alpine.data('paginationPerPageSelect', paginationPerPageSelect);
         window.Alpine.data('webSettingsPage', webSettingsPage);
         window.Alpine.data('webSettingsImageUpload', webSettingsImageUpload);
+        window.Alpine.data('formBuilderStudio', formBuilderStudio);
+        window.Alpine.data('fbsConditionRule', fbsConditionRule);
         if (window.jetstreamBanner) window.Alpine.data('jetstreamBanner', window.jetstreamBanner);
         if (window.dinamisCharCounter) window.Alpine.data('dinamisCharCounter', window.dinamisCharCounter);
         if (window.fileUploadsDropzone) window.Alpine.data('fileUploadsDropzone', window.fileUploadsDropzone);

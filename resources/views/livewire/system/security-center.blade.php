@@ -326,10 +326,10 @@
                                     <div class="bulk-select-wrap" style="min-width: 210px;" wire:ignore>
                                         <select id="selectBulkActionBlacklist"
                                             class="form-select js-select2"
-                                            data-search="on"
+                                            data-search="off"
                                             data-placeholder="Pilih Aksi Massal..."
                                             wire:model="bulkAction"
-                                            data-csp-selectbox-id="selectBulkActionBlacklist" data-csp-selectbox-model="bulkAction">
+                                            data-csp-selectbox-id="selectBulkActionBlacklist" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Unblock IP Terpilih</option>
                                         </select>
@@ -337,7 +337,7 @@
 
                                     <button type="button"
                                         class="btn btn-sm btn-primary rounded-3"
-                                        wire:click.prevent="bulkButton"
+                                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin membuka blokir IP yang dipilih?')"
                                         wire:loading.attr="disabled"
                                         wire:target="bulkButton"
                                         :disabled="!bulkActionVal || {{ (! $this->hasBulkSelection()) ? 'true' : 'false' }}"
@@ -351,12 +351,17 @@
                             </x-slot:left>
 
                             <x-slot:right>
-                                <div class="me-1" style="min-width: 170px;">
-                                    <select class="form-select form-select-sm" wire:model.live="filter_blacklist_type">
-                                        <option value="">Semua Tipe Blokir</option>
-                                        <option value="temporary">{{ config('security.temporary_block_minutes', 10) }} Menit (Temporary)</option>
-                                        <option value="permanent">Permanen ({{ config('security.max_strikes', 3) }} Strikes)</option>
-                                    </select>
+                                <div class="me-1" style="min-width: 195px;">
+                                    <x-custom.forms.select2
+                                        model="filter_blacklist_type"
+                                        label="Tipe Blokir"
+                                        placeholder="Semua Tipe Blokir"
+                                        :allow-clear="true"
+                                        :is-live="true"
+                                        :data="[
+                                            ['value' => 'temporary', 'label' => config('security.temporary_block_minutes', 10) . ' Menit (Temporary)'],
+                                            ['value' => 'permanent', 'label' => 'Permanen (' . config('security.max_strikes', 3) . ' Strikes)'],
+                                        ]" />
                                 </div>
                             </x-slot:right>
                         </x-custom.table.toolbar>
@@ -621,10 +626,10 @@
                                     <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                         <select id="selectBulkActionSessions"
                                             class="form-select js-select2"
-                                            data-search="on"
+                                            data-search="off"
                                             data-placeholder="Pilih Aksi Massal..."
                                             wire:model="bulkAction"
-                                            data-csp-selectbox-id="selectBulkActionSessions" data-csp-selectbox-model="bulkAction">
+                                            data-csp-selectbox-id="selectBulkActionSessions" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Terminate Sesi Terpilih</option>
                                         </select>
@@ -632,7 +637,7 @@
 
                                     <button type="button"
                                         class="btn btn-sm btn-primary rounded-3"
-                                        wire:click.prevent="bulkButton"
+                                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memutus paksa sesi yang dipilih?')"
                                         wire:loading.attr="disabled"
                                         wire:target="bulkButton"
                                         :disabled="!bulkActionVal || {{ (! $this->hasBulkSelection()) ? 'true' : 'false' }}"
@@ -901,13 +906,18 @@
                                     </span>
                                 </x-slot:left>
                                 <x-slot:right>
-                                    <div class="me-1" style="min-width: 150px;">
-                                        <select class="form-select form-select-sm" wire:model.live="filter_login_status">
-                                            <option value="">Semua Status</option>
-                                            <option value="success">Sukses</option>
-                                            <option value="failed">Gagal</option>
-                                            <option value="blocked">Diblokir</option>
-                                        </select>
+                                    <div class="me-1" style="min-width: 175px;">
+                                        <x-custom.forms.select2
+                                            model="filter_login_status"
+                                            label="Status Autentikasi"
+                                            placeholder="Semua Status"
+                                            :allow-clear="true"
+                                            :is-live="true"
+                                            :data="[
+                                                ['value' => 'success', 'label' => 'Sukses'],
+                                                ['value' => 'failed', 'label' => 'Gagal'],
+                                                ['value' => 'blocked', 'label' => 'Diblokir'],
+                                            ]" />
                                     </div>
                                 </x-slot:right>
                             </x-custom.table.toolbar>

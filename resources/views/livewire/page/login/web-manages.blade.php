@@ -1,6 +1,6 @@
 <div wire:init="loadDataInit">
     @push('styles')
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" integrity="sha384-oMy41mb/qJnpJlpXOF57hSu2KGi47l/UV9+tPNrBOs7/ap5Vubj/3phrCtjutHMQ" crossorigin="anonymous" rel="stylesheet">
         <link rel="stylesheet" href="{{ asset('assets/css/editors/quill.css?ver=3.2.3') }}">
     @endpush
 
@@ -179,7 +179,7 @@
     @endonce
 
     @push('scripts')
-        <script @nonce src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+        <script @nonce src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js" integrity="sha384-r+ljwOAhwY4/kdyzMnuBg7MEVoWpTMp5EYUDntB/E9qzNwL9dAEcNrb2XaV+mJc2" crossorigin="anonymous"></script>
         <script @nonce src="{{ asset('assets/js/libs/editors/quill.js?ver=3.2.3') }}"></script>
         <script @nonce>
             (function () {

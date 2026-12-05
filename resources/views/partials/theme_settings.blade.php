@@ -23,29 +23,38 @@
             </div>
             <div class="form-group mb-4">
                 <label class="label">Priority</label>
-                <select class="form-select form-control text-dark" aria-label="Default select example">
-                    <option selected>High</option>
-                    <option value="1">Low</option>
-                    <option value="2">Medium</option>
-                </select>
+                <div class="form-control-wrap">
+                    <select class="form-select js-select2" data-search="on" data-allow-clear="true" data-placeholder="Pilih Priority" aria-label="Priority">
+                        <option value=""></option>
+                        <option value="high" selected>High</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                    </select>
+                </div>
             </div>
             
             <div class="form-group mb-4">
                 <label class="label">Status</label>
-                <select class="form-select form-control text-dark" aria-label="Default select example">
-                    <option selected>Finished</option>
-                    <option value="1">Pending</option>
-                    <option value="2">In Progress</option>	 
-                    <option value="3">Cancelled</option>
-                </select>
+                <div class="form-control-wrap">
+                    <select class="form-select js-select2" data-search="on" data-allow-clear="true" data-placeholder="Pilih Status" aria-label="Status">
+                        <option value=""></option>
+                        <option value="finished" selected>Finished</option>
+                        <option value="pending">Pending</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
             </div>
 
             <div class="form-group mb-4">
                 <label class="label">Action</label>
-                <select class="form-select form-control text-dark" aria-label="Default select example">
-                    <option selected>Yes</option>
-                    <option value="1">No</option>
-                </select>
+                <div class="form-control-wrap">
+                    <select class="form-select js-select2" data-search="on" data-allow-clear="true" data-placeholder="Pilih Action" aria-label="Action">
+                        <option value=""></option>
+                        <option value="yes" selected>Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
             </div>
             
             <div class="form-group d-flex gap-3">
@@ -61,7 +70,7 @@
 </div>
 
 
-<div class="offcanvas offcanvas-end bg-white" data-bs-scroll="true" data-bs-backdrop="true" tabindex="-1" id="offcanvasScrolling" aria-labelledby="offcanvasScrollingLabel" style="box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;">
+<div class="offcanvas offcanvas-end" data-bs-scroll="true" data-bs-backdrop="true" tabindex="-1" id="offcanvasScrolling" aria-labelledby="offcanvasScrollingLabel" style="box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;">
     <div class="offcanvas-header bg-body-bg py-3 px-4">
         <h5 class="offcanvas-title fs-18" id="offcanvasScrollingLabel">Theme Settings</h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>

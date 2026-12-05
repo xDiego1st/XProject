@@ -1,4 +1,4 @@
-<style>
+<style @nonce>
     /* IAM Hero Banner — Adaptive Dual-Theme Emerald (Light Default + 5 Quad Dark Mode) */
     .sec-hero-banner {
         background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 48%, #d1fae5 100%) !important;
@@ -10,7 +10,13 @@
         box-shadow: 0 10px 26px -12px rgba(5, 150, 105, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
         color: #0f172a !important;
         z-index: 10;
+        max-width: 100%;
         transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sec-hero-banner .badge {
+        max-width: 100%;
+        white-space: normal;
+        text-align: left;
     }
     .sec-hero-glow {
         position: absolute;

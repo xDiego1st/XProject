@@ -71,7 +71,7 @@
                                     :order="$order" />
 
                                 <div x-show="showFilters" style="display: none;" x-transition>
-                                    <x-custom.table.filter-panel :component="$this" title="Filter Short URL" icon="ni-filter-fill" />
+                                    <x-custom.table.filter-panel :filterFields="$this->filterFields()" title="Filter Short URL" icon="ni-filter-fill" />
                                 </div>
 
                                 <div class="p-0 card-inner table-responsive">
@@ -147,8 +147,7 @@
                                                                 </button>
                                                                 <button type="button"
                                                                     class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                                    wire:click="deleteShortUrl({{ $item->id }})"
-                                                                    wire:confirm="Yakin ingin menghapus Short URL /s/{{ $item->code }}?"
+                                                                    @click.prevent="$confirmAction($wire, 'deleteShortUrl', {{ $item->id }}, 'Yakin ingin menghapus Short URL /s/{{ addslashes($item->code) }}?', true)"
                                                                     wire:loading.attr="disabled"
                                                                     wire:target="deleteShortUrl({{ $item->id }})"
                                                                     data-bs-toggle="tooltip" data-bs-title="Hapus permanen">

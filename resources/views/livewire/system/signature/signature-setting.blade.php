@@ -368,8 +368,7 @@
                                     </a>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-danger rounded-pill flex-grow-1 fw-semibold"
-                                        wire:confirm="Apakah Anda yakin ingin menghapus tanda tangan ini?"
-                                        wire:click="deleteSignature"
+                                        @click.prevent="$confirmAction($wire, 'deleteSignature', null, 'Apakah Anda yakin ingin menghapus tanda tangan ini?', true)"
                                         wire:loading.attr="disabled"
                                         wire:target="deleteSignature"
                                         data-bs-toggle="tooltip"

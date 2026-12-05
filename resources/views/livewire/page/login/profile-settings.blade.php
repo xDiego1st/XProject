@@ -1,6 +1,6 @@
 <div class="admin-profile-wrapper" wire:init="loadDataInit">
     @once
-        <style>
+        <style @nonce>
             /* Profile Hero Card — Adaptive Dual-Theme Amber (Light Default + 5 Quad Dark Mode) */
             .admin-profile-wrapper .profile-hero {
                 background: linear-gradient(135deg, #ffffff 0%, #fffbeb 48%, #fef3c7 100%) !important;
@@ -164,6 +164,15 @@
             }
             .profile-strong-text {
                 color: #0f172a;
+            }
+            @media (max-width: 575.98px) {
+                .admin-profile-wrapper .profile-hero {
+                    padding: 16px 14px !important;
+                    border-radius: 14px !important;
+                }
+                .admin-profile-wrapper .profile-subcard {
+                    padding: 14px !important;
+                }
             }
             /* 5 Quad-Ancestor Dark Mode Selectors */
             .dark-mode .admin-profile-wrapper,
@@ -817,58 +826,88 @@
         @endif
 
         @if ($activeTab === 'preferences')
+            @php
+                $prefLocaleOptions = collect(\App\Platform\Settings\UserPreferenceService::ALLOWED_LOCALES)
+                    ->map(static fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
+                    ->values()
+                    ->all();
+                $prefTimezoneOptions = collect(\App\Platform\Settings\UserPreferenceService::ALLOWED_TIMEZONES)
+                    ->map(static fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
+                    ->values()
+                    ->all();
+                $prefDateFormatOptions = collect(\App\Platform\Settings\UserPreferenceService::ALLOWED_DATE_FORMATS)
+                    ->map(static fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
+                    ->values()
+                    ->all();
+                $prefDensityOptions = collect(app(\App\Platform\Settings\UserPreferenceService::class)->localizedTableDensities())
+                    ->map(static fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
+                    ->values()
+                    ->all();
+            @endphp
             <div class="animate__animated animate__fadeIn">
                 <div class="profile-section-banner">
                     <h5 class="fw-bold profile-strong-text mb-1">
-                        <em class="icon ni ni-globe text-primary me-1"></em> Preferensi Aplikasi &amp; Bahasa
+                        <em class="icon ni ni-globe text-primary me-1"></em> {{ __('profile.preferences.title') }}
                     </h5>
                     <p class="text-muted text-sm mb-0">
-                        Sesuaikan bahasa antarmuka, zona waktu operasional, format tanggal, dan kepadatan tampilan tabel sesuai kenyamanan Anda.
+                        {{ __('profile.preferences.subtitle') }}
                     </p>
                 </div>
                 <div class="profile-subcard p-4">
                     <form wire:submit.prevent="savePreferences">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Bahasa Antarmuka (Locale)</label>
-                                <select class="form-select" wire:model="prefLocale">
-                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_LOCALES as $locKey => $locLabel)
-                                        <option value="{{ $locKey }}">{{ $locLabel }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="form-label fw-semibold">{{ __('profile.preferences.locale_label') }}</label>
+                                <x-custom.forms.select2
+                                    model="prefLocale"
+                                    :label="__('profile.preferences.locale_label')"
+                                    :placeholder="__('profile.preferences.locale_placeholder')"
+                                    :data="$prefLocaleOptions"
+                                    :allow-clear="false"
+                                    :required="true"
+                                />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Zona Waktu (Timezone)</label>
-                                <select class="form-select" wire:model="prefTimezone">
-                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_TIMEZONES as $tzKey => $tzLabel)
-                                        <option value="{{ $tzKey }}">{{ $tzLabel }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="form-label fw-semibold">{{ __('profile.preferences.timezone_label') }}</label>
+                                <x-custom.forms.select2
+                                    model="prefTimezone"
+                                    :label="__('profile.preferences.timezone_label')"
+                                    :placeholder="__('profile.preferences.timezone_placeholder')"
+                                    :data="$prefTimezoneOptions"
+                                    :allow-clear="false"
+                                    :required="true"
+                                />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Format Tanggal</label>
-                                <select class="form-select" wire:model="prefDateFormat">
-                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_DATE_FORMATS as $dfKey => $dfLabel)
-                                        <option value="{{ $dfKey }}">{{ $dfLabel }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="form-label fw-semibold">{{ __('profile.preferences.date_format_label') }}</label>
+                                <x-custom.forms.select2
+                                    model="prefDateFormat"
+                                    :label="__('profile.preferences.date_format_label')"
+                                    :placeholder="__('profile.preferences.date_format_placeholder')"
+                                    :data="$prefDateFormatOptions"
+                                    :allow-clear="false"
+                                    :required="true"
+                                />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Kepadatan Tabel</label>
-                                <select class="form-select" wire:model="prefTableDensity">
-                                    @foreach (\App\Platform\Settings\UserPreferenceService::ALLOWED_TABLE_DENSITIES as $tdKey => $tdLabel)
-                                        <option value="{{ $tdKey }}">{{ $tdLabel }}</option>
-                                    @endforeach
-                                </select>
+                                <label class="form-label fw-semibold">{{ __('profile.preferences.table_density_label') }}</label>
+                                <x-custom.forms.select2
+                                    model="prefTableDensity"
+                                    :label="__('profile.preferences.table_density_label')"
+                                    :placeholder="__('profile.preferences.table_density_placeholder')"
+                                    :data="$prefDensityOptions"
+                                    :allow-clear="false"
+                                    :required="true"
+                                />
                             </div>
                             <div class="col-12 d-flex justify-content-end pt-2">
                                 <button type="submit" class="btn btn-primary rounded-pill px-4"
                                     wire:loading.attr="disabled" wire:target="savePreferences">
                                     <span wire:loading.remove wire:target="savePreferences">
-                                        <em class="icon ni ni-check me-1"></em>Simpan Preferensi
+                                        <em class="icon ni ni-check me-1"></em>{{ __('profile.preferences.save_btn') }}
                                     </span>
                                     <span wire:loading wire:target="savePreferences" style="display: none;">
-                                        <span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...
+                                        <span class="spinner-border spinner-border-sm me-1"></span>{{ __('profile.preferences.saving_btn') }}
                                     </span>
                                 </button>
                             </div>

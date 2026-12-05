@@ -23,8 +23,7 @@
         <div class="d-flex align-items-center gap-2">
             <button type="button"
                     class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1.5"
-                    wire:click="resetDefaults"
-                    wire:confirm="Yakin ingin mengembalikan seluruh aturan konfirmasi navigasi ke pengaturan bawaan sistem?"
+                    @click.prevent="$confirmAction($wire, 'resetDefaults', null, 'Yakin ingin mengembalikan seluruh aturan konfirmasi navigasi ke pengaturan bawaan sistem?', true)"
                     wire:loading.attr="disabled"
                     wire:target="resetDefaults"
                     data-bs-toggle="tooltip"

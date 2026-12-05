@@ -135,13 +135,20 @@
                                                 <span>Overwrite Policy</span>
                                                 <x-custom.tooltip-hint text="Tindakan saat berkas bernama sama sudah ada di tujuan: tambahkan waktu unik (Append Timestamp), timpa file lama (Overwrite), atau lewati (Skip)." />
                                             </label>
-                                            <div class="form-control-wrap" wire:ignore>
-                                                <select class="form-select js-select2" data-search="on" id="overwritePolicy_{{ $this->getId() }}" wire:model="overwrite_policy" data-csp-selectbox-id="overwritePolicy_{{ $this->getId() }}" data-csp-selectbox-model="overwrite_policy">
-                                                    <option value="append_timestamp">Append Timestamp</option>
-                                                    <option value="overwrite">Overwrite File Lama</option>
-                                                    <option value="skip">Skip Upload</option>
-                                                </select>
-                                            </div>
+                                            @php
+                                                $overwritePolicyOptions = [
+                                                    ['value' => 'append_timestamp', 'label' => 'Append Timestamp'],
+                                                    ['value' => 'overwrite', 'label' => 'Overwrite File Lama'],
+                                                    ['value' => 'skip', 'label' => 'Skip Upload'],
+                                                ];
+                                            @endphp
+                                            <x-custom.forms.select2
+                                                model="overwrite_policy"
+                                                label="Overwrite Policy"
+                                                placeholder="Pilih Overwrite Policy..."
+                                                :allow-clear="true"
+                                                :is-live="false"
+                                                :data="$overwritePolicyOptions" />
                                         </div>
                                     </div>
                                 </div>

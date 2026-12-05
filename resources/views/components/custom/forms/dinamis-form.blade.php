@@ -280,9 +280,11 @@
                                         <div class="d-flex align-items-center gap-2" @click.stop>
 
                                             <button type="button" class="btn btn-sm btn-outline-danger"
-                                                wire:confirm="Yakin ingin menghapus data ini?"
-                                                wire:click.stop="removeSectionRow('{{ $sectionSlug }}', {{ is_numeric($i) ? (int)$i : json_encode($i) }})">
-                                                <em class="icon ni ni-trash"></em>
+                                                wire:loading.attr="disabled"
+                                                wire:target="removeSectionRow('{{ $sectionSlug }}', {{ is_numeric($i) ? (int)$i : json_encode($i) }})"
+                                                @click.prevent.stop="$confirmActionArgs($wire, 'removeSectionRow', 'Yakin ingin menghapus data ini?', true, '{{ $sectionSlug }}', {{ is_numeric($i) ? (int)$i : json_encode($i) }})">
+                                                <span wire:loading.remove wire:target="removeSectionRow('{{ $sectionSlug }}', {{ is_numeric($i) ? (int)$i : json_encode($i) }})"><em class="icon ni ni-trash"></em></span>
+                                                <span wire:loading wire:target="removeSectionRow('{{ $sectionSlug }}', {{ is_numeric($i) ? (int)$i : json_encode($i) }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                             </button>
 
                                             <em class="icon ni ni-chevron-down"

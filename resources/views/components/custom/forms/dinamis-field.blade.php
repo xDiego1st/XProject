@@ -627,9 +627,11 @@
                                                         <em class="icon ni ni-copy"></em>
                                                     </button>
                                                     <button type="button" class="btn btn-sm btn-outline-danger"
-                                                        wire:confirm="Yakin ingin menghapus data ini?"
-                                                        wire:click="removeRepeaterRow('{{ $path }}', {{ $i }})">
-                                                        <em class="icon ni ni-trash"></em>
+                                                        wire:loading.attr="disabled"
+                                                        wire:target="removeRepeaterRow('{{ $path }}', {{ $i }})"
+                                                        @click.prevent="$confirmActionArgs($wire, 'removeRepeaterRow', 'Yakin ingin menghapus data ini?', true, '{{ $path }}', {{ $i }})">
+                                                        <span wire:loading.remove wire:target="removeRepeaterRow('{{ $path }}', {{ $i }})"><em class="icon ni ni-trash"></em></span>
+                                                        <span wire:loading wire:target="removeRepeaterRow('{{ $path }}', {{ $i }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                                     </button>
                                                     <em class="icon ni ni-chevron-down" :style="open ? 'transform: rotate(180deg)' : ''" style="transition:.2s; margin-left: 4px;"></em>
                                                 </div>

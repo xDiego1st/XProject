@@ -18,7 +18,7 @@
                             <div class="bulk-select-wrap" style="min-width: 210px;" wire:ignore>
                                 <select id="selectBulkActionVisitor"
                                     class="form-select js-select2"
-                                    data-search="on"
+                                    data-search="off"
                                     data-placeholder="Bulk Action"
                                     wire:model="bulkAction">
                                     <option value="">Bulk Action</option>
@@ -29,7 +29,7 @@
                                 class="btn btn-primary btn-sm rounded-3"
                                 :disabled="!bulkActionVal || ({{ empty($selected) && ! $selectAllMatching ? 'true' : 'false' }})"
                                 :class="{ 'disabled': !bulkActionVal || ({{ empty($selected) && ! $selectAllMatching ? 'true' : 'false' }}) }"
-                                wire:click.prevent="bulkButton"
+                                @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus log pengunjung yang dipilih?')"
                                 wire:loading.attr="disabled"
                                 wire:target="bulkButton">
                                 <span wire:loading.remove wire:target="bulkButton">Terapkan</span>

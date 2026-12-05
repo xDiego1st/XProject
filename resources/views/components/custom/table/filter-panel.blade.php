@@ -40,16 +40,16 @@
 
 @once
     @push('styles')
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
     @endpush
     @push('scripts')
-        <script @nonce src="https://cdn.jsdelivr.net/npm/flatpickr" data-navigate-once></script>
+        <script @nonce src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous" data-navigate-once></script>
     @endpush
 @endonce
 
 <div class="d-md-none warga-filter-backdrop" @click="closeWargaFilters($data, $wire)"></div>
 <div class="warga-filter-container" wire:key="filter-panel-{{ $this->getId() ?? 'default' }}" x-data
-    x-init="dispatchDomEvent('reinitSelect2', 50)">
+    x-init="hydrateFilterPanelSelect2($el)">
 
     <!-- Mobile Drag Pull Handle -->
     <div class="d-md-none text-center pb-2">
@@ -64,7 +64,7 @@
     {{-- Header --}}
     <div class="warga-filter-header">
         <div class="warga-filter-header-title">
-            <em class="icon ni {{ $icon }}"></em> {{ $title }}
+            <em class="icon ni {{ $icon }}"></em> {{ ui_trans((string) $title) }}
             @if (method_exists($this, 'getActiveFilterCount') && $this->getActiveFilterCount() > 0)
                 <span class="warga-filter-count">{{ $this->getActiveFilterCount() }}</span>
             @endif
@@ -75,8 +75,8 @@
             style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0 !important; line-height: 1 !important;"
             data-bs-toggle="tooltip"
             data-bs-placement="left"
-            data-bs-title="Tutup panel penyaringan data"
-            title="Tutup panel penyaringan data">
+            data-bs-title="{{ __('table.filter_panel.close') }}"
+            title="{{ __('table.filter_panel.close') }}">
             <em class="icon ni ni-cross" style="font-size: 18px; line-height: 1; margin: 0; display: block;"></em>
         </button>
     </div>
@@ -86,9 +86,11 @@
         @foreach ($filterFields as $field)
             @php
                 $key = $field['key'];
-                $label = $field['label'] ?? ucwords(str_replace(['f_', 'filter_', '_'], ['', '', ' '], $key));
+                $label = ui_trans((string) ($field['label'] ?? ucwords(str_replace(['f_', 'filter_', '_'], ['', '', ' '], $key))));
                 $type = $field['type'] ?? 'text';
-                $placeholder = $field['placeholder'] ?? "Semua {$label}";
+                $placeholder = isset($field['placeholder'])
+                    ? ui_trans((string) $field['placeholder'])
+                    : __('table.filter_panel.all').' '.$label;
                 $col = $field['col'] ?? 'col-md-3 col-sm-6';
                 $debounce = $field['debounce'] ?? '350ms';
                 $selectId = $field['selectId'] ?? "{$key}_select_{$this->getId()}";
@@ -149,7 +151,7 @@
                                 <select class="form-select js-select2" data-search="on"
                                     data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
                                     data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
-                                    <option value="">{{ $placeholder }}</option>
+                                    <option value=""></option>
                                     @foreach ($items as $itemKey => $item)
                                         @php
                                             if (is_object($item)) {
@@ -176,7 +178,7 @@
                                 </select>
                             </div>
                         @elseif ($type === 'select')
-                            {{-- ─── Native Select ─────────────────────── --}}
+                            {{-- ─── Select2 Dropdown (upgraded from native select per Rule 3) ─── --}}
                             @php
                                 $optionsProp = $field['options'] ?? null;
                                 if ($optionsProp) {
@@ -194,42 +196,49 @@
                                 }
                                 $currentValue = $currentFilterValue;
                             @endphp
-                            <select wire:model="{{ $modelBinding }}"
-                                class="form-select form-select-sm warga-filter-select">
-                                <option value="">{{ $placeholder }}</option>
-                                @foreach ($items as $itemKey => $item)
-                                    @php
-                                        if (is_object($item)) {
-                                            $val = $item->id ?? ($item->name ?? $itemKey);
-                                            $lbl = $item->name ?? ($item->label ?? $item);
-                                        } elseif (is_array($item)) {
-                                            $val = $item['value'] ?? ($item['id'] ?? $itemKey);
-                                            $lbl = $item['label'] ?? ($item['name'] ?? $item);
-                                        } else {
-                                            if (is_array($items) && array_is_list($items)) {
-                                                $val = $item;
-                                                $lbl = $item;
+                            <div wire:ignore>
+                                <select class="form-select js-select2" data-search="on"
+                                    data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
+                                    data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
+                                    <option value=""></option>
+                                    @foreach ($items as $itemKey => $item)
+                                        @php
+                                            if (is_object($item)) {
+                                                $val = $item->id ?? ($item->name ?? $itemKey);
+                                                $lbl = $item->name ?? ($item->label ?? $item);
+                                            } elseif (is_array($item)) {
+                                                $val = $item['value'] ?? ($item['id'] ?? $itemKey);
+                                                $lbl = $item['label'] ?? ($item['name'] ?? $item);
                                             } else {
-                                                $val = $itemKey;
-                                                $lbl = $item;
+                                                if (is_array($items) && array_is_list($items)) {
+                                                    $val = $item;
+                                                    $lbl = $item;
+                                                } else {
+                                                    $val = $itemKey;
+                                                    $lbl = $item;
+                                                }
                                             }
-                                        }
-                                    @endphp
-                                    <option value="{{ $val }}" {{ (string)$currentValue === (string)$val ? 'selected' : '' }}>{{ $lbl }}</option>
-                                @endforeach
-                            </select>
+                                        @endphp
+                                        <option value="{{ $val }}" {{ (string)$currentValue === (string)$val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                         @elseif ($type === 'boolean')
-                            {{-- ─── Boolean Select ────────────────────── --}}
+                            {{-- ─── Boolean Select2 (upgraded from native select per Rule 3) ─── --}}
                             @php
                                 $trueLabel = $field['trueLabel'] ?? 'Ya';
                                 $falseLabel = $field['falseLabel'] ?? 'Tidak';
+                                $currentValue = $currentFilterValue;
                             @endphp
-                            <select wire:model="{{ $modelBinding }}"
-                                class="form-select form-select-sm warga-filter-select">
-                                <option value="">{{ $placeholder }}</option>
-                                <option value="1">{{ $trueLabel }}</option>
-                                <option value="0">{{ $falseLabel }}</option>
-                            </select>
+                            <div wire:ignore>
+                                <select class="form-select js-select2" data-search="on"
+                                    data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
+                                    data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
+                                    <option value=""></option>
+                                    <option value="1" {{ (string)$currentValue === '1' ? 'selected' : '' }}>{{ $trueLabel }}</option>
+                                    <option value="0" {{ (string)$currentValue === '0' ? 'selected' : '' }}>{{ $falseLabel }}</option>
+                                </select>
+                            </div>
                         @elseif ($type === 'select2-pluck')
                             {{-- ─── Select2 Pluck (from array of strings) ── --}}
                             @php
@@ -253,7 +262,7 @@
                                 <select class="form-select js-select2" data-search="on"
                                     data-placeholder="{{ $placeholder }}" id="{{ $selectId }}"
                                     data-csp-selectbox-id="{{ $selectId }}" data-csp-selectbox-model="{{ $modelBinding }}" data-csp-selectbox-defer="false">
-                                    <option value="">{{ $placeholder }}</option>
+                                    <option value=""></option>
                                     @foreach ($items as $item)
                                         <option value="{{ $item }}"
                                             {{ (string)$currentValue === (string)$item ? 'selected' : '' }}>
@@ -284,9 +293,9 @@
         <div class="warga-filter-active-info">
             @if (method_exists($this, 'getActiveFilterCount') && $this->getActiveFilterCount() > 0)
                 <em class="icon ni ni-check-circle"></em>
-                <span>{{ $this->getActiveFilterCount() }} filter aktif</span>
+                <span>{{ $this->getActiveFilterCount() }} {{ app()->getLocale() === 'en' ? 'active filter(s)' : 'filter aktif' }}</span>
             @else
-                <span style="opacity: 0.5"><em class="icon ni ni-info"></em> Belum ada filter aktif</span>
+                <span style="opacity: 0.5"><em class="icon ni ni-info"></em> {{ app()->getLocale() === 'en' ? 'No active filters' : 'Belum ada filter aktif' }}</span>
             @endif
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap w-100 justify-content-end">
@@ -296,14 +305,14 @@
                 wire:target="resetFilter"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
-                data-bs-title="Hapus semua penyaringan aktif dan tampilkan kembali seluruh data semula"
-                title="Hapus semua penyaringan aktif dan tampilkan kembali seluruh data semula"
+                data-bs-title="{{ __('table.filter_panel.reset') }}"
+                title="{{ __('table.filter_panel.reset') }}"
                 class="warga-filter-btn-reset btn btn-sm btn-outline-light flex-grow-1 flex-sm-grow-0">
                 <span wire:loading.remove wire:target="resetFilter">
-                    <em class="icon ni ni-reload me-1"></em>Reset
+                    <em class="icon ni ni-reload me-1"></em>{{ __('common.actions.reset') }}
                 </span>
                 <span wire:loading wire:target="resetFilter" style="display: none;">
-                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Mereset...
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>{{ __('common.actions.processing') }}
                 </span>
             </button>
             <button type="button"
@@ -312,24 +321,24 @@
                 wire:target="$refresh"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
-                data-bs-title="Terapkan pilihan penyaringan di atas ke dalam tabel data"
-                title="Terapkan pilihan penyaringan di atas ke dalam tabel data"
+                data-bs-title="{{ __('table.filter_panel.apply') }}"
+                title="{{ __('table.filter_panel.apply') }}"
                 class="btn btn-sm btn-primary flex-grow-1 flex-sm-grow-0 shadow-sm">
                 <span wire:loading.remove wire:target="$refresh">
-                    <em class="icon ni ni-filter me-1"></em>Terapkan Filter
+                    <em class="icon ni ni-filter me-1"></em>{{ app()->getLocale() === 'en' ? 'Apply Filters' : 'Terapkan Filter' }}
                 </span>
                 <span wire:loading wire:target="$refresh" style="display: none;">
-                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memfilter...
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>{{ __('common.actions.processing') }}
                 </span>
             </button>
             <button type="button"
                 @click.prevent="closeWargaFilters($data, $wire)"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
-                data-bs-title="Sembunyikan panel penyaringan tanpa menghapus pilihan saat ini"
-                title="Sembunyikan panel penyaringan tanpa menghapus pilihan saat ini"
+                data-bs-title="{{ __('table.filter_panel.close') }}"
+                title="{{ __('table.filter_panel.close') }}"
                 class="btn btn-sm btn-outline-light text-muted flex-grow-1 flex-sm-grow-0">
-                <em class="icon ni ni-cross me-1"></em>Tutup
+                <em class="icon ni ni-cross me-1"></em>{{ __('common.actions.close') }}
             </button>
         </div>
     </div>

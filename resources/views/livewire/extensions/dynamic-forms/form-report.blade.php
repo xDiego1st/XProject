@@ -69,16 +69,19 @@
                                     <span>Analisis Field Terindeks</span>
                                     <x-custom.tooltip-hint text="Pilih salah satu kolom pertanyaan bertanda Searchable untuk menampilkan grafik perbandingan jawaban atau nilai rata-ratanya." />
                                 </label>
-                                <div wire:ignore wire:key="df-report-field-wrap">
-                                    <select id="dfReportFieldSelect" class="form-select" data-search="on" data-placeholder="Pilih Field...">
-                                        <option value="">-- Pilih Field --</option>
-                                        @foreach ($reportableFields as $rf)
-                                            <option value="{{ $rf['field_key'] }}" {{ $selectedFieldKey === $rf['field_key'] ? 'selected' : '' }}>
-                                                {{ $rf['label'] }} ({{ $rf['type'] }})
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @php
+                                    $reportableFieldOptions = collect($reportableFields)->map(fn ($rf) => [
+                                        'value' => (string) $rf['field_key'],
+                                        'label' => $rf['label'] . ' (' . $rf['type'] . ')',
+                                    ])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="selectedFieldKey"
+                                    label="Analisis Field Terindeks"
+                                    placeholder="Pilih Field..."
+                                    :allow-clear="true"
+                                    :is-live="true"
+                                    :data="$reportableFieldOptions" />
                             </div>
                             <div class="col-md-2">
                                 <button type="button"
@@ -276,33 +279,4 @@
             background-color: #203247 !important;
         }
     </style>
-
-    <script @nonce>
-        document.addEventListener('livewire:init', () => {
-            const initReportSelect2 = (attempts = 0) => {
-                if (typeof window.jQuery === 'undefined' || typeof window.jQuery.fn.select2 === 'undefined') {
-                    if (attempts < 20) {
-                        setTimeout(() => initReportSelect2(attempts + 1), 150);
-                    }
-                    return;
-                }
-
-                const $el = window.jQuery('#dfReportFieldSelect');
-                if (!$el.length) return;
-                if ($el.data('select2')) {
-                    $el.select2('destroy');
-                }
-                $el.select2({
-                    width: '100%',
-                    dropdownAutoWidth: false,
-                    minimumResultsForSearch: 0,
-                }).on('change', function () {
-                    @this.set('selectedFieldKey', window.jQuery(this).val() ?? '');
-                });
-            };
-
-            initReportSelect2();
-            Livewire.hook('morphed', () => setTimeout(() => initReportSelect2(), 50));
-        });
-    </script>
 </div>

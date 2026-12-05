@@ -50,10 +50,10 @@
                                                 <td class="text-center fw-semibold">{{ number_format((int) $prov->identities_count) }}</td>
                                                 <td class="text-end pe-4">
                                                     <button type="button" class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                        wire:click="deleteProvider({{ $prov->id }})"
-                                                        wire:confirm="Hapus provider OIDC '{{ $prov->name }}'?"
+                                                        @click.prevent="$confirmAction($wire, 'deleteProvider', {{ $prov->id }}, 'Hapus provider OIDC &quot;{{ addslashes($prov->name) }}&quot;?', true)"
                                                         wire:loading.attr="disabled" wire:target="deleteProvider({{ $prov->id }})">
-                                                        <em class="icon ni ni-trash"></em>
+                                                        <span wire:loading.remove wire:target="deleteProvider({{ $prov->id }})"><em class="icon ni ni-trash"></em></span>
+                                                        <span wire:loading wire:target="deleteProvider({{ $prov->id }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                                     </button>
                                                 </td>
                                             </tr>

@@ -6,11 +6,8 @@
 
 @font-face {
     font-family: "Nioicon";
-    src: url("../fonts/Nioicon.eot");
-    src: url("../fonts/Nioicon.eot#iefix") format("embedded-opentype"),
-         url("../fonts/Nioicon.ttf") format("truetype"),
-         url("../fonts/Nioicon.woff") format("woff"),
-         url("../fonts/Nioicon.svg#Nioicon") format("svg");
+    src: url("../fonts/Nioicon.woff") format("woff"),
+         url("../fonts/Nioicon.ttf") format("truetype");
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -734,13 +731,97 @@ body.dark-mode .login-notice-footer {
     border-top-color: #203247 !important;
 }
 
+@media (max-width: 767.98px) {
+    .auth-shell input[type="text"],
+    .auth-shell input[type="email"],
+    .auth-shell input[type="password"],
+    .auth-shell input[type="tel"],
+    .auth-shell input[type="number"],
+    .auth-shell select,
+    .auth-shell textarea {
+        font-size: 16px !important;
+    }
+}
+
 @media (max-width: 575.98px) {
+    .auth-shell {
+        padding: 1rem 0.75rem;
+    }
+
     .auth-card {
-        padding: 1.5rem 1.25rem;
+        padding: 1.35rem 1.1rem;
     }
 
     .login-notice-footer {
         flex-direction: column-reverse;
         align-items: stretch;
     }
+}
+
+@media (max-width: 359.98px) {
+    .auth-shell {
+        padding: 0.75rem 0.5rem;
+    }
+
+    .auth-card {
+        padding: 1.15rem 0.9rem;
+    }
+}
+
+/* Guest Segmented Language Switcher (Light & 5 Quad-Ancestor Dark Mode) */
+.auth-locale-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    gap: 2px;
+}
+
+.auth-locale-btn {
+    border: 0;
+    background: transparent;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    height: 30px;
+    min-width: 34px;
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-locale-btn.is-active {
+    background: var(--app-primary, #0971fe);
+    color: #ffffff;
+}
+
+.dark-mode .auth-locale-switch,
+[data-theme="dark"] .auth-locale-switch,
+[data-bs-theme="dark"] .auth-locale-switch,
+html.dark-mode .auth-locale-switch,
+body.dark-mode .auth-locale-switch {
+    background: #141c26 !important;
+    border-color: #263950 !important;
+}
+
+.dark-mode .auth-locale-btn,
+[data-theme="dark"] .auth-locale-btn,
+[data-bs-theme="dark"] .auth-locale-btn,
+html.dark-mode .auth-locale-btn,
+body.dark-mode .auth-locale-btn {
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .auth-locale-btn.is-active,
+[data-theme="dark"] .auth-locale-btn.is-active,
+[data-bs-theme="dark"] .auth-locale-btn.is-active,
+html.dark-mode .auth-locale-btn.is-active,
+body.dark-mode .auth-locale-btn.is-active {
+    background: var(--app-primary, #38bdf8) !important;
+    color: #0b111a !important;
 }

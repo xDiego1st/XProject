@@ -238,7 +238,7 @@
                                         <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('selectBulkActionQueue')">
                                             <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                                 <select id="selectBulkActionQueue" class="form-select js-select2"
-                                                    data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                                    data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                     data-csp-selectbox-id="selectBulkActionQueue" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                     <option value="">Pilih Aksi Massal...</option>
                                                     @foreach ($this->bulkActionLabels() as $actKey => $actLabel)
@@ -248,7 +248,7 @@
                                             </div>
 
                                             <button type="button" class="btn btn-sm btn-primary rounded-3"
-                                                wire:click.prevent="bulkButton"
+                                                @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses failed job yang dipilih?')"
                                                 wire:loading.attr="disabled"
                                                 wire:target="bulkButton"
                                                 :disabled="!bulkActionVal || {{ $this->hasBulkSelection($failedJobs->total()) ? 'false' : 'true' }}"

@@ -14,7 +14,7 @@
     </div>
 </div>
 @push('scripts')
-    <script @nonce src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    <script @nonce src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js" integrity="sha384-WlgD02h8MN9icrgEOX8hj4xb9fs/MgaMecdLh5G2cdgDLPn1DNJSm6o2/MMVPt7m" crossorigin="anonymous"></script>
     <script @nonce>
         document.addEventListener('alpine:init', () => {
             Alpine.data('signaturePad', (model) => ({
@@ -95,7 +95,11 @@
 
                 save() {
                     if (this.signaturePadInstance.isEmpty()) {
-                        alert('Tanda tangan masih kosong.')
+                        if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+                            window.toastMagic.warning('Perhatian', 'Tanda tangan masih kosong.')
+                        } else if (typeof Swal !== 'undefined') {
+                            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Tanda tangan masih kosong.' })
+                        }
                         return
                     }
                     const base64 = this.signaturePadInstance.toDataURL('image/png')

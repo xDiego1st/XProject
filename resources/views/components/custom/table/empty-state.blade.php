@@ -1,9 +1,14 @@
 @props([
     'colspan' => 6,
     'icon' => 'ni-inbox',
-    'title' => 'Tidak ada data ditemukan',
-    'description' => 'Belum ada data tercatat atau coba sesuaikan kata kunci pencarian dan filter.',
+    'title' => null,
+    'description' => null,
 ])
+
+@php
+    $resolvedTitle = $title !== null ? ui_trans((string) $title) : __('table.empty_state.default_title');
+    $resolvedDescription = $description !== null ? ui_trans((string) $description) : __('table.empty_state.default_desc');
+@endphp
 
 <tr>
     <td colspan="{{ $colspan }}" class="text-center py-5">
@@ -12,9 +17,9 @@
                 style="width: 64px; height: 64px;">
                 <em class="icon ni {{ $icon }} fs-28px text-secondary"></em>
             </div>
-            <h6 class="fw-bold text-dark mb-1">{{ $title }}</h6>
+            <h6 class="fw-bold text-dark mb-1">{{ $resolvedTitle }}</h6>
             <p class="text-muted small mb-3" style="max-width: 360px;">
-                {{ $description }}
+                {{ $resolvedDescription }}
             </p>
             @if ($slot->isNotEmpty())
                 <div>

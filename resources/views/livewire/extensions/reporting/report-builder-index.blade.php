@@ -94,11 +94,11 @@
                                                         @endif
                                                         @if ($canManage)
                                                             <button type="button" class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                                wire:click="deleteReport({{ $rep->id }})"
-                                                                wire:confirm="Hapus laporan '{{ $rep->name }}'?"
+                                                                @click.prevent="$confirmAction($wire, 'deleteReport', {{ $rep->id }}, 'Hapus laporan &quot;{{ addslashes($rep->name) }}&quot;?', true)"
                                                                 wire:loading.attr="disabled"
                                                                 wire:target="deleteReport({{ $rep->id }})">
-                                                                <em class="icon ni ni-trash"></em>
+                                                                <span wire:loading.remove wire:target="deleteReport({{ $rep->id }})"><em class="icon ni ni-trash"></em></span>
+                                                                <span wire:loading wire:target="deleteReport({{ $rep->id }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                                             </button>
                                                         @endif
                                                     </div>
@@ -132,18 +132,33 @@
                                                 </div>
                                                 <div class="col-md-5">
                                                     <label class="form-label fw-semibold">Format Output</label>
-                                                    <select class="form-select" wire:model="format">
-                                                        <option value="xlsx">Excel Streaming (.xlsx)</option>
-                                                        <option value="csv">CSV UTF-8 BOM (.csv)</option>
-                                                    </select>
+                                                    <x-custom.forms.select2
+                                                        model="format"
+                                                        label="Format Output"
+                                                        placeholder="Pilih Format Output..."
+                                                        :required="true"
+                                                        :allow-clear="false"
+                                                        :data="[
+                                                            ['value' => 'xlsx', 'label' => 'Excel Streaming (.xlsx)'],
+                                                            ['value' => 'csv', 'label' => 'CSV UTF-8 BOM (.csv)'],
+                                                        ]" />
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Sumber Data Terotorisasi <span class="text-danger">*</span></label>
-                                                    <select class="form-select" wire:model.live="sourceKey">
-                                                        @foreach ($authorizedSources as $srcKey => $src)
-                                                            <option value="{{ $srcKey }}">{{ $src->label() }} — {{ $src->description() }}</option>
-                                                        @endforeach
-                                                    </select>
+                                                    @php
+                                                        $reportSourceOptions = collect($authorizedSources)->map(fn ($src, $srcKey) => [
+                                                            'value' => (string) $srcKey,
+                                                            'label' => $src->label() . ' — ' . $src->description(),
+                                                        ])->values()->all();
+                                                    @endphp
+                                                    <x-custom.forms.select2
+                                                        model="sourceKey"
+                                                        label="Sumber Data Terotorisasi"
+                                                        placeholder="Pilih Sumber Data..."
+                                                        :required="true"
+                                                        :allow-clear="false"
+                                                        :is-live="true"
+                                                        :data="$reportSourceOptions" />
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Kolom yang Diekspor <span class="text-danger">*</span></label>

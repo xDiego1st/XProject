@@ -11,6 +11,9 @@
 ])
 
 @php
+    $label = ui_trans((string) $label);
+    $tooltip = $tooltip !== null ? ui_trans((string) $tooltip) : null;
+    $loadingLabel = $loadingLabel !== null ? ui_trans((string) $loadingLabel) : __('common.actions.processing');
     $target = $wireTarget ?: $wireClick;
     $itemClass = 'dropdown-item exec-more-item' . ($danger ? ' text-danger' : '');
 @endphp

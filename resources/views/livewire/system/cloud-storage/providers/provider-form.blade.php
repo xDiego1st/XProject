@@ -48,14 +48,21 @@
                                     <p class="text-soft small mb-4">Pilih driver penyimpanan dan tentukan nama serta root folder jail.</p>
 
                                     <div class="form-group">
-                                        <label class="form-label" for="driverSelect_{{ $this->getId() }}">Driver <span class="text-danger">*</span></label>
-                                        <div class="form-control-wrap" wire:ignore>
-                                            <select class="form-select js-select2" data-search="on" id="driverSelect_{{ $this->getId() }}" wire:model.live="driver" data-csp-selectbox-id="driverSelect_{{ $this->getId() }}" data-csp-selectbox-model="driver">
-                                                <option value="local">Local Storage (Private/Public)</option>
-                                                <option value="s3">S3-Compatible (AWS / MinIO / R2)</option>
-                                                <option value="gdrive">Google Drive (OAuth 2.0)</option>
-                                            </select>
-                                        </div>
+                                        <label class="form-label" for="driver_{{ $this->getId() }}">Driver <span class="text-danger">*</span></label>
+                                        @php
+                                            $driverOptions = [
+                                                ['value' => 'local', 'label' => 'Local Storage (Private/Public)'],
+                                                ['value' => 's3', 'label' => 'S3-Compatible (AWS / MinIO / R2)'],
+                                                ['value' => 'gdrive', 'label' => 'Google Drive (OAuth 2.0)'],
+                                            ];
+                                        @endphp
+                                        <x-custom.forms.select2
+                                            model="driver"
+                                            label="Driver"
+                                            placeholder="Pilih Driver..."
+                                            :allow-clear="true"
+                                            :is-live="true"
+                                            :data="$driverOptions" />
                                         @error('driver')
                                             <span class="text-danger small">{{ $message }}</span>
                                         @enderror
@@ -102,13 +109,20 @@
                                         <h5 class="title mb-3">Konfigurasi Local Disk</h5>
                                         <div class="form-group">
                                             <label class="form-label" for="localDisk_{{ $this->getId() }}">Filesystem Disk</label>
-                                            <div class="form-control-wrap" wire:ignore>
-                                                <select class="form-select js-select2" data-search="on" id="localDisk_{{ $this->getId() }}" wire:model="localDisk" data-csp-selectbox-id="localDisk_{{ $this->getId() }}" data-csp-selectbox-model="localDisk">
-                                                    <option value="private">private (storage/app/private)</option>
-                                                    <option value="local">local (storage/app)</option>
-                                                    <option value="public">public (storage/app/public)</option>
-                                                </select>
-                                            </div>
+                                            @php
+                                                $localDiskOptions = [
+                                                    ['value' => 'private', 'label' => 'private (storage/app/private)'],
+                                                    ['value' => 'local', 'label' => 'local (storage/app)'],
+                                                    ['value' => 'public', 'label' => 'public (storage/app/public)'],
+                                                ];
+                                            @endphp
+                                            <x-custom.forms.select2
+                                                model="localDisk"
+                                                label="Filesystem Disk"
+                                                placeholder="Pilih Filesystem Disk..."
+                                                :allow-clear="true"
+                                                :is-live="false"
+                                                :data="$localDiskOptions" />
                                         </div>
                                     @elseif ($driver === 's3')
                                         <h5 class="title mb-3">Konfigurasi S3-Compatible</h5>

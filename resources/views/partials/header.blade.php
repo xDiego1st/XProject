@@ -6,17 +6,17 @@
                     data-target="sidebarMenu"
                     data-bs-toggle="tooltip"
                     data-bs-placement="bottom"
-                    data-bs-title="Kecilkan atau lebarkan menu samping agar ruang kerja lebih lega"
-                    title="Kecilkan atau lebarkan menu samping agar ruang kerja lebih lega">
+                    data-bs-title="{{ __('navigation.header.toggle_sidebar_tooltip') }}"
+                    title="{{ __('navigation.header.toggle_sidebar_tooltip') }}">
                     <em class="icon ni ni-menu"></em>
                 </a>
                 <a href="#" class="nk-nav-toggle nk-quick-nav-icon d-xl-none"
                     data-target="sidebarMenu"
-                    aria-label="Buka Menu Sidebar"
+                    aria-label="{{ __('navigation.header.open_sidebar_aria') }}"
                     data-bs-toggle="tooltip"
                     data-bs-placement="bottom"
-                    data-bs-title="Buka menu navigasi utama aplikasi"
-                    title="Buka menu navigasi utama aplikasi">
+                    data-bs-title="{{ __('navigation.header.open_sidebar_tooltip') }}"
+                    title="{{ __('navigation.header.open_sidebar_tooltip') }}">
                     <em class="icon ni ni-menu"></em>
                 </a>
             </div>
@@ -27,7 +27,7 @@
                 </a>
             </div><!-- .nk-header-brand --> --}}
             <!-- Breadcrumbs Container -->
-            <div class="nk-header-search ms-3 ms-xxl-0">
+            <div class="nk-header-search ms-1 ms-sm-2 ms-xxl-0">
                 <nav class="breadcrumb-wrapper" aria-label="breadcrumb">
                     <!-- Desktop Version -->
                     <ol class="breadcrumb breadcrumb-desktop d-none d-lg-flex">
@@ -38,11 +38,11 @@
                                         <a href="{{ $breadcrumb->url }}" wire:navigate class="breadcrumb-link">
                                             <i class="icon ni ni-home-alt me-1"
                                                 style="display: {{ $index === 0 ? 'inline' : 'none' }}"></i>
-                                            {{ $breadcrumb->title }}
+                                            {{ ui_trans($breadcrumb->title) }}
                                         </a>
                                     @else
                                         <span class="breadcrumb-current">
-                                            {{ $breadcrumb->title }}
+                                            {{ ui_trans($breadcrumb->title) }}
                                         </span>
                                     @endif
                                 </li>
@@ -54,11 +54,11 @@
                                         <a href="{{ $breadcrumb->url }}" wire:navigate class="breadcrumb-link">
                                             <i class="icon ni ni-home-alt me-1"
                                                 style="display: {{ $index === 0 ? 'inline' : 'none' }}"></i>
-                                            {{ $breadcrumb->title }}
+                                            {{ ui_trans($breadcrumb->title) }}
                                         </a>
                                     @else
                                         <span class="breadcrumb-current">
-                                            {{ $breadcrumb->title }}
+                                            {{ ui_trans($breadcrumb->title) }}
                                         </span>
                                     @endif
                                 </li>
@@ -96,11 +96,11 @@
 
                             <div class="breadcrumb-mobile-info">
                                 <div class="breadcrumb-mobile-current">
-                                    {{ $currentItem->title }}
+                                    {{ ui_trans($currentItem->title) }}
                                 </div>
                                 @if ($totalItems > 1)
                                     <div class="breadcrumb-mobile-path">
-                                        {{ $totalItems }} level{{ $totalItems > 1 ? 's' : '' }}
+                                        {{ $totalItems }} {{ __('navigation.header.levels_suffix') }}
                                     </div>
                                 @endif
                             </div>
@@ -119,7 +119,7 @@
                                                         <a class="dropdown-item" href="{{ $breadcrumb->url }}">
                                                             <i
                                                                 class="icon ni ni-{{ $loop->first ? 'home-alt' : 'folder' }} me-2"></i>
-                                                            {{ $breadcrumb->title }}
+                                                            {{ ui_trans($breadcrumb->title) }}
                                                         </a>
                                                     @endif
                                                 </li>
@@ -133,7 +133,7 @@
                                                         <a class="dropdown-item" href="{{ $breadcrumb->url }}">
                                                             <i
                                                                 class="icon ni ni-{{ $loop->first ? 'home-alt' : 'folder' }} me-2"></i>
-                                                            {{ $breadcrumb->title }}
+                                                            {{ ui_trans($breadcrumb->title) }}
                                                         </a>
                                                     @endif
                                                 </li>
@@ -150,10 +150,10 @@
                 <ul
                     class="mb-0 nk-quick-nav d-flex align-items-center justify-content-center justify-content-sm-end ps-0 list-unstyled">
 
-                    <li class="mr-2 d-none d-lg-block"
+                    <li class="me-2 d-none d-lg-block"
                         data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
-                        data-bs-title="Tanggal operasional sistem hari ini">
+                        data-bs-title="{{ __('navigation.header.operational_date_tooltip') }}">
                         <ul class="nk-quick-nav">
                             <div class="nk-news-icon">
                                 <em class="icon ni ni-calender-date"></em>
@@ -165,45 +165,70 @@
                     </li>
                     <li class="header-right-item">
                         <button type="button"
-                            class="btn btn-sm btn-outline-light border rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5 text-body"
+                            class="btn btn-sm btn-outline-light border rounded-pill px-2 px-md-3 py-1 d-inline-flex align-items-center justify-content-center gap-1 text-body header-search-trigger-btn"
                             data-open-command-palette="true"
                             data-bs-toggle="tooltip"
                             data-bs-placement="bottom"
-                            data-bs-title="Buka Global Command Palette (Ctrl+K)"
-                            aria-label="Global Command Palette">
+                            data-bs-title="{{ __('navigation.header.command_palette_tooltip') }}"
+                            aria-label="{{ __('navigation.header.command_palette_tooltip') }}">
                             <em class="icon ni ni-search fs-14px text-primary"></em>
-                            <span class="d-none d-md-inline fs-11px fw-semibold">Cari</span>
+                            <span class="d-none d-md-inline fs-11px fw-semibold">{{ __('navigation.header.search_short') }}</span>
                             <kbd class="d-none d-lg-inline fs-10px px-1 py-0 bg-light text-muted border rounded">⌘K</kbd>
                         </button>
                     </li>
                     @php
                         $currentAppLocale = app()->getLocale() === 'en' ? 'en' : 'id';
-                        $nextAppLocale = $currentAppLocale === 'en' ? 'id' : 'en';
                     @endphp
-                    <li class="header-right-item">
-                        <form method="POST" action="{{ route('admin.account.locale.update') }}" class="d-inline">
-                            @csrf
-                            <input type="hidden" name="locale" value="{{ $nextAppLocale }}">
-                            <button type="submit"
-                                class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-bold fs-11px"
-                                data-bs-toggle="tooltip"
-                                data-bs-placement="bottom"
-                                data-bs-title="Ganti bahasa antarmuka ke {{ strtoupper($nextAppLocale) }}"
-                                aria-label="Ganti bahasa">
-                                {{ strtoupper($currentAppLocale) }}
-                            </button>
-                        </form>
+                    <li class="header-right-item dropdown d-none d-sm-inline-flex header-locale-topbar">
+                        <button type="button"
+                            class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-bold fs-11px d-inline-flex align-items-center gap-1 header-locale-trigger"
+                            data-bs-toggle="dropdown"
+                            data-bs-display="static"
+                            aria-expanded="false"
+                            title="{{ __('navigation.header.language_tooltip') }}"
+                            aria-label="{{ __('common.locale.choose_language') }}">
+                            <em class="icon ni ni-globe fs-12px"></em>
+                            <span>{{ strtoupper($currentAppLocale) }}</span>
+                            <em class="icon ni ni-chevron-down fs-10px opacity-75"></em>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end header-locale-dropdown py-1">
+                            <div class="px-3 py-1 fs-11px text-muted fw-semibold border-bottom mb-1">
+                                {{ __('common.locale.choose_language') }}
+                            </div>
+                            <form method="POST" action="{{ route('locale.switch') }}">
+                                @csrf
+                                <input type="hidden" name="locale" value="id">
+                                <button type="submit"
+                                    class="dropdown-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 fs-13px {{ $currentAppLocale === 'id' ? 'active fw-semibold' : '' }}">
+                                    <span>{{ __('common.locale.id_label') }}</span>
+                                    @if ($currentAppLocale === 'id')
+                                        <em class="icon ni ni-check text-primary fs-14px"></em>
+                                    @endif
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('locale.switch') }}">
+                                @csrf
+                                <input type="hidden" name="locale" value="en">
+                                <button type="submit"
+                                    class="dropdown-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 fs-13px {{ $currentAppLocale === 'en' ? 'active fw-semibold' : '' }}">
+                                    <span>{{ __('common.locale.en_label') }}</span>
+                                    @if ($currentAppLocale === 'en')
+                                        <em class="icon ni ni-check text-primary fs-14px"></em>
+                                    @endif
+                                </button>
+                            </form>
+                        </div>
                     </li>
                     <livewire:notification-component />
 
-                    <li class="header-right-item d-none d-md-block">
+                    <li class="header-right-item d-none d-lg-block">
                         <button class="p-0 bg-transparent border-0 fullscreen-btn"
                             id="fullscreen-button"
                             aria-label="Fullscreen"
                             data-bs-toggle="tooltip"
                             data-bs-placement="bottom"
-                            data-bs-title="Tampilkan halaman kerja dalam mode layar penuh (Fullscreen)"
-                            title="Tampilkan halaman kerja dalam mode layar penuh (Fullscreen)">
+                            data-bs-title="{{ __('navigation.header.fullscreen_tooltip') }}"
+                            title="{{ __('navigation.header.fullscreen_tooltip') }}">
                             <i class="material-symbols-outlined text-body">fullscreen</i>
                         </button>
                     </li>
@@ -211,14 +236,14 @@
                         <div class="light-dark"
                             data-bs-toggle="tooltip"
                             data-bs-placement="bottom"
-                            data-bs-title="Ganti tampilan warna layar antara Mode Terang (Light) dan Mode Gelap (Dark)">
+                            data-bs-title="{{ __('navigation.header.theme_tooltip') }}">
                             <x-theme-toggle size="sm" id="switch-toggle" />
                         </div>
                     </li>
                     <li class="dropdown user-dropdown">
                         <a href="#" class="dropdown-toggle me-n1"
                             data-bs-toggle="dropdown"
-                            data-tooltip="Buka menu profil saya, pengaturan keamanan akun, dan tombol keluar sesi"
+                            data-tooltip="{{ __('navigation.header.user_menu_tooltip') }}"
                             data-bs-placement="bottom">
                             <div class="user-toggle">
                                 <x-user-avatar />
@@ -243,16 +268,37 @@
                             <div class="dropdown-inner">
                                 <ul class="link-list">
                                     <li><a href="{{ route('admin.profile.show', ['tab' => 'profile']) }}" wire:navigate><em
-                                                class="icon ni ni-user-alt"></em><span>View
-                                                Profile</span></a></li>
+                                                class="icon ni ni-user-alt"></em><span>{{ __('navigation.header.view_profile') }}</span></a></li>
                                     <li><a href="{{ route('admin.profile.show', ['tab' => 'security']) }}" wire:navigate><em
-                                                class="icon ni ni-setting-alt"></em><span>Account
-                                                Setting</span></a></li>
+                                                class="icon ni ni-setting-alt"></em><span>{{ __('navigation.header.account_settings') }}</span></a></li>
                                     <li><a href="{{ route('admin.profile.show', ['tab' => 'sessions']) }}" wire:navigate><em
-                                                class="icon ni ni-activity-alt"></em><span>Login
-                                                Activity</span></a></li>
+                                                class="icon ni ni-activity-alt"></em><span>{{ __('navigation.header.login_activity') }}</span></a></li>
                                     <li><a href="{{ route('admin.account.my-activity') }}" wire:navigate><em
-                                                class="icon ni ni-history"></em><span>Aktivitas Saya</span></a></li>
+                                                class="icon ni ni-history"></em><span>{{ __('navigation.header.my_activity') }}</span></a></li>
+                                    <li class="d-sm-none border-top mt-1 pt-1">
+                                        <form method="POST" action="{{ route('locale.switch') }}">
+                                            @csrf
+                                            <input type="hidden" name="locale" value="id">
+                                            <a href="#" data-csp-submit-closest-form role="button" class="d-flex align-items-center justify-content-between {{ $currentAppLocale === 'id' ? 'text-primary fw-semibold' : '' }}">
+                                                <span><em class="icon ni ni-globe"></em>{{ __('common.locale.id_label') }}</span>
+                                                @if ($currentAppLocale === 'id')
+                                                    <em class="icon ni ni-check text-primary"></em>
+                                                @endif
+                                            </a>
+                                        </form>
+                                    </li>
+                                    <li class="d-sm-none">
+                                        <form method="POST" action="{{ route('locale.switch') }}">
+                                            @csrf
+                                            <input type="hidden" name="locale" value="en">
+                                            <a href="#" data-csp-submit-closest-form role="button" class="d-flex align-items-center justify-content-between {{ $currentAppLocale === 'en' ? 'text-primary fw-semibold' : '' }}">
+                                                <span><em class="icon ni ni-globe"></em>{{ __('common.locale.en_label') }}</span>
+                                                @if ($currentAppLocale === 'en')
+                                                    <em class="icon ni ni-check text-primary"></em>
+                                                @endif
+                                            </a>
+                                        </form>
+                                    </li>
                                 </ul>
                             </div>
                             <div class="dropdown-inner">
@@ -263,8 +309,7 @@
                                             <a href="{{ route('logout') }}"
                                                 data-csp-submit-closest-form
                                                 role="button">
-                                                <em class="icon ni ni-signout"></em><span>Sign
-                                                    out</span>
+                                                <em class="icon ni ni-signout"></em><span>{{ __('navigation.header.sign_out') }}</span>
                                             </a>
                                         </form>
                                     </li>

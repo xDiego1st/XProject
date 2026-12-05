@@ -66,7 +66,7 @@
             </div>
 
             <!-- Hero User Profile Cockpit Banner -->
-            <div class="user-hero-card p-4 mb-4">
+            <div class="user-hero-card p-3 p-sm-4 mb-4">
                 <div class="row g-4 align-items-center position-relative" style="z-index: 2;">
                     <div class="col-xxl-7 col-xl-6 col-lg-12">
                         <div class="d-flex align-items-center flex-wrap flex-sm-nowrap gap-4">
@@ -114,13 +114,13 @@
                                         title="Username: {{ $targetUser->username }}">
                                         <span class="at-icon">&#64;</span><span>{{ $targetUser->username }}</span>
                                     </span>
-                                    <span class="badge rounded-pill px-2.5 py-1"
-                                        style="background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.25);">
+                                    <span class="badge rounded-pill px-2 py-1 text-break"
+                                        style="background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.25); max-width: 100%; white-space: normal;">
                                         <em class="icon ni ni-mail text-info me-1"></em>{{ $targetUser->email }}
                                     </span>
                                     @if ($userPhone)
                                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $userPhone) }}"
-                                            target="_blank" class="badge rounded-pill px-2.5 py-1 text-decoration-none"
+                                            target="_blank" class="badge rounded-pill px-2 py-1 text-decoration-none"
                                             style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25);"
                                             title="Kirim Chat WhatsApp">
                                             <em class="icon ni ni-whatsapp text-success me-1"></em>{{ $userPhone }}

@@ -49,29 +49,39 @@
 // 1. SweetAlert Confirmation for Livewire actions
 window.confirmAction = function(wire, method, arg = null, message = 'Yakin ingin melanjutkan tindakan ini?', isDanger = true) {
     if (typeof Swal === 'undefined') {
-        if (confirm(message)) {
-            if (arg !== undefined && arg !== null) {
-                Array.isArray(arg) ? wire[method](...arg) : wire[method](arg);
-            } else {
-                wire[method]();
-            }
+        if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+            window.toastMagic.warning('Konfirmasi Tidak Tersedia', message);
         }
         return;
     }
 
-    Swal.fire({
-        title: 'Apakah Anda Yakin?',
+    const i18n = (typeof window !== 'undefined' && window.__i18n) ? window.__i18n : {};
+    const isSwal10Plus = typeof Swal.version === 'string' && !Swal.version.startsWith('9.');
+    const closeProp = isSwal10Plus ? 'didClose' : 'onClose';
+
+    const swalConfig = {
+        title: i18n.are_you_sure || 'Apakah Anda Yakin?',
         text: message,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan',
-        cancelButtonText: 'Batal',
+        reverseButtons: true,
+        scrollbarPadding: false,
+        heightAuto: false,
+        confirmButtonText: isDanger ? (i18n.confirm_delete || 'Ya, Hapus') : (i18n.confirm_proceed || 'Ya, Lanjutkan'),
+        cancelButtonText: i18n.cancel || 'Batal',
         customClass: {
-            confirmButton: isDanger ? 'btn btn-danger' : 'btn btn-primary',
-            cancelButton: 'btn btn-light ms-1'
+            confirmButton: isDanger ? 'btn btn-danger rounded-pill px-4' : 'btn btn-primary rounded-pill px-4',
+            cancelButton: 'btn btn-outline-secondary rounded-pill px-4 me-2'
         },
         buttonsStyling: false
-    }).then(function(result) {
+    };
+    swalConfig[closeProp] = function() {
+        if (typeof window.purgeOrphanedBackdrops === 'function') {
+            window.purgeOrphanedBackdrops();
+        }
+    };
+
+    Swal.fire(swalConfig).then(function(result) {
         if (result.isConfirmed) {
             if (arg !== undefined && arg !== null) {
                 Array.isArray(arg) ? wire[method](...arg) : wire[method](arg);
@@ -82,40 +92,65 @@ window.confirmAction = function(wire, method, arg = null, message = 'Yakin ingin
     });
 };
 
+window.confirmActionArgs = function(wire, method, message = 'Yakin ingin melanjutkan tindakan ini?', isDanger = true, ...args) {
+    return window.confirmAction(wire, method, args, message, isDanger);
+};
+
 window.swalConfirmAction = window.confirmAction;
 
-window.swalConfirm = function(target, message = 'Yakin ingin melanjutkan tindakan ini?', isDanger = true, extraMessage = '', extraIsDanger = true) {
+window.swalConfirm = function(target, message = '', isDanger = true, extraMessage = '', extraIsDanger = true) {
+    const i18n = (typeof window !== 'undefined' && window.__i18n) ? window.__i18n : {};
+    const defaultMsg = i18n.are_you_sure || 'Yakin ingin melanjutkan tindakan ini?';
+    const resolvedMessage = message || defaultMsg;
+
     if (typeof target === 'function') {
         if (typeof Swal === 'undefined') {
-            if (confirm(message)) target();
+            if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+                window.toastMagic.warning('Konfirmasi Tidak Tersedia', resolvedMessage);
+            }
             return;
         }
-        Swal.fire({
-            title: 'Apakah Anda Yakin?',
-            text: message,
+        const isSwal10Plus = typeof Swal.version === 'string' && !Swal.version.startsWith('9.');
+        const closeProp = isSwal10Plus ? 'didClose' : 'onClose';
+
+        const swalConfig = {
+            title: i18n.are_you_sure || 'Apakah Anda Yakin?',
+            text: resolvedMessage,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonText: isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan',
-            cancelButtonText: 'Batal',
+            reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false,
+            confirmButtonText: isDanger ? (i18n.confirm_delete || 'Ya, Hapus') : (i18n.confirm_proceed || 'Ya, Lanjutkan'),
+            cancelButtonText: i18n.cancel || 'Batal',
             customClass: {
-                confirmButton: isDanger ? 'btn btn-danger' : 'btn btn-primary',
-                cancelButton: 'btn btn-light ms-1'
+                confirmButton: isDanger ? 'btn btn-danger rounded-pill px-4' : 'btn btn-primary rounded-pill px-4',
+                cancelButton: 'btn btn-outline-secondary rounded-pill px-4 me-2'
             },
             buttonsStyling: false
-        }).then(function(result) {
+        };
+        swalConfig[closeProp] = function() {
+            if (typeof window.purgeOrphanedBackdrops === 'function') {
+                window.purgeOrphanedBackdrops();
+            }
+        };
+
+        Swal.fire(swalConfig).then(function(result) {
             if (result.isConfirmed) {
                 target();
             }
         });
     } else if (target && typeof target === 'object' && typeof message === 'string') {
         // Overload: swalConfirm($wire, 'deleteService', '8', 'Pesan...', true)
-        window.confirmAction(target, message, isDanger, extraMessage || 'Yakin ingin melanjutkan tindakan ini?', extraIsDanger);
+        window.confirmAction(target, message, isDanger, extraMessage || defaultMsg, extraIsDanger);
     }
 };
 
-window.confirmBulkAction = function(wire, message = 'Yakin ingin memproses data yang dipilih?') {
+window.confirmBulkAction = function(wire, message = '') {
+    const i18n = (typeof window !== 'undefined' && window.__i18n) ? window.__i18n : {};
+    const resolvedMessage = message || i18n.are_you_sure || 'Yakin ingin memproses data yang dipilih?';
     if (wire && wire.bulkAction) {
-        window.confirmAction(wire, 'bulkButton', null, message, true);
+        window.confirmAction(wire, 'bulkButton', null, resolvedMessage, true);
     } else if (wire && typeof wire.bulkButton === 'function') {
         wire.bulkButton();
     }
@@ -134,13 +169,11 @@ if (typeof window !== 'undefined' && !window.__swalConfirmListenersInstalled) {
         const method = detail.method || '';
         const params = Array.isArray(detail.params) ? detail.params : [];
         const componentId = detail.componentId;
+        const i18n = (typeof window !== 'undefined' && window.__i18n) ? window.__i18n : {};
 
         if (typeof Swal === 'undefined') {
-            if (confirm(config.text || config.title || 'Apakah Anda yakin?')) {
-                const comp = componentId && window.Livewire ? window.Livewire.find(componentId) : null;
-                if (comp && typeof comp.call === 'function') {
-                    comp.call(method, ...params);
-                }
+            if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+                window.toastMagic.warning(config.title || i18n.are_you_sure || 'Konfirmasi Tidak Tersedia', config.text || '');
             }
             return;
         }
@@ -502,8 +535,8 @@ window.handlePhotoPreview = function(data, inputEl) {
             data.photoPreview = null;
         }
         const errMsg = 'Format berkas tidak diizinkan! Foto profil hanya boleh bertipe JPG, JPEG, PNG, atau WEBP (dokumen/PDF dan berkas skrip ditolak).';
-        if (typeof window.ToastMagic !== 'undefined') {
-            window.ToastMagic.show(errMsg, 'error');
+        if (window.toastMagic && typeof window.toastMagic.error === 'function') {
+            window.toastMagic.error('Format Berkas Ditolak', errMsg);
         } else if (typeof Swal !== 'undefined') {
             Swal.fire({
                 icon: 'error',
@@ -511,8 +544,6 @@ window.handlePhotoPreview = function(data, inputEl) {
                 text: errMsg,
                 confirmButtonColor: '#6366f1'
             });
-        } else {
-            alert(errMsg);
         }
         return;
     }
@@ -526,8 +557,8 @@ window.handlePhotoPreview = function(data, inputEl) {
             data.photoPreview = null;
         }
         const sizeMsg = 'Ukuran berkas terlalu besar! Maksimal ukuran foto profil adalah 2 MB (2.048 KB).';
-        if (typeof window.ToastMagic !== 'undefined') {
-            window.ToastMagic.show(sizeMsg, 'error');
+        if (window.toastMagic && typeof window.toastMagic.error === 'function') {
+            window.toastMagic.error('Ukuran Terlalu Besar', sizeMsg);
         } else if (typeof Swal !== 'undefined') {
             Swal.fire({
                 icon: 'warning',
@@ -535,8 +566,6 @@ window.handlePhotoPreview = function(data, inputEl) {
                 text: sizeMsg,
                 confirmButtonColor: '#6366f1'
             });
-        } else {
-            alert(sizeMsg);
         }
         return;
     }

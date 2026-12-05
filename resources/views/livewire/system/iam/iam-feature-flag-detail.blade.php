@@ -127,8 +127,7 @@
                         <div class="pt-2 border-top border-light-subtle">
                             <button type="button" 
                                     class="btn w-100 rounded-pill fw-bold shadow-xs py-2 {{ $flag->is_enabled ? 'btn-danger' : 'btn-success' }}"
-                                    wire:click="toggleGlobal"
-                                    wire:confirm="Yakin ingin mengubah status global feature flag menjadi {{ $flag->is_enabled ? 'OFF' : 'ON' }}?"
+                                    @click.prevent="$confirmAction($wire, 'toggleGlobal', null, 'Yakin ingin mengubah status global feature flag menjadi {{ $flag->is_enabled ? 'OFF' : 'ON' }}?', {{ $flag->is_enabled ? 'true' : 'false' }})"
                                     wire:loading.attr="disabled"
                                     wire:target="toggleGlobal"
                                     data-bs-toggle="tooltip"
@@ -240,8 +239,7 @@
                                         <td class="text-end pe-3">
                                             <button type="button" 
                                                     class="btn btn-xs btn-icon btn-outline-danger rounded-circle" 
-                                                    wire:click="removeTarget({{ $target->id }})" 
-                                                    wire:confirm="Hapus aturan pengecualian target ini?"
+                                                    @click.prevent="$confirmAction($wire, 'removeTarget', {{ $target->id }}, 'Hapus aturan pengecualian target ini?', true)"
                                                     wire:loading.attr="disabled"
                                                     wire:target="removeTarget({{ $target->id }})"
                                                     data-bs-toggle="tooltip"
@@ -302,12 +300,17 @@
                             <label class="form-label fw-bold small text-dark" for="targetType">
                                 Tipe Target Sasaran <span class="text-danger">*</span>
                             </label>
-                            <div class="form-control-wrap">
-                                <select class="form-select sec-input" id="targetType" wire:model.live="targetType">
-                                    <option value="role">Peran (Role Global)</option>
-                                    <option value="user">Pengguna Khusus (Specific User)</option>
-                                </select>
-                            </div>
+                            <x-custom.forms.select2
+                                model="targetType"
+                                label="Tipe Target Sasaran"
+                                placeholder="Pilih Tipe Target..."
+                                :required="true"
+                                :allow-clear="false"
+                                :is-live="true"
+                                :data="[
+                                    ['value' => 'role', 'label' => 'Peran (Role Global)'],
+                                    ['value' => 'user', 'label' => 'Pengguna Khusus (Specific User)'],
+                                ]" />
                         </div>
 
                         <!-- Target ID Selection -->
@@ -316,14 +319,16 @@
                                 <label class="form-label fw-bold small text-dark" for="targetRoleId">
                                     Pilih Peran (Role) <span class="text-danger">*</span>
                                 </label>
-                                <div class="form-control-wrap">
-                                    <select class="form-select sec-input @error('targetId') is-invalid @enderror" id="targetRoleId" wire:model="targetId">
-                                        <option value="">-- Pilih Role Sasaran --</option>
-                                        @foreach ($roles as $r)
-                                            <option value="{{ $r['id'] }}">{{ $r['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @php
+                                    $ffRoleOptions = collect($roles)->map(fn ($r) => ['value' => (string) $r['id'], 'label' => $r['name']])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="targetId"
+                                    label="Pilih Peran (Role)"
+                                    placeholder="-- Pilih Role Sasaran --"
+                                    :required="true"
+                                    :allow-clear="true"
+                                    :data="$ffRoleOptions" />
                                 @error('targetId')
                                     <span class="text-danger small mt-1 d-block">{{ $message }}</span>
                                 @enderror
@@ -333,14 +338,16 @@
                                 <label class="form-label fw-bold small text-dark" for="targetUserId">
                                     Pilih Pengguna (User) <span class="text-danger">*</span>
                                 </label>
-                                <div class="form-control-wrap">
-                                    <select class="form-select sec-input @error('targetId') is-invalid @enderror" id="targetUserId" wire:model="targetId">
-                                        <option value="">-- Pilih Pengguna Sasaran --</option>
-                                        @foreach ($users as $u)
-                                            <option value="{{ $u['id'] }}">{{ $u['name'] }} ({{ $u['email'] }})</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @php
+                                    $ffUserOptions = collect($users)->map(fn ($u) => ['value' => (string) $u['id'], 'label' => $u['name'] . ' (' . $u['email'] . ')'])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="targetId"
+                                    label="Pilih Pengguna (User)"
+                                    placeholder="-- Pilih Pengguna Sasaran --"
+                                    :required="true"
+                                    :allow-clear="true"
+                                    :data="$ffUserOptions" />
                                 @error('targetId')
                                     <span class="text-danger small mt-1 d-block">{{ $message }}</span>
                                 @enderror
@@ -352,12 +359,16 @@
                             <label class="form-label fw-bold small text-dark" for="targetForcedStatus">
                                 Paksakan Status Menjadi <span class="text-danger">*</span>
                             </label>
-                            <div class="form-control-wrap">
-                                <select class="form-select sec-input" id="targetForcedStatus" wire:model="targetIsEnabled">
-                                    <option value="1">ON (Paksa Aktifkan Fitur)</option>
-                                    <option value="0">OFF (Paksa Matikan Fitur)</option>
-                                </select>
-                            </div>
+                            <x-custom.forms.select2
+                                model="targetIsEnabled"
+                                label="Paksakan Status Menjadi"
+                                placeholder="Pilih Status..."
+                                :required="true"
+                                :allow-clear="false"
+                                :data="[
+                                    ['value' => '1', 'label' => 'ON (Paksa Aktifkan Fitur)'],
+                                    ['value' => '0', 'label' => 'OFF (Paksa Matikan Fitur)'],
+                                ]" />
                             <span class="form-text text-muted small" style="font-size: 11px;">
                                 Aturan ini akan mengesampingkan status global saklar untuk target yang dipilih.
                             </span>

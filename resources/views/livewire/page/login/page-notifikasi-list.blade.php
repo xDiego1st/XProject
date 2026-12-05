@@ -53,8 +53,7 @@
                             icon="ni-trash"
                             label="Bersihkan Semua"
                             danger
-                            wire:confirm="Yakin ingin menghapus semua data notifikasi secara permanen?"
-                            wireClick="clearAll"
+                            @click.prevent="$confirmAction($wire, 'clearAll', null, 'Yakin ingin menghapus semua data notifikasi secara permanen?', true)"
                             wireTarget="clearAll"
                             loadingLabel="Menghapus..."
                             data-bs-toggle="tooltip"
@@ -280,7 +279,7 @@
                                     <div class="d-flex align-items-center gap-3 flex-wrap">
                                         <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                             <select id="selectBulkAction_{{ $this->getId() }}"
-                                                class="form-select js-select2" data-search="on"
+                                                class="form-select js-select2" data-search="off"
                                                 data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                                 data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                 <option value="">Pilih Aksi Massal...</option>
@@ -294,7 +293,7 @@
 
                                         <button type="button"
                                             class="btn btn-sm btn-primary rounded-3 d-inline-flex align-items-center gap-1 {{ $this->hasBulkSelection($notifications->total()) && !empty($bulkAction) ? '' : 'disabled' }}"
-                                            wire:click.prevent="bulkButton"
+                                            @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses notifikasi yang dipilih?')"
                                             wire:loading.attr="disabled"
                                             wire:target="bulkButton"
                                             {{ ! $this->hasBulkSelection($notifications->total()) ? 'disabled' : '' }}
@@ -613,8 +612,7 @@
                                                                         </li>
                                                                         <li>
                                                                             <a href="#" class="text-danger"
-                                                                                wire:confirm="Hapus notifikasi ini?"
-                                                                                wire:click.prevent="delete({{ $notif->id }})">
+                                                                                @click.prevent="$confirmAction($wire, 'delete', {{ $notif->id }}, 'Hapus notifikasi ini?', true)">
                                                                                 <em class="icon ni ni-trash"></em><span>Hapus</span>
                                                                             </a>
                                                                         </li>

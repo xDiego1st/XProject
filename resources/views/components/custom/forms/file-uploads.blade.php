@@ -25,10 +25,10 @@
 
     @if (!empty($value))
         <!-- File Selected / Uploaded Preview Card -->
-        <div class="bk-file-item-card d-flex align-items-center justify-content-between p-3 rounded-3 border bg-white shadow-2xs">
+        <div class="bk-file-item-card d-flex align-items-center justify-content-between p-3 rounded-3 border shadow-2xs">
             <div class="d-flex align-items-center gap-2 min-w-0">
-                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                    style="width: 38px; height: 38px; background: #e0f2fe; color: #0284c7;">
+                <div class="bk-file-item-icon rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                    style="width: 38px; height: 38px;">
                     <i class="fas fa-file-alt fs-6"></i>
                 </div>
                 <div class="min-w-0">
@@ -42,10 +42,10 @@
             </div>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
                 <button type="button"
-                    class="btn btn-sm btn-light border px-3 py-1 rounded-pill"
+                    class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1"
                     style="font-size: 11.5px; font-weight: 600;"
                     @click="$refs.fileInput_{{ $id }}.click()">
-                    <i class="fas fa-sync-alt me-1 text-muted"></i> Ganti
+                    <i class="fas fa-sync-alt me-1"></i> Ganti
                 </button>
             </div>
         </div>
@@ -56,12 +56,11 @@
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
             @drop.prevent="onDropFiles($event, $refs.fileInput_{{ $id }})"
-            @click="$refs.fileInput_{{ $id }}.click()"
-            style="border: 2px dashed #cbd5e1; background: #f8fafc; border-radius: 12px; transition: all 0.2s ease;">
+            @click="$refs.fileInput_{{ $id }}.click()">
 
             <div class="d-flex flex-column align-items-center justify-content-center py-1">
-                <div class="rounded-circle d-flex align-items-center justify-content-center mb-2"
-                    style="width: 42px; height: 42px; background: #e0f2fe; color: #0284c7;">
+                <div class="bk-file-item-icon rounded-circle d-flex align-items-center justify-content-center mb-2"
+                    style="width: 42px; height: 42px;">
                     <i class="fas fa-upload fs-5"></i>
                 </div>
                 <div class="fw-bold text-dark mb-1" style="font-size: 13px;">
@@ -70,8 +69,7 @@
                 <p class="text-muted mb-2" style="font-size: 11.5px; max-width: 360px;">
                     Mendukung format JPG, PNG, WEBP, atau PDF (Maks. 5 MB).
                 </p>
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill shadow-xs"
-                    style="background: #ffffff; border: 1.5px solid #cbd5e1; font-size: 11.5px; font-weight: 600; color: #334155;">
+                <div class="bk-dropzone-browse-btn d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill shadow-xs">
                     <i class="fas fa-folder-open text-primary"></i>
                     <span>Cari Berkas...</span>
                 </div>

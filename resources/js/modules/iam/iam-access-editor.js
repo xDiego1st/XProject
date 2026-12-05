@@ -101,22 +101,25 @@ export function iamAccessEditor(config = {}) {
             const count = this.selected.length;
             const role = this.roleName || 'Role ini';
 
+            const i18n = (typeof window !== 'undefined' && window.__i18n) ? window.__i18n : {};
+            const confirmText = (i18n.save_iam_confirm_text || 'Apakah Anda yakin ingin menyimpan perubahan konfigurasi hak akses untuk peran :role?').replace(':role', role);
+
             if (typeof Swal !== 'undefined') {
                 const isSwal10Plus = typeof Swal.version === 'string' && !Swal.version.startsWith('9.');
                 const closeProp = isSwal10Plus ? 'didClose' : 'onClose';
 
                 const swalConfig = {
-                    title: 'Simpan Konfigurasi Izin?',
+                    title: i18n.save_iam_confirm_title || 'Simpan Konfigurasi Izin?',
                     html: `<div class="text-start fs-13px text-muted">
-                        <p class="mb-2">Apakah Anda yakin ingin menyimpan perubahan konfigurasi hak akses untuk peran <strong class="text-dark">${role}</strong>?</p>
+                        <p class="mb-2">${confirmText}</p>
                         <div class="alert alert-light border p-2 rounded-8 mb-0 fs-12px">
-                            <span class="badge bg-primary rounded-pill me-1">${count}</span> Izin aktif akan langsung disinkronisasi ke seluruh pengguna terkait.
+                            <span class="badge bg-primary rounded-pill me-1">${count}</span>
                         </div>
                     </div>`,
                     icon: 'question',
                     showCancelButton: true,
-                    confirmButtonText: 'Ya, Simpan Konfigurasi',
-                    cancelButtonText: 'Batal',
+                    confirmButtonText: i18n.save_iam_confirm_btn || 'Ya, Simpan Konfigurasi',
+                    cancelButtonText: i18n.cancel || 'Batal',
                     confirmButtonColor: '#4f46e5',
                     cancelButtonColor: '#64748b',
                     focusCancel: true,
@@ -129,16 +132,14 @@ export function iamAccessEditor(config = {}) {
                     }
                 };
 
-                Swal.fire(swalConfig).then((result) => {
-                    if (result.isConfirmed) {
-                        this._executeSave();
-                    }
-                });
-            } else {
-                if (confirm(`Apakah Anda yakin ingin menyimpan perubahan izin untuk role ${role}?`)) {
-                    this._executeSave();
+                    Swal.fire(swalConfig).then((result) => {
+                        if (result.isConfirmed) {
+                            this._executeSave();
+                        }
+                    });
+                } else if (window.toastMagic && typeof window.toastMagic.warning === 'function') {
+                    window.toastMagic.warning('Konfirmasi Diperlukan', confirmText);
                 }
-            }
         },
 
         _executeSave() {

@@ -197,8 +197,7 @@
                                         </button>
                                         <button type="button"
                                             class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                            wire:confirm="Yakin ingin menghapus format penomoran ini?"
-                                            wire:click="deleteFormat({{ $fmt->id }})"
+                                            @click.prevent="$confirmAction($wire, 'deleteFormat', {{ $fmt->id }}, 'Yakin ingin menghapus format penomoran ini?', true)"
                                             wire:loading.attr="disabled"
                                             wire:target="deleteFormat({{ $fmt->id }})"
                                             data-bs-toggle="tooltip"

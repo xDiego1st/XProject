@@ -69,18 +69,20 @@
                                         </div>
                                         <div class="form-group">
                                             <label class="form-label" for="color">Warna Badge</label>
-                                            <div class="form-control-wrap" wire:ignore>
-                                                <select class="form-select js-select2" data-search="on" id="color"
-                                                    wire:model="color"
-                                                    data-csp-selectbox-id="color" data-csp-selectbox-model="color">
-                                                    <option value="primary">Primary (Ungu)</option>
-                                                    <option value="success">Success (Hijau)</option>
-                                                    <option value="warning">Warning (Kuning)</option>
-                                                    <option value="danger">Danger (Merah)</option>
-                                                    <option value="info">Info (Biru)</option>
-                                                    <option value="secondary">Secondary (Abu)</option>
-                                                </select>
-                                            </div>
+                                            <x-custom.forms.select2
+                                                model="color"
+                                                label="Warna Badge"
+                                                placeholder="Pilih Warna Badge..."
+                                                :required="true"
+                                                :allow-clear="false"
+                                                :data="[
+                                                    ['value' => 'primary', 'label' => 'Primary (Ungu)'],
+                                                    ['value' => 'success', 'label' => 'Success (Hijau)'],
+                                                    ['value' => 'warning', 'label' => 'Warning (Kuning)'],
+                                                    ['value' => 'danger', 'label' => 'Danger (Merah)'],
+                                                    ['value' => 'info', 'label' => 'Info (Biru)'],
+                                                    ['value' => 'secondary', 'label' => 'Secondary (Abu)'],
+                                                ]" />
                                             @error('color')
                                                 <span class="text-danger small">{{ $message }}</span>
                                             @enderror
@@ -154,8 +156,7 @@
                                                             </button>
                                                             <button type="button"
                                                                 class="btn btn-icon btn-xs btn-outline-danger rounded-circle"
-                                                                wire:click="delete({{ $group['id'] }})"
-                                                                wire:confirm="Yakin ingin menghapus group ini?"
+                                                                @click.prevent="$confirmAction($wire, 'delete', {{ $group['id'] }}, 'Yakin ingin menghapus group ini?', true)"
                                                                 wire:loading.attr="disabled"
                                                                 wire:target="delete({{ $group['id'] }})"
                                                                 data-bs-toggle="tooltip"

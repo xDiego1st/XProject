@@ -80,7 +80,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <div class="p-2 rounded-3 text-white flex-shrink-0"
                         style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);">
-                        <em class="icon ni ni-flow-alt fs-5"></em>
+                        <em class="icon ni ni-network fs-5"></em>
                     </div>
                     <div>
                         <div class="d-flex align-items-center gap-1.5 flex-wrap">

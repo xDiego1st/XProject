@@ -35,7 +35,7 @@
                         />
                     @endif
                 </div>
-                <div class="modal-footer bg-light d-flex justify-content-between align-items-center">
+                <div class="modal-footer app-modal-footer-surface d-flex justify-content-between align-items-center">
                     <span class="text-muted small"><em class="icon ni ni-shield-check text-success me-1"></em>Mode Pratinjau Aman &bull; Tanpa Penyimpanan Data</span>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         <em class="icon ni ni-cross me-1"></em> Tutup Preview

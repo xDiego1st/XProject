@@ -178,12 +178,18 @@
 
                 <div class="d-flex align-items-center gap-2">
                     <!-- Role Filter -->
-                    <select class="form-select form-select-sm rounded-pill w-auto sec-input" style="height: 38px;" wire:model.live="filterRole">
-                        <option value="">Semua Role</option>
-                        @foreach ($rolesList as $roleName)
-                            <option value="{{ $roleName }}">{{ $roleName }}</option>
-                        @endforeach
-                    </select>
+                    <div style="min-width: 190px;">
+                        @php
+                            $overrideRoleOptions = collect($rolesList)->map(fn ($roleName) => ['value' => (string) $roleName, 'label' => (string) $roleName])->values()->all();
+                        @endphp
+                        <x-custom.forms.select2
+                            model="filterRole"
+                            label="Filter Role"
+                            placeholder="Semua Role"
+                            :allow-clear="true"
+                            :is-live="true"
+                            :data="$overrideRoleOptions" />
+                    </div>
 
                     <!-- Search Input -->
                     <div class="form-control-wrap" style="min-width: 240px;">

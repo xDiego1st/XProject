@@ -1,0 +1,60 @@
+<?php
+
+return [
+    'locale' => [
+        'label' => 'Language',
+        'choose_language' => 'Choose Interface Language',
+        'id_label' => 'ID — Bahasa Indonesia',
+        'en_label' => 'EN — English',
+        'switched_title' => 'Language Updated',
+        'switched_message' => 'Interface language has been switched to :language.',
+    ],
+
+    'actions' => [
+        'save' => 'Save',
+        'saving' => 'Saving...',
+        'cancel' => 'Cancel',
+        'delete' => 'Delete',
+        'edit' => 'Edit',
+        'create' => 'Create',
+        'close' => 'Close',
+        'search' => 'Search',
+        'reset' => 'Reset',
+        'apply' => 'Apply',
+        'back' => 'Back',
+        'refresh' => 'Refresh',
+        'export' => 'Export',
+        'import' => 'Import',
+        'confirm' => 'Confirm',
+        'proceed' => 'Continue',
+        'processing' => 'Processing...',
+    ],
+
+    'alerts' => [
+        'success_title' => 'Success',
+        'error_title' => 'Failed',
+        'warning_title' => 'Warning',
+        'info_title' => 'Information',
+        'validation_failed' => 'Validation Failed',
+        'are_you_sure' => 'Are you sure?',
+        'security_confirm_title' => 'Security Confirmation',
+        'security_confirm_text' => 'Please enter your password to continue this action:',
+        'access_denied' => 'Access denied.',
+        'bulk_action_prefix' => 'Bulk Action: :action',
+        'bulk_queued' => 'Starting background queue task...',
+        'invalid_phone_e164' => 'Invalid E.164 phone number format.',
+    ],
+
+    'js' => [
+        'confirm_delete' => 'Yes, Delete',
+        'confirm_proceed' => 'Yes, Continue',
+        'cancel' => 'Cancel',
+        'are_you_sure' => 'Are you sure?',
+        'processing' => 'Processing...',
+        'no_results' => 'No matching results found',
+        'searching' => 'Searching...',
+        'save_iam_confirm_title' => 'Save Access Configuration?',
+        'save_iam_confirm_text' => 'Are you sure you want to save access permission changes for role :role?',
+        'save_iam_confirm_btn' => 'Yes, Save Changes',
+    ],
+];

@@ -98,17 +98,7 @@
     <!-- Page Title  -->
     <title>{{ $appNameShort }} | {{ $title ?? '' }}</title>
     <meta name="viewport" id="viewport-meta"
-        content="width=device-width, initial-scale=1, shrink-to-fit=no, interactive-widget=overlays-content" />
-    <script @nonce>
-        if (window.screen.width <= 767 || window.innerWidth <= 767) {
-            var vpMeta = document.getElementById("viewport-meta");
-            if (vpMeta) {
-                vpMeta.setAttribute("content",
-                    "width=device-width, initial-scale=0.7, maximum-scale=3.0, user-scalable=no, shrink-to-fit=no, interactive-widget=overlays-content"
-                );
-            }
-        }
-    </script>
+        content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, interactive-widget=overlays-content" />
    
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="broadcast-connection" content="{{ config('broadcasting.default', 'null') }}">
@@ -116,7 +106,7 @@
     {{-- @include('partials.styles') --}}
 
     @vite(['resources/css/app.css', 'resources/css/vendor.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous" />
 
 
 
@@ -124,7 +114,7 @@
     @stack('styles')
     
     <!-- Critical Anti-FOUC, Layout Shift Elimination & Smooth Morphing -->
-    <style id="anti-fouc-critical">
+    <style id="anti-fouc-critical" @nonce>
         /* Critical Anti-FOUC Root Background to prevent white flash before paint */
         html.dark-mode,
         html[data-theme="dark"],
@@ -482,8 +472,13 @@
 
         /* Stabilkan tinggi tabel saat data dimuat */
         .table-min-height-card {
-            min-height: 380px;
+            min-height: 220px;
             position: relative;
+        }
+        @media (min-width: 768px) {
+            .table-min-height-card {
+                min-height: 380px;
+            }
         }
     </style>
 
@@ -530,6 +525,9 @@
     @persist('smart-nav-modal')
         <x-custom.modal.navigation-confirmation />
     @endpersist
+    <script @nonce>
+        window.__i18n = {!! json_encode(__('common.js'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!};
+    </script>
     @livewireScripts
     @include('partials.scripts')
     @stack('modals')

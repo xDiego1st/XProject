@@ -245,16 +245,22 @@ export function registerThemeListeners() {
         });
     });
 
-    // 2. State synchronization on Livewire morph and DOM updates
-    if (typeof Livewire !== 'undefined') {
-        Livewire.hook('morph.updated', () => {
+    // 2. State synchronization on Livewire morph and DOM updates (rAF-batched: once per frame, never per morphed node)
+    let morphSyncScheduled = false;
+    const scheduleMorphThemeSync = () => {
+        if (morphSyncScheduled) return;
+        morphSyncScheduled = true;
+        requestAnimationFrame(() => {
+            morphSyncScheduled = false;
             syncThemeDOM(getStoredTheme());
         });
+    };
+
+    if (typeof Livewire !== 'undefined') {
+        Livewire.hook('morph.updated', scheduleMorphThemeSync);
     } else {
         document.addEventListener('livewire:init', () => {
-            Livewire.hook('morph.updated', () => {
-                syncThemeDOM(getStoredTheme());
-            });
+            Livewire.hook('morph.updated', scheduleMorphThemeSync);
         });
     }
 

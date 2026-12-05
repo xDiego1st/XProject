@@ -53,13 +53,20 @@
                                         <span>Koneksi Aktif:</span>
                                         <x-custom.tooltip-hint text="Pilih penyedia penyimpanan awan (S3/GCS Bucket, Google Drive, atau Disk Privat) yang ingin ditelusuri isi foldernya." />
                                     </span>
-                                    <div class="form-control-wrap" wire:ignore style="min-width: 260px;">
-                                        <select class="form-select js-select2" data-search="on" id="browserConnectionSelect_{{ $this->getId() }}" wire:model.live="connectionId" wire:change="switchConnection($event.target.value)" data-csp-selectbox-id="browserConnectionSelect_{{ $this->getId() }}" data-csp-selectbox-model="connectionId">
-                                            <option value="">Pilih Koneksi Penyimpanan</option>
-                                            @foreach ($connections as $conn)
-                                                <option value="{{ $conn->id }}">{{ $conn->name }} ({{ $conn->driver_label }})</option>
-                                            @endforeach
-                                        </select>
+                                    <div style="min-width: min(260px, 100%); max-width: 100%; flex: 1 1 240px;">
+                                        @php
+                                            $connectionOptions = collect($connections)->map(fn ($conn) => [
+                                                'value' => (string) $conn->id,
+                                                'label' => $conn->name . ' (' . $conn->driver_label . ')',
+                                            ])->values()->all();
+                                        @endphp
+                                        <x-custom.forms.select2
+                                            model="connectionId"
+                                            label="Koneksi Penyimpanan"
+                                            placeholder="Pilih Koneksi Penyimpanan"
+                                            :allow-clear="true"
+                                            :is-live="true"
+                                            :data="$connectionOptions" />
                                     </div>
                                 </div>
                             </div>

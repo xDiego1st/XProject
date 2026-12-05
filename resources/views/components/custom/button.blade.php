@@ -11,16 +11,16 @@
 
 @php
     $variantClasses = [
-        'white' => 'btn-white bg-white text-dark border shadow-sm',
+        'white' => 'btn-white custom-btn-surface-white border shadow-sm',
         'primary' => 'btn-primary text-white shadow-sm',
         'secondary' => 'btn-secondary text-white shadow-sm',
-        'light' => 'btn-light bg-light text-dark border shadow-xs',
+        'light' => 'btn-light custom-btn-surface-light border shadow-xs',
         'success' => 'btn-success text-white shadow-sm',
         'danger' => 'btn-danger text-white shadow-sm',
         'warning' => 'btn-warning text-dark shadow-sm',
         'info' => 'btn-info text-white shadow-sm',
-        'outline-primary' => 'btn-outline-primary bg-white shadow-xs',
-        'outline-light' => 'btn-outline-light bg-white text-dark border shadow-xs',
+        'outline-primary' => 'btn-outline-primary custom-btn-surface-outline-primary shadow-xs',
+        'outline-light' => 'btn-outline-light custom-btn-surface-outline-light border shadow-xs',
     ];
 
     $sizeClasses = [
@@ -59,7 +59,7 @@
     @if($loading) wire:loading.attr="disabled" wire:target="{{ $loading }}" @endif
 >
     @if($loading)
-        <span wire:loading wire:target="{{ $loading }}" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        <span wire:loading wire:target="{{ $loading }}" style="display: none;" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
     @endif
 
     @if($icon)

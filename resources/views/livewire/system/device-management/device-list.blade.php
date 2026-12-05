@@ -11,7 +11,7 @@
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                             <select id="selectBulkActionDevice" class="form-select js-select2"
-                                data-search="on" data-placeholder="Bulk Action"
+                                data-search="off" data-placeholder="Bulk Action"
                                 wire:model="bulkAction">
                                 <option value="">Bulk Action</option>
                                 <option value="delete">Force Logout Terpilih</option>
@@ -20,7 +20,7 @@
                         <button type="button" class="btn btn-primary btn-sm rounded-3"
                             :disabled="!bulkActionVal || ({{ empty($selected) && ! $selectAllMatching ? 'true' : 'false' }})"
                             :class="{ 'disabled': !bulkActionVal || ({{ empty($selected) && ! $selectAllMatching ? 'true' : 'false' }}) }"
-                            wire:click.prevent="bulkButton"
+                            @click.prevent="$confirmBulkAction($wire, 'Yakin ingin memproses sesi perangkat yang dipilih?')"
                             wire:loading.attr="disabled"
                             wire:target="bulkButton">
                             <span wire:loading.remove wire:target="bulkButton">Terapkan</span>

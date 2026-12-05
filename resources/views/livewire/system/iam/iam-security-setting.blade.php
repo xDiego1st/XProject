@@ -39,7 +39,7 @@
                                 data-bs-placement="bottom">
                                 Pilih Blueprint
                             </x-custom.button>
-                            <ul class="dropdown-menu dropdown-menu-end border border-light rounded-12 p-2" style="min-width: 320px;">
+                            <ul class="dropdown-menu dropdown-menu-end border border-light rounded-12 p-2" style="min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px);">
                                 <li>
                                     <a class="dropdown-item rounded-8 py-2" href="#" wire:click="applyPreset('enterprise')">
                                         <div class="d-flex align-items-center gap-2">
@@ -312,13 +312,16 @@
                                 <label class="form-label fw-bold text-dark small" for="defaultUserRole">
                                     <em class="icon ni ni-users text-primary me-1"></em>Role Default Pengguna Baru
                                 </label>
-                                <div class="input-group">
-                                    <select class="form-select sec-input" id="defaultUserRole" wire:model="defaultUserRole">
-                                        @foreach($availableRoles as $role)
-                                            <option value="{{ $role }}">{{ $role }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @php
+                                    $secDefaultRoleOptions = collect($availableRoles)->map(fn ($r) => ['value' => (string) $r, 'label' => (string) $r])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="defaultUserRole"
+                                    label="Role Default Pengguna Baru"
+                                    placeholder="Pilih Role Default..."
+                                    :required="true"
+                                    :allow-clear="false"
+                                    :data="$secDefaultRoleOptions" />
                                 <div class="form-note text-muted small mt-1">
                                     Role bawaan yang otomatis ditetapkan untuk pengguna baru saat pertama kali mendaftar.
                                 </div>
@@ -604,7 +607,7 @@
                             </div>
 
                             <!-- Emergency Action: Revoke All Sessions -->
-                            <div class="p-3 bg-light rounded-12 border border-light mt-2">
+                            <div class="p-3 sec-emergency-box rounded-12 border mt-2">
                                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                     <div>
                                         <div class="fw-bold text-danger small"><em class="icon ni ni-alert-circle me-1"></em>Aksi Darurat Sesi</div>
@@ -612,8 +615,7 @@
                                     </div>
                                     <button type="button"
                                         class="btn btn-danger btn-sm rounded-pill px-3"
-                                        wire:click="revokeAllSessions"
-                                        wire:confirm="PERINGATAN: Seluruh pengguna yang sedang login akan dipaksa logout. Lanjutkan tindakan ini?"
+                                        @click.prevent="$confirmAction($wire, 'revokeAllSessions', null, 'PERINGATAN: Seluruh pengguna yang sedang login akan dipaksa logout. Lanjutkan tindakan ini?', true)"
                                         wire:loading.attr="disabled"
                                         wire:target="revokeAllSessions"
                                         data-bs-toggle="tooltip"

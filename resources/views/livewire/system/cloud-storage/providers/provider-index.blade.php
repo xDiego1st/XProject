@@ -55,13 +55,13 @@
                                     <div class="card-tools">
                                         <div class="flex-nowrap form-inline gy-3 gx-3">
                                             <div class="form-wrap w-200px bulk-select-wrap" wire:ignore wire:key="bulk-select-{{ $this->getId() }}">
-                                                <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2" data-search="on" data-placeholder="Bulk Action" wire:model="bulkAction" data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction">
+                                                <select id="selectBulkAction_{{ $this->getId() }}" class="form-select js-select2" data-search="off" data-placeholder="Bulk Action" wire:model="bulkAction" data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                                     <option value="">Bulk Action</option>
                                                     <option value="delete">Hapus Koneksi Terpilih</option>
                                                 </select>
                                             </div>
                                             <div class="btn-wrap">
-                                                <button type="button" class="btn btn-dim btn-outline-light {{ isset($bulkAction) && $bulkAction ? '' : 'disabled' }}" wire:click.prevent="bulkButton" wire:loading.attr="disabled" wire:target="bulkButton">
+                                                <button type="button" class="btn btn-dim btn-outline-light {{ isset($bulkAction) && $bulkAction ? '' : 'disabled' }}" @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus koneksi penyimpanan yang dipilih?')" wire:loading.attr="disabled" wire:target="bulkButton">
                                                     <span wire:loading.remove wire:target="bulkButton">Apply</span>
                                                     <span wire:loading wire:target="bulkButton" style="display: none;">Memproses...</span>
                                                 </button>

@@ -230,8 +230,7 @@
                                                                     <li><hr class="dropdown-divider my-1"></li>
                                                                     <li>
                                                                         <button type="button" class="dropdown-item text-danger"
-                                                                            wire:confirm="Hapus unit organisasi '{{ $unit->name }}'?"
-                                                                            wire:click="deleteUnit({{ $unit->id }})"
+                                                                            @click.prevent="$confirmAction($wire, 'deleteUnit', {{ $unit->id }}, 'Hapus unit organisasi &quot;{{ addslashes($unit->name) }}&quot;?', true)"
                                                                             wire:loading.attr="disabled"
                                                                             wire:target="deleteUnit({{ $unit->id }})">
                                                                             <span wire:loading.remove wire:target="deleteUnit({{ $unit->id }})">

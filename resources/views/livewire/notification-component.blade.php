@@ -283,13 +283,13 @@
     </a>
 
     <!-- Dropdown Menu -->
-    <div class="dropdown-menu dropdown-menu-xl dropdown-menu-end shadow-lg border-0 rounded-4 overflow-hidden notif-dropdown-menu" style="min-width: 330px; max-width: 370px;">
+    <div class="dropdown-menu dropdown-menu-xl dropdown-menu-end shadow-lg border-0 rounded-4 overflow-hidden notif-dropdown-menu" style="min-width: min(330px, calc(100vw - 16px)); max-width: min(370px, calc(100vw - 16px));">
         <!-- Header -->
-        <div class="dropdown-head border-bottom px-3 py-2.5 d-flex align-items-center justify-content-between notif-dropdown-head">
+        <div class="dropdown-head border-bottom px-3 py-2 d-flex align-items-center justify-content-between notif-dropdown-head">
             <span class="sub-title nk-dropdown-title d-inline-flex align-items-center gap-2 mb-0 fw-bold fs-6">
                 Notifikasi
                 @if ($unreadCount > 0)
-                    <span class="badge bg-danger rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 11px;">{{ $unreadCount }} Baru</span>
+                    <span class="badge bg-danger rounded-pill px-2 py-1 fw-semibold" style="font-size: 11px;">{{ $unreadCount }} Baru</span>
                 @endif
             </span>
             @if ($unreadCount > 0)

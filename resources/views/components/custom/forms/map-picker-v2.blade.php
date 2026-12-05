@@ -705,7 +705,7 @@
     <div x-show="compact" class="map-v2-compact-card mb-2" x-cloak>
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
             <!-- Sisi Kiri: Icon, Koordinat, Alamat, dan Akurasi -->
-            <div class="d-flex align-items-center gap-3" style="min-width: 0; flex: 1 1 280px;">
+            <div class="d-flex align-items-center gap-3" style="min-width: 0; flex: 1 1 200px; max-width: 100%;">
                 <div class="map-v2-icon-badge" :style="(locationDenied && !lat) ? 'background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.25) !important;' : ''">
                     <i class="fas" :class="(locationDenied && !lat) ? 'fa-map-marker-slash' : 'fa-map-marker-alt'"></i>
                 </div>

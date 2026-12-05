@@ -86,3 +86,95 @@ export function paginationJump(currentPage = 1, lastPage = 1, pageName = 'page')
         },
     };
 }
+
+export function paginationPerPageSelect(modelName = 'perPage', initialVal = 10) {
+    return {
+        _retryTimer: null,
+        _internal: false,
+        init() {
+            const mount = (attempt = 0) => {
+                const selectEl = this.$refs.select;
+                if (!selectEl || !document.body.contains(selectEl)) {
+                    return;
+                }
+
+                const jq = window.jQuery || window.$;
+                if (!jq || !jq.fn || typeof jq.fn.select2 !== 'function') {
+                    if (attempt < 40) {
+                        this._retryTimer = setTimeout(() => mount(attempt + 1), 50);
+                    }
+                    return;
+                }
+
+                const $el = jq(selectEl);
+                if ($el.hasClass('select2-hidden-accessible')) {
+                    try {
+                        $el.select2('destroy');
+                    } catch (e) {}
+                }
+
+                $el.select2({
+                    width: '112px',
+                    dropdownAutoWidth: false,
+                    minimumResultsForSearch: 0,
+                    allowClear: false,
+                    dropdownCssClass: 'custom-pag-s2-dropdown',
+                });
+
+                this._internal = true;
+                $el.val(String(initialVal)).trigger('change.select2');
+                setTimeout(() => {
+                    this._internal = false;
+                }, 50);
+
+                $el.off('.pagPerPage').on('change.pagPerPage', () => {
+                    if (this._internal) {
+                        return;
+                    }
+                    const val = parseInt(String($el.val() || ''), 10);
+                    if (!Number.isNaN(val) && val > 0 && this.$wire && typeof this.$wire.set === 'function') {
+                        this.$wire.set(modelName, val);
+                    }
+                });
+            };
+
+            this._retryTimer = setTimeout(() => mount(0), 20);
+
+            if (this.$wire && typeof this.$wire.$watch === 'function') {
+                try {
+                    this.$wire.$watch(modelName, (newVal) => {
+                        const jq = window.jQuery || window.$;
+                        if (!jq || !this.$refs.select) {
+                            return;
+                        }
+                        const $el = jq(this.$refs.select);
+                        const target = String(newVal || '');
+                        if (target && String($el.val()) !== target) {
+                            this._internal = true;
+                            $el.val(target).trigger('change.select2');
+                            setTimeout(() => {
+                                this._internal = false;
+                            }, 50);
+                        }
+                    });
+                } catch (e) {}
+            }
+        },
+        destroy() {
+            if (this._retryTimer) {
+                clearTimeout(this._retryTimer);
+                this._retryTimer = null;
+            }
+            try {
+                const jq = window.jQuery || window.$;
+                if (jq && this.$refs.select) {
+                    const $el = jq(this.$refs.select);
+                    $el.off('.pagPerPage');
+                    if ($el.hasClass('select2-hidden-accessible')) {
+                        $el.select2('destroy');
+                    }
+                }
+            } catch (e) {}
+        },
+    };
+}

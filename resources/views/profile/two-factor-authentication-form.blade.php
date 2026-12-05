@@ -57,8 +57,7 @@
                     </div>
                 </div>
             @else
-                <div class="p-4 rounded-4 mb-4 d-flex align-items-start gap-3 border shadow-xs"
-                    style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                <div class="p-4 rounded-4 mb-4 d-flex align-items-start gap-3 border shadow-xs profile-2fa-enabled-box">
                     <div class="flex-shrink-0 mt-1">
                         <em class="icon ni ni-check-circle-fill fs-3 text-success"></em>
                     </div>
@@ -155,7 +154,7 @@
                                             <span wire:loading.remove wire:target="confirmTwoFactorAuthentication">
                                                 <em class="icon ni ni-check-circle me-1"></em>Verifikasi OTP
                                             </span>
-                                            <span wire:loading wire:target="confirmTwoFactorAuthentication">
+                                            <span wire:loading wire:target="confirmTwoFactorAuthentication" style="display: none;">
                                                 <span class="spinner-border spinner-border-sm me-1"></span>Memverifikasi...
                                             </span>
                                         </button>
@@ -213,7 +212,7 @@
                         <span wire:loading.remove wire:target="enableTwoFactorAuthentication">
                             <em class="icon ni ni-shield-check fs-18px"></em> Aktifkan 2FA Sekarang
                         </span>
-                        <span wire:loading wire:target="enableTwoFactorAuthentication">
+                        <span wire:loading wire:target="enableTwoFactorAuthentication" style="display: none;">
                             <span class="spinner-border spinner-border-sm me-1"></span>Memproses...
                         </span>
                     </button>

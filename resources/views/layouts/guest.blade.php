@@ -80,7 +80,7 @@
     </script>
 
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, interactive-widget=overlays-content">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="broadcast-connection" content="null">
@@ -107,11 +107,36 @@
     <div class="auth-shell">
         <header class="auth-topbar">
             @if ($noticeEnabled && $noticeMessage !== '')
-                <button type="button" class="auth-topbar-btn" data-open-login-notice aria-label="Pemberitahuan Sistem" title="Pemberitahuan Sistem">
+                <button type="button" class="auth-topbar-btn" data-open-login-notice aria-label="{{ __('navigation.header.guest_notice_aria') }}" title="{{ __('navigation.header.guest_notice_aria') }}">
                     <em class="icon ni ni-bell"></em>
-                    <span>Pemberitahuan</span>
+                    <span>{{ __('navigation.header.guest_notice') }}</span>
                 </button>
             @endif
+            @php
+                $guestLocale = app()->getLocale() === 'en' ? 'en' : 'id';
+            @endphp
+            <div class="auth-locale-switch" role="group" aria-label="{{ __('common.locale.choose_language') }}">
+                <form method="POST" action="{{ route('locale.switch') }}" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="locale" value="id">
+                    <button type="submit"
+                        class="auth-locale-btn {{ $guestLocale === 'id' ? 'is-active' : '' }}"
+                        title="{{ __('common.locale.id_label') }}"
+                        aria-pressed="{{ $guestLocale === 'id' ? 'true' : 'false' }}">
+                        ID
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('locale.switch') }}" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="locale" value="en">
+                    <button type="submit"
+                        class="auth-locale-btn {{ $guestLocale === 'en' ? 'is-active' : '' }}"
+                        title="{{ __('common.locale.en_label') }}"
+                        aria-pressed="{{ $guestLocale === 'en' ? 'true' : 'false' }}">
+                        EN
+                    </button>
+                </form>
+            </div>
             <x-theme-toggle size="sm" id="switch-toggle" />
         </header>
 
@@ -128,6 +153,9 @@
         @include('partials.login-notice-modal')
     @endif
 
+    <script @nonce>
+        window.__i18n = {!! json_encode(__('common.js'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!};
+    </script>
     @livewireScripts
     {!! \App\Platform\Security\CspNonceService::renderWithNonce(ToastMagic::scripts()) !!}
 </body>

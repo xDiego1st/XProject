@@ -20,10 +20,11 @@
     $id = str_replace(['.', '[', ']'], '_', $model) . '_' . $componentId;
     $currentValue = data_get($this, $model);
 
-    $cleanLabel = trim((string) $label);
+    $cleanLabel = ui_trans(trim((string) $label));
+    $selectPrefix = app()->getLocale() === 'en' ? 'Select ' : 'Pilih ';
     $placeholderText = ! empty($placeholder)
-        ? (string) $placeholder
-        : (preg_match('/^pilih\s/i', $cleanLabel) ? $cleanLabel . '...' : 'Pilih ' . $cleanLabel);
+        ? ui_trans((string) $placeholder)
+        : (preg_match('/^(pilih|select)\s/i', $cleanLabel) ? $cleanLabel . '...' : $selectPrefix . $cleanLabel);
 
     $resolvedAllowClear = $multiple
         ? false

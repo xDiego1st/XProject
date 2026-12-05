@@ -117,7 +117,7 @@
                                 <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('selectBulkActionScheduler')">
                                     <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                         <select id="selectBulkActionScheduler" class="form-select js-select2"
-                                            data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                            data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                             data-csp-selectbox-id="selectBulkActionScheduler" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                             <option value="">Pilih Aksi Massal...</option>
                                             <option value="delete">Hapus Log Terpilih</option>
@@ -125,7 +125,7 @@
                                     </div>
 
                                     <button type="button" class="btn btn-sm btn-primary rounded-3"
-                                        wire:click.prevent="bulkButton"
+                                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus log eksekusi yang dipilih?')"
                                         wire:loading.attr="disabled"
                                         wire:target="bulkButton"
                                         :disabled="!bulkActionVal || {{ $this->hasBulkSelection($historyLogs->total()) ? 'false' : 'true' }}"

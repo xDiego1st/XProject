@@ -86,85 +86,8 @@ window.addEventListener("swal:alert", (event) => {
     });
 });
 
-window.addEventListener("swal:confirm", (event) => {
-    const detail = (event.detail && typeof event.detail === 'object' && event.detail.config) 
-        ? event.detail 
-        : (Array.isArray(event.detail) ? event.detail[0] : (event.detail || {}));
-    
-    const config = detail.config || {};
-    const method = detail.method || '';
-    const params = Array.isArray(detail.params) ? detail.params : [];
-    const componentId = detail.componentId;
-
-    if (typeof Swal === 'undefined') {
-        if (confirm(config.text || config.title || 'Apakah Anda yakin?')) {
-            const comp = componentId && window.Livewire ? window.Livewire.find(componentId) : null;
-            if (comp && typeof comp.call === 'function') {
-                comp.call(method, ...params);
-            }
-        }
-        return;
-    }
-
-    const swalConfig = Object.assign({}, config);
-    const isSwal10Plus = typeof Swal !== 'undefined' && Swal.version && !Swal.version.startsWith('9.');
-    const closeProp = isSwal10Plus ? 'didClose' : 'onClose';
-
-    swalConfig[closeProp] = () => {
-        if (typeof window.purgeOrphanedBackdrops === "function") {
-            window.purgeOrphanedBackdrops();
-        }
-    };
-
-    Swal.fire(swalConfig).then((res) => {
-        if (res.isConfirmed) {
-            const comp = componentId && window.Livewire ? window.Livewire.find(componentId) : null;
-            if (comp && typeof comp.call === 'function') {
-                comp.call(method, ...params);
-            } else if (window.Livewire && typeof window.Livewire.dispatch === 'function') {
-                window.Livewire.dispatch(method, ...params);
-            }
-        }
-    });
-});
-
-window.addEventListener("swal:confirmWithPassword", (event) => {
-    const detail = (event.detail && typeof event.detail === 'object' && event.detail.config) 
-        ? event.detail 
-        : (Array.isArray(event.detail) ? event.detail[0] : (event.detail || {}));
-    
-    const baseConfig = detail.config || {};
-    const method = detail.method || '';
-    const params = Array.isArray(detail.params) ? detail.params : [];
-    const componentId = detail.componentId;
-
-    const isSwal10Plus = typeof Swal !== 'undefined' && Swal.version && !Swal.version.startsWith('9.');
-    const closeProp = isSwal10Plus ? 'didClose' : 'onClose';
-
-    const config = Object.assign({}, baseConfig, {
-        preConfirm: function(password) {
-            if (!password) {
-                Swal.showValidationMessage('Kata sandi tidak boleh kosong');
-                return false;
-            }
-            return password;
-        }
-    });
-    config[closeProp] = () => {
-        if (typeof window.purgeOrphanedBackdrops === "function") {
-            window.purgeOrphanedBackdrops();
-        }
-    };
-
-    Swal.fire(config).then((res) => {
-        if (res.isConfirmed && res.value) {
-            const comp = componentId && window.Livewire ? window.Livewire.find(componentId) : null;
-            if (comp && typeof comp.call === 'function') {
-                comp.call('verifyPasswordAndCall', res.value, method, params);
-            }
-        }
-    });
-});
+// Global swal:confirm & swal:confirmWithPassword listeners are managed once in resources/js/utils/csp-helpers.js
+// via window.__swalConfirmListenersInstalled to prevent duplicate SweetAlert2 modals.
 
 // Utility kecil agar aman dari HTML injection
 function escapeHtml(s) {
@@ -178,17 +101,27 @@ function escapeHtml(s) {
 
 
 window.addEventListener("alert:message", (event) => {
-    toastr.clear();
-    // Tampilkan toast dengan judul dan pesan yang diberikan
-    NioApp.Toast(
-        `<h5>${event.detail.title}</h5><p>${event.detail.message}</p>`,
-        event.detail.type
-    );
+    const detail = event.detail || {};
+    const type = detail.type || detail.status || "info";
+    const title = detail.title || "";
+    const message = detail.message || detail.text || "";
+    if (window.toastMagic && typeof window.toastMagic[type] === "function") {
+        window.toastMagic[type](title, message);
+    } else if (window.toastMagic && typeof window.toastMagic.info === "function") {
+        window.toastMagic.info(title, message);
+    }
 });
 
 window.addEventListener("resetSelect", (event) => {
     // Hanya reset select box aksi massal, jangan reset dropdown filter/pilihan lain
     $(".bulk-select-wrap select.js-select2, select[id*='selectBulkAction']").val(null).trigger("change.select2");
+});
+
+window.addEventListener("reset-filter-select2", () => {
+    // Bersihkan seluruh dropdown Select2 di dalam panel filter tanpa merusak bulk action
+    $(".warga-filter-container select.js-select2").each(function () {
+        $(this).val("").trigger("change.select2");
+    });
 });
 
 window.addEventListener("refreshDynamicSelectbox", (event) => {
@@ -220,20 +153,43 @@ window.addEventListener("refreshDynamicSelectbox", (event) => {
 });
 
 window.addEventListener("reinitSelect2", () => {
-    // Hapus instance Select2 sebelumnya jika ada (kecuali selectBulkAction yang dikelola oleh Alpine lokal)
-    $('select.js-select2.select2-hidden-accessible').not("[id*='selectBulkAction']").select2('destroy');
-
-    // Inisialisasi ulang semua select2 dengan class js-select2
-    $('select.js-select2').not("[id*='selectBulkAction']").each(function () {
+    // Non-destructive scoped reinit: JANGAN hancurkan selectBulkAction, select2Field Alpine, atau paginationPerPage
+    $('select.js-select2').not("[id*='selectBulkAction']").not('.custom-pag-s2-input').each(function () {
         let $this = $(this);
+        if ($this.closest('[x-data^="select2Field"]').length || $this.closest('.bulk-select-wrap').length) {
+            return;
+        }
+        if ($this.hasClass('select2-hidden-accessible')) {
+            return;
+        }
+
         let parentModal = $this.closest('.modal');
-        let config = { allowClear: true };
+        let placeholder = String($this.data('placeholder') || $this.attr('placeholder') || 'Pilih...').trim();
+        let hasEmptyOption = $this.find('option[value=""]').length > 0;
+        let isSearch = $this.data('search') !== 'off';
+        let config = {
+            width: '100%',
+            dropdownAutoWidth: false,
+            minimumResultsForSearch: isSearch ? 0 : Infinity,
+            placeholder: placeholder,
+            allowClear: !$this.prop('multiple') && Boolean(placeholder) && hasEmptyOption
+        };
 
         if (parentModal.length) {
             config.dropdownParent = parentModal;
         }
 
         $this.select2(config);
+        $this.off('.reinitClear')
+            .on('select2:unselecting.reinitClear select2:clearing.reinitClear', function () {
+                $this.data('s2-unselecting', true);
+            })
+            .on('select2:opening.reinitClear', function (e) {
+                if ($this.data('s2-unselecting')) {
+                    $this.removeData('s2-unselecting');
+                    e.preventDefault();
+                }
+            });
     });
 });
 
@@ -357,8 +313,8 @@ window.addEventListener("selectOption", (customEvent) => {
         //     // Memicu peristiwa change pada elemen select
         const changeEvent = new Event("change", { bubbles: true });
         selectElement.dispatchEvent(changeEvent);
-    } else {
-        alert("Elemen dengan ID tersebut tidak ditemukan.");
+    } else if (window.toastMagic && typeof window.toastMagic.warning === "function") {
+        window.toastMagic.warning("Peringatan", "Elemen dengan ID tersebut tidak ditemukan.");
     }
 });
 
@@ -444,13 +400,19 @@ $(document).ready(function () {
             const $el = $(this);
 
             // ⛔ JANGAN init ulang
-            if ($el.hasClass("select2-hidden-accessible")) {
+            if ($el.hasClass("select2-hidden-accessible") || $el.closest('[x-data^="select2Field"]').length || $el.hasClass('custom-pag-s2-input')) {
                 return;
             }
 
+            const placeholder = String($el.data('placeholder') || $el.attr('placeholder') || 'Pilih...').trim();
+            const hasEmptyOption = $el.find('option[value=""]').length > 0;
             $el.select2({
                 dropdownParent: modal,
                 width: "100%",
+                dropdownAutoWidth: false,
+                minimumResultsForSearch: $el.data('search') === 'off' ? Infinity : 0,
+                placeholder: placeholder,
+                allowClear: !$el.prop('multiple') && Boolean(placeholder) && hasEmptyOption,
             });
         });
     }

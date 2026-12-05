@@ -1299,3 +1299,24 @@ body.dark-mode .sidebar-compact-tooltip-badge {
 .sidebar-logout-link:hover {
     background-color: rgba(239, 68, 68, 0.08) !important;
 }
+
+/* Mobile Sidebar Drawer Responsiveness (320px+ Safe Backdrop Strip & Anti-iOS Zoom) */
+@media (max-width: 767.98px) {
+    .sidebar-search-field {
+        font-size: 16px !important;
+        height: 38px !important;
+    }
+
+    .sidebar-expand-toggle-btn {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .nk-sidebar.adaptive-sidebar {
+        width: min(290px, calc(100vw - 36px)) !important;
+        max-width: calc(100vw - 36px) !important;
+    }
+}

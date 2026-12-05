@@ -17,6 +17,9 @@
         'cyan' => 'text-info',
         default => "text-{$t}",
     };
+    $translatedTitle = ui_trans((string) $title);
+    $translatedSubtitle = $subtitle !== null ? ui_trans((string) $subtitle) : null;
+    $translatedTooltip = $tooltip !== null ? ui_trans((string) $tooltip) : null;
 @endphp
 
 @if ($col)
@@ -26,19 +29,19 @@
         <div class="d-flex align-items-center justify-content-between h-100">
             <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-items-center justify-content-between gap-1">
-                    <span class="d-block text-muted text-uppercase fs-11px fw-bold tracking-wider text-truncate" title="{{ $title }}">
-                        {{ $title }}
+                    <span class="d-block text-muted text-uppercase fs-11px fw-bold tracking-wider text-truncate" title="{{ $translatedTitle }}">
+                        {{ $translatedTitle }}
                     </span>
-                    @if ($tooltip)
-                        <x-custom.tooltip-hint :text="$tooltip" placement="top" />
+                    @if ($translatedTooltip)
+                        <x-custom.tooltip-hint :text="$translatedTooltip" placement="top" />
                     @endif
                 </div>
                 <h4 class="mb-0 text-dark fw-bold fs-24px mt-1 text-truncate">
-                    {{ is_int($value) ? number_format($value, 0, ',', '.') : $value }}
+                    {{ is_int($value) ? format_number($value) : $value }}
                 </h4>
-                @if ($subtitle)
-                    <span class="{{ $subtitleColorClass }} fs-11px fw-semibold mt-1 d-inline-block text-truncate" title="{{ $subtitle }}">
-                        {{ $subtitle }}
+                @if ($translatedSubtitle)
+                    <span class="{{ $subtitleColorClass }} fs-11px fw-semibold mt-1 d-block text-truncate w-100" title="{{ $translatedSubtitle }}">
+                        {{ $translatedSubtitle }}
                     </span>
                 @endif
             </div>

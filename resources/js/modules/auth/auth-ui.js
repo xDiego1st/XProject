@@ -43,6 +43,10 @@ export function forgotPasswordFlow() {
             this.mode = nextMode;
         },
 
+        setChannel(nextChannel) {
+            this.channel = nextChannel;
+        },
+
         handleSubmit() {
             this.isSubmitting = true;
         },

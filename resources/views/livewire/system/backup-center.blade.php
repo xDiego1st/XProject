@@ -179,7 +179,7 @@
                             <div class="d-flex align-items-center gap-2 flex-wrap" x-data="userBulkSelect('selectBulkActionBackup')">
                                 <div class="bulk-select-wrap" style="min-width: 220px;" wire:ignore>
                                     <select id="selectBulkActionBackup" class="form-select js-select2"
-                                        data-search="on" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
+                                        data-search="off" data-placeholder="Pilih Aksi Massal..." wire:model="bulkAction"
                                         data-csp-selectbox-id="selectBulkActionBackup" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
                                         <option value="">Pilih Aksi Massal...</option>
                                         <option value="delete">Hapus Backup Terpilih</option>
@@ -187,7 +187,7 @@
                                 </div>
 
                                 <button type="button" class="btn btn-sm btn-primary rounded-3 d-inline-flex align-items-center gap-1"
-                                    wire:click.prevent="bulkButton"
+                                    @click.prevent="$confirmBulkAction($wire, 'Yakin ingin menghapus arsip backup yang dipilih?')"
                                     wire:loading.attr="disabled"
                                     wire:target="bulkButton"
                                     :disabled="!bulkActionVal || {{ $this->hasBulkSelection() ? 'false' : 'true' }}"
@@ -450,13 +450,18 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-semibold">Driver</label>
-                                    <div wire:ignore wire:key="cloud-conn-driver-{{ $editingConnectionId ?? 'new' }}">
-                                        <select id="selectCloudConnDriver" class="form-select js-select2" data-search="on" wire:model.live="connDriver">
-                                            <option value="local">Local Private</option>
-                                            <option value="s3">S3 Compatible (AWS / MinIO / R2)</option>
-                                            <option value="gdrive">Google Drive</option>
-                                        </select>
-                                    </div>
+                                    <x-custom.forms.select2
+                                        model="connDriver"
+                                        label="Driver"
+                                        placeholder="Pilih Driver..."
+                                        :required="true"
+                                        :allow-clear="false"
+                                        :is-live="true"
+                                        :data="[
+                                            ['value' => 'local', 'label' => 'Local Private'],
+                                            ['value' => 's3', 'label' => 'S3 Compatible (AWS / MinIO / R2)'],
+                                            ['value' => 'gdrive', 'label' => 'Google Drive'],
+                                        ]" />
                                     @error('connDriver') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                 </div>
                                 <div class="col-md-6">

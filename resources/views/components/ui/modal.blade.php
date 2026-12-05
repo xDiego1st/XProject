@@ -82,23 +82,21 @@
         x-transition:leave-end="opacity-0 translate-y-3 scale-95"
         tabindex="-1"
         class="app-modal-panel card border-0 shadow-2xl rounded-4 mx-auto {{ $centered ? 'my-auto' : 'my-4' }} {{ $panelClass }}"
-        style="width: 100%; max-width: {{ $resolvedMaxWidth }}; max-height: calc(100vh - 2rem); margin: {{ $centered ? 'auto' : '2rem auto' }} !important; display: flex; flex-direction: column; position: relative; z-index: 1; background: #ffffff; border-radius: 1rem;"
+        style="width: 100%; max-width: {{ $resolvedMaxWidth }}; max-height: calc(100vh - 2rem); margin: {{ $centered ? 'auto' : '2rem auto' }} !important; display: flex; flex-direction: column; position: relative; z-index: 1; border-radius: 1rem;"
     >
         {{-- Custom Header Slot OR Standard Header --}}
         @if (isset($header))
             {{ $header }}
         @elseif ($title || isset($titleSlot))
-            <div class="modal-header border-0 px-4 py-3.5 d-flex align-items-center justify-content-between"
+            <div class="modal-header border-0 px-4 py-3.5 d-flex align-items-center justify-content-between {{ ($headerGradient === 'blue' || $headerGradient === 'primary') ? 'app-modal-header-gradient' : 'app-modal-header-surface' }}"
                 @if ($headerGradient === 'blue' || $headerGradient === 'primary')
                     style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #0284c7 100%); color: #ffffff;"
-                @else
-                    style="border-bottom: 1px solid rgba(0,0,0,0.06); background: #ffffff;"
                 @endif
             >
                 <div class="d-flex align-items-center gap-3">
                     @if (isset($headerIcon))
-                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
-                            style="width: 42px; height: 42px; {{ $headerGradient ? 'background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); color: #ffffff;' : 'background: #eff6ff; color: #2563eb;' }} font-size: 20px;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0 {{ $headerGradient ? 'app-modal-header-icon-gradient' : 'app-modal-header-icon' }}"
+                            style="width: 42px; height: 42px; {{ $headerGradient ? 'background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); color: #ffffff;' : '' }} font-size: 20px;">
                             {{ $headerIcon }}
                         </div>
                     @endif
@@ -117,10 +115,10 @@
                 @if ($showCloseButton)
                     <button
                         type="button"
-                        class="btn btn-sm btn-icon rounded-circle flex-shrink-0"
+                        class="btn btn-sm btn-icon rounded-circle flex-shrink-0 {{ $headerGradient ? 'app-modal-close-btn-gradient' : 'app-modal-close-btn' }}"
                         @click="closeModal()"
                         aria-label="Tutup modal"
-                        style="{{ $headerGradient ? 'background: rgba(255, 255, 255, 0.15); color: #ffffff; width: 32px; height: 32px;' : 'background: #f1f5f9; color: #64748b; width: 32px; height: 32px;' }}"
+                        style="{{ $headerGradient ? 'background: rgba(255, 255, 255, 0.15); color: #ffffff; width: 32px; height: 32px;' : 'width: 32px; height: 32px;' }}"
                     >
                         <em class="icon ni ni-cross"></em>
                     </button>
@@ -130,16 +128,16 @@
 
         {{-- Modal Body --}}
         <div
-            class="modal-body px-4 py-4 {{ $scrollable ? 'overflow-y-auto' : '' }}"
-            style="{{ $scrollable ? 'overflow-y: auto; max-height: calc(100vh - 12rem);' : '' }} flex: 1 1 auto; background: #ffffff;"
+            class="modal-body app-modal-body-surface px-4 py-4 {{ $scrollable ? 'overflow-y-auto' : '' }}"
+            style="{{ $scrollable ? 'overflow-y: auto; max-height: calc(100vh - 12rem);' : '' }} flex: 1 1 auto;"
         >
             {{ $body ?? $slot }}
         </div>
 
         {{-- Custom Footer Slot --}}
         @if (isset($footer))
-            <div class="modal-footer border-top px-4 py-3 bg-light-subtle d-flex align-items-center justify-content-end gap-2"
-                style="background: #f8fafc; border-top: 1px solid #e2e8f0; flex-shrink: 0;">
+            <div class="modal-footer app-modal-footer-surface border-top px-4 py-3 d-flex align-items-center justify-content-end gap-2"
+                style="flex-shrink: 0;">
                 {{ $footer }}
             </div>
         @endif

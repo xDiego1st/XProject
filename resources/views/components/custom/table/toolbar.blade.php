@@ -1,7 +1,7 @@
 @props([
     'showSearch' => true,
     'searchModel' => 'search',
-    'searchPlaceholder' => 'Ketik kata kunci pencarian...',
+    'searchPlaceholder' => null,
     'showFilter' => true,
     'filterActiveCount' => 0,
     'filterTarget' => 'showFilters',
@@ -14,6 +14,9 @@
 
 @php
     $initialOpen = isset($this) && ! empty(data_get($this, $searchModel));
+    $resolvedSearchPlaceholder = $searchPlaceholder !== null
+        ? ui_trans((string) $searchPlaceholder)
+        : __('table.toolbar.search_placeholder');
 @endphp
 
 @once
@@ -55,20 +58,20 @@
     @endpush
 @endonce
 
-<div class="card-inner position-relative py-3 border-bottom"
+<div class="card-inner position-relative py-3 border-bottom table-toolbar-wrap"
      x-data="tableToolbarSearch($wire, '{{ e($searchModel) }}', {{ $initialOpen ? 'true' : 'false' }})">
     <div class="card-title-group flex-wrap gap-2 align-items-center justify-content-between">
         {{-- Sisi Kiri: Slot Left (Bulk Actions / Navigation / Custom) --}}
-        <div class="card-tools">
+        <div class="card-tools table-toolbar-left min-w-0">
             @if (isset($left))
-                <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="d-flex align-items-center gap-2 flex-wrap table-toolbar-left-inner">
                     {{ $left }}
                 </div>
             @endif
         </div>
 
         {{-- Sisi Kanan: Search, Filter, Display Settings & Action Tools --}}
-        <div class="card-tools">
+        <div class="card-tools table-toolbar-right ms-auto">
             <div class="d-flex align-items-center gap-1">
                 @if (isset($right))
                     {{ $right }}
@@ -80,9 +83,9 @@
                         @click.prevent="toggleSearch"
                         data-bs-toggle="tooltip"
                         data-bs-placement="top"
-                        data-bs-title="Buka atau tutup kolom pencarian cepat berdasarkan kata kunci"
-                        title="Buka atau tutup kolom pencarian cepat berdasarkan kata kunci"
-                        aria-label="Pencarian Cepat">
+                        data-bs-title="{{ app()->getLocale() === 'en' ? 'Toggle quick keyword search bar' : 'Buka atau tutup kolom pencarian cepat berdasarkan kata kunci' }}"
+                        title="{{ app()->getLocale() === 'en' ? 'Toggle quick keyword search bar' : 'Buka atau tutup kolom pencarian cepat berdasarkan kata kunci' }}"
+                        aria-label="{{ __('common.actions.search') }}">
                         <em class="icon ni ni-search fs-16px"></em>
                     </button>
                 @endif
@@ -93,9 +96,9 @@
                         class="btn btn-icon btn-trigger position-relative {{ $filterActiveCount > 0 ? 'text-primary bg-primary-dim' : 'text-secondary' }}"
                         data-bs-toggle="tooltip"
                         data-bs-placement="top"
-                        data-bs-title="Buka panel penyaringan spesifik untuk menyaring data per kategori/kolom"
-                        title="Buka panel penyaringan spesifik untuk menyaring data per kategori/kolom"
-                        aria-label="Filter Data Spesifik">
+                        data-bs-title="{{ app()->getLocale() === 'en' ? 'Open filter panel to filter records by category/column' : 'Buka panel penyaringan spesifik untuk menyaring data per kategori/kolom' }}"
+                        title="{{ app()->getLocale() === 'en' ? 'Open filter panel to filter records by category/column' : 'Buka panel penyaringan spesifik untuk menyaring data per kategori/kolom' }}"
+                        aria-label="{{ __('table.toolbar.filter_aria') }}">
                         <em class="icon ni ni-filter fs-16px"></em>
                         @if ($filterActiveCount > 0)
                             <span class="position-absolute top-0 start-100 translate-middle badge bg-danger p-0 d-inline-flex align-items-center justify-content-center"
@@ -118,12 +121,12 @@
                         <div class="dropdown-menu dropdown-menu-xs dropdown-menu-end shadow-sm" style="border-radius: 12px;">
                             <ul class="link-check border-bottom pb-1 mb-1">
                                 <li>
-                                    <span class="text-muted fs-11px fw-bold text-uppercase px-3">Tampilkan Baris</span>
+                                    <span class="text-muted fs-11px fw-bold text-uppercase px-3">{{ app()->getLocale() === 'en' ? 'Show Rows' : 'Tampilkan Baris' }}</span>
                                 </li>
                                 @foreach ($showOptions as $s)
                                     <li class="{{ $perPage == $s ? 'active' : '' }}">
                                         <a href="#" wire:click.prevent="$set('perPage', {{ $s }})">
-                                            {{ $s }} Baris
+                                            {{ $s }} {{ app()->getLocale() === 'en' ? 'Rows' : 'Baris' }}
                                         </a>
                                     </li>
                                 @endforeach
@@ -131,16 +134,16 @@
                             @if ($showOrder)
                                 <ul class="link-check">
                                     <li>
-                                        <span class="text-muted fs-11px fw-bold text-uppercase px-3">Urutan Waktu</span>
+                                        <span class="text-muted fs-11px fw-bold text-uppercase px-3">{{ app()->getLocale() === 'en' ? 'Sort Order' : 'Urutan Waktu' }}</span>
                                     </li>
                                     <li class="{{ $order === 'desc' ? 'active' : '' }}">
                                         <a href="#" wire:click.prevent="$set('order', 'desc')">
-                                            Terbaru (DESC)
+                                            {{ app()->getLocale() === 'en' ? 'Newest (DESC)' : 'Terbaru (DESC)' }}
                                         </a>
                                     </li>
                                     <li class="{{ $order === 'asc' ? 'active' : '' }}">
                                         <a href="#" wire:click.prevent="$set('order', 'asc')">
-                                            Terlama (ASC)
+                                            {{ app()->getLocale() === 'en' ? 'Oldest (ASC)' : 'Terlama (ASC)' }}
                                         </a>
                                     </li>
                                 </ul>
@@ -161,7 +164,7 @@
                 <input type="text" x-ref="tableSearchInput"
                     wire:model.live.debounce.350ms="{{ $searchModel }}"
                     class="form-control form-control-md rounded-pill ps-5 pe-5 border-primary shadow-sm bg-body w-100"
-                    placeholder="{{ $searchPlaceholder }}"
+                    placeholder="{{ $resolvedSearchPlaceholder }}"
                     @keydown.escape="clearAndCloseSearch">
                 <button type="button"
                     @click.prevent="clearAndCloseSearch"
@@ -169,9 +172,9 @@
                     style="width: 28px; height: 28px; z-index: 5;"
                     data-bs-toggle="tooltip"
                     data-bs-placement="top"
-                    data-bs-title="Hapus kata kunci dan tutup kotak pencarian (Esc)"
-                    title="Hapus kata kunci dan tutup kotak pencarian (Esc)"
-                    aria-label="Tutup Pencarian">
+                    data-bs-title="{{ app()->getLocale() === 'en' ? 'Clear keyword and close search (Esc)' : 'Hapus kata kunci dan tutup kotak pencarian (Esc)' }}"
+                    title="{{ app()->getLocale() === 'en' ? 'Clear keyword and close search (Esc)' : 'Hapus kata kunci dan tutup kotak pencarian (Esc)' }}"
+                    aria-label="{{ __('common.actions.close') }}">
                     <em class="icon ni ni-cross fs-16px"></em>
                 </button>
             </div>

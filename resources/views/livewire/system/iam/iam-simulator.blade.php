@@ -184,13 +184,20 @@
                                     <span>Pilih Pengguna <span class="text-danger">*</span></span>
                                     <x-custom.tooltip-hint text="Pilih akun pengguna yang ingin Anda periksa status perizinannya." />
                                 </label>
-                                <select class="form-select sec-input" style="height: 42px;" wire:model.live="selectedUserId">
-                                    @foreach ($users as $u)
-                                        <option value="{{ $u->id }}">
-                                            {{ $u->name }} ({{ $u->roles->pluck('name')->join(', ') ?: 'USER' }})
-                                        </option>
-                                    @endforeach
-                                </select>
+                                @php
+                                    $simUserOptions = collect($users)->map(fn ($u) => [
+                                        'value' => (string) $u->id,
+                                        'label' => $u->name . ' (' . ($u->roles->pluck('name')->join(', ') ?: 'USER') . ')',
+                                    ])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="selectedUserId"
+                                    label="Pilih Pengguna"
+                                    placeholder="Pilih Pengguna..."
+                                    :required="true"
+                                    :allow-clear="true"
+                                    :is-live="true"
+                                    :data="$simUserOptions" />
                                 <div class="form-note fs-11px text-muted mt-1">Akun yang akan diuji hak aksesnya.</div>
                             </div>
 
@@ -200,13 +207,20 @@
                                     <span>Pilih Permission / Izin <span class="text-danger">*</span></span>
                                     <x-custom.tooltip-hint text="Pilih kode fitur atau tindakan yang ingin diuji apakah diizinkan atau ditolak bagi pengguna tersebut." />
                                 </label>
-                                <select class="form-select sec-input" style="height: 42px;" wire:model.live="selectedPermission">
-                                    @foreach ($permissions as $p)
-                                        <option value="{{ $p->name }}">
-                                            {{ $p->human_label }} [{{ $p->name }}]
-                                        </option>
-                                    @endforeach
-                                </select>
+                                @php
+                                    $simPermOptions = collect($permissions)->map(fn ($p) => [
+                                        'value' => (string) $p->name,
+                                        'label' => $p->human_label . ' [' . $p->name . ']',
+                                    ])->values()->all();
+                                @endphp
+                                <x-custom.forms.select2
+                                    model="selectedPermission"
+                                    label="Pilih Permission / Izin"
+                                    placeholder="Pilih Permission..."
+                                    :required="true"
+                                    :allow-clear="true"
+                                    :is-live="true"
+                                    :data="$simPermOptions" />
                                 <div class="form-note fs-11px text-muted mt-1">Permission spesifik yang ingin disimulasikan.</div>
                             </div>
 

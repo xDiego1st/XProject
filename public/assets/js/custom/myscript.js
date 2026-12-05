@@ -96,12 +96,15 @@ window.addEventListener("swal:alert", (event) => {
 });
 
 window.addEventListener("alert:message", (event) => {
-    toastr.clear();
-    // Tampilkan toast dengan judul dan pesan yang diberikan
-    NioApp.Toast(
-        `<h5>${event.detail.title}</h5><p>${event.detail.message}</p>`,
-        event.detail.type
-    );
+    const detail = event.detail || {};
+    const type = detail.type || detail.status || "info";
+    const title = detail.title || "";
+    const message = detail.message || detail.text || "";
+    if (window.toastMagic && typeof window.toastMagic[type] === "function") {
+        window.toastMagic[type](title, message);
+    } else if (window.toastMagic && typeof window.toastMagic.info === "function") {
+        window.toastMagic.info(title, message);
+    }
 });
 
 window.addEventListener("resetSelect", (event) => {
@@ -159,8 +162,8 @@ window.addEventListener("selectOption", (customEvent) => {
         //     // Memicu peristiwa change pada elemen select
         const changeEvent = new Event("change", { bubbles: true });
         selectElement.dispatchEvent(changeEvent);
-    } else {
-        alert("Elemen dengan ID tersebut tidak ditemukan.");
+    } else if (window.toastMagic && typeof window.toastMagic.warning === "function") {
+        window.toastMagic.warning("Peringatan", "Elemen dengan ID tersebut tidak ditemukan.");
     }
 });
 

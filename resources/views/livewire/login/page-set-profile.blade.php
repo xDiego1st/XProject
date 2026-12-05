@@ -1,5 +1,4 @@
-<div class="nk-app-root"
-    style="background: radial-gradient(circle at top left, #e0e7ff 0%, #f8fafc 100%); min-height: 100vh;">
+<div class="nk-app-root page-set-profile-root">
     <!-- main @s -->
     <div class="nk-main ">
         <!-- wrap @s -->
@@ -134,7 +133,7 @@
                                         wire:target="validateStep1">
                                         <span wire:loading.remove wire:target="validateStep1">Selanjutnya <em
                                                 class="icon ni ni-arrow-right"></em></span>
-                                        <span wire:loading wire:target="validateStep1">Memvalidasi...</span>
+                                        <span wire:loading wire:target="validateStep1" style="display: none;">Memvalidasi...</span>
                                     </button>
 
                                     <button type="button" class="btn-custom btn-primary-custom" x-show="step === 2"
@@ -145,9 +144,9 @@
                                     <button type="button" class="btn-custom btn-primary-custom" x-show="step === 3"
                                         style="display: none;" wire:click="submit" wire:loading.attr="disabled"
                                         wire:target="submit">
-                                        <span wire:loading.remove><em class="icon ni ni-save"></em> Simpan
+                                        <span wire:loading.remove wire:target="submit"><em class="icon ni ni-save"></em> Simpan
                                             Profil</span>
-                                        <span wire:loading>Menyimpan...</span>
+                                        <span wire:loading wire:target="submit" style="display: none;">Menyimpan...</span>
                                     </button>
                                 </div>
                             </div>

@@ -203,7 +203,7 @@
                                                                 @if (in_array($campaign->status, ['scheduled', 'running'], true))
                                                                     <li>
                                                                         <button type="button" class="dropdown-item text-warning"
-                                                                            wire:click="cancelCampaign({{ $campaign->id }})"
+                                                                            @click.prevent="$confirmAction($wire, 'cancelCampaign', {{ $campaign->id }}, 'Batalkan jadwal / proses kampanye &quot;{{ addslashes($campaign->title) }}&quot;?', true)"
                                                                             wire:loading.attr="disabled"
                                                                             wire:target="cancelCampaign({{ $campaign->id }})">
                                                                             <span wire:loading.remove wire:target="cancelCampaign({{ $campaign->id }})">
@@ -218,8 +218,7 @@
 
                                                                 <li>
                                                                     <button type="button" class="dropdown-item text-danger"
-                                                                        wire:confirm="Hapus kampanye '{{ $campaign->title }}'?"
-                                                                        wire:click="deleteCampaign({{ $campaign->id }})"
+                                                                        @click.prevent="$confirmAction($wire, 'deleteCampaign', {{ $campaign->id }}, 'Hapus kampanye &quot;{{ addslashes($campaign->title) }}&quot;?', true)"
                                                                         wire:loading.attr="disabled"
                                                                         wire:target="deleteCampaign({{ $campaign->id }})">
                                                                         <span wire:loading.remove wire:target="deleteCampaign({{ $campaign->id }})">
@@ -276,14 +275,13 @@
                                 <span>Template (Opsional)</span>
                                 <x-custom.tooltip-hint text="Pilih template siap pakai jika ingin menggunakan format pesan yang sudah tersimpan di sistem, atau biarkan Pesan Kustom untuk menulis bebas." />
                             </label>
-                            <div wire:ignore wire:key="cmp-tpl-wrap">
-                                <select id="cmpTemplateSelect" class="form-select campaign-modal-select2" data-search="on" data-placeholder="Pilih Template...">
-                                    <option value="">Pesan Kustom</option>
-                                    @foreach ($templateOptions as $opt)
-                                        <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                            <x-custom.forms.select2
+                                model="templateKey"
+                                label="Template"
+                                placeholder="Pesan Kustom (Pilih Template...)"
+                                :allow-clear="true"
+                                :is-live="true"
+                                :data="$templateOptions" />
                         </div>
 
                         <div class="col-12">
@@ -314,38 +312,41 @@
 
                         <div class="col-md-6">
                             <label class="form-label fw-bold text-dark small">Filter Role Audiens</label>
-                            <div wire:ignore wire:key="cmp-role-wrap">
-                                <select id="cmpRoleSelect" class="form-select campaign-modal-select2" data-search="on" data-placeholder="Semua Role">
-                                    <option value="">Semua Role</option>
-                                    @foreach ($roleOptions as $r)
-                                        <option value="{{ $r }}">{{ $r }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                            @php
+                                $cmpRoleOptions = collect($roleOptions)->map(fn ($r) => ['value' => (string) $r, 'label' => $r])->values()->all();
+                            @endphp
+                            <x-custom.forms.select2
+                                model="targetRole"
+                                label="Filter Role Audiens"
+                                placeholder="Semua Role"
+                                :allow-clear="true"
+                                :data="$cmpRoleOptions" />
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label fw-bold text-dark small">Status Akun</label>
-                            <div wire:ignore wire:key="cmp-status-wrap">
-                                <select id="cmpStatusSelect" class="form-select campaign-modal-select2" data-search="on">
-                                    <option value="1">Hanya Akun Aktif</option>
-                                    <option value="0">Hanya Akun Nonaktif</option>
-                                    <option value="all">Semua Status Akun</option>
-                                </select>
-                            </div>
+                            <x-custom.forms.select2
+                                model="statusAccount"
+                                label="Status Akun"
+                                placeholder="Pilih Status Akun..."
+                                :allow-clear="false"
+                                :required="true"
+                                :data="[
+                                    ['value' => '1', 'label' => 'Hanya Akun Aktif'],
+                                    ['value' => '0', 'label' => 'Hanya Akun Nonaktif'],
+                                    ['value' => 'all', 'label' => 'Semua Status Akun'],
+                                ]" />
                         </div>
 
                         @if (! empty($audienceExtensionOptions))
                             <div class="col-12">
                                 <label class="form-label fw-bold text-dark small">Segmen Audiens Kustom (Extension)</label>
-                                <div wire:ignore wire:key="cmp-ext-wrap">
-                                    <select id="cmpAudienceExtSelect" class="form-select campaign-modal-select2" data-search="on">
-                                        <option value="">Filter Standar</option>
-                                        @foreach ($audienceExtensionOptions as $ext)
-                                            <option value="{{ $ext['value'] }}">{{ $ext['label'] }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <x-custom.forms.select2
+                                    model="audienceExtension"
+                                    label="Segmen Audiens Kustom"
+                                    placeholder="Filter Standar"
+                                    :allow-clear="true"
+                                    :data="$audienceExtensionOptions" />
                             </div>
                         @endif
 
@@ -457,41 +458,6 @@
 
     <script @nonce>
         document.addEventListener('livewire:init', () => {
-            const initCampaignModalSelect2 = (attempts = 0) => {
-                if (typeof window.jQuery === 'undefined' || typeof window.jQuery.fn.select2 === 'undefined') {
-                    if (attempts < 20) {
-                        setTimeout(() => initCampaignModalSelect2(attempts + 1), 150);
-                    }
-                    return;
-                }
-
-                const $modal = window.jQuery('#campaignFormModal');
-                const bindings = [
-                    ['#cmpTemplateSelect', 'templateKey'],
-                    ['#cmpRoleSelect', 'targetRole'],
-                    ['#cmpStatusSelect', 'statusAccount'],
-                    ['#cmpAudienceExtSelect', 'audienceExtension'],
-                ];
-
-                bindings.forEach(([selector, prop]) => {
-                    const $el = window.jQuery(selector);
-                    if (!$el.length) return;
-                    if ($el.data('select2')) {
-                        $el.select2('destroy');
-                    }
-                    $el.select2({
-                        dropdownParent: $modal,
-                        width: '100%',
-                        dropdownAutoWidth: false,
-                        minimumResultsForSearch: 0,
-                    }).on('change', function () {
-                        @this.set(prop, window.jQuery(this).val() ?? '');
-                    });
-                });
-            };
-
-            initCampaignModalSelect2();
-
             Livewire.on('close-campaign-modal', () => {
                 const modalEl = document.getElementById('campaignFormModal');
                 if (modalEl && typeof bootstrap !== 'undefined') {

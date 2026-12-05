@@ -58,7 +58,7 @@
                         wire:key="bulk-select-wrap-{{ $this->getId() }}">
                         <select id="selectBulkAction_{{ $this->getId() }}"
                             class="form-select js-select2"
-                            data-search="on"
+                            data-search="off"
                             data-placeholder="Pilih Aksi Massal..."
                             wire:model="bulkAction"
                             data-csp-selectbox-id="selectBulkAction_{{ $this->getId() }}" data-csp-selectbox-model="bulkAction" data-csp-selectbox-defer="false">
@@ -68,7 +68,7 @@
                     </div>
                     <button type="button"
                         class="btn btn-sm btn-primary rounded-3 d-inline-flex align-items-center gap-1"
-                        wire:click.prevent="bulkButton"
+                        @click.prevent="$confirmBulkAction($wire, 'Yakin ingin mencabut API token yang dipilih?')"
                         wire:loading.attr="disabled"
                         wire:target="bulkButton"
                         :disabled="!bulkActionVal || ({{ (empty($selected) && !$selectAllMatching) ? 'true' : 'false' }})">
@@ -202,8 +202,7 @@
                                     </button>
                                     <button type="button"
                                         class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                        wire:confirm="Yakin ingin mencabut API token '{{ $i->name }}'?"
-                                        wire:click="revokeToken('{{ $i->id }}')"
+                                        @click.prevent="$confirmAction($wire, 'revokeToken', '{{ $i->id }}', 'Yakin ingin mencabut API token &quot;{{ addslashes($i->name) }}&quot;?', true)"
                                         wire:loading.attr="disabled"
                                         wire:target="revokeToken('{{ $i->id }}')"
                                         data-bs-toggle="tooltip"

@@ -1,6 +1,5 @@
 /* Vendor CSS (Rationalized — active DashLite + UI libraries only) */
 @import url('./libs/fontawesome-icons.css');
-@import url('./libs/themify-icons.css');
 @import url('./libs/animate.min.css');
 
 @import url('./sidebar-menu.css');

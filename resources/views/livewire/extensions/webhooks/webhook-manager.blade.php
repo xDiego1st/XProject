@@ -129,10 +129,10 @@
                                                                     <em class="icon ni ni-edit"></em>
                                                                 </button>
                                                                 <button type="button" class="btn btn-xs btn-icon btn-outline-danger rounded-circle"
-                                                                    wire:click="deleteEndpoint({{ $ep->id }})"
-                                                                    wire:confirm="Hapus endpoint webhook '{{ $ep->name }}'?"
+                                                                    @click.prevent="$confirmAction($wire, 'deleteEndpoint', {{ $ep->id }}, 'Hapus endpoint webhook &quot;{{ addslashes($ep->name) }}&quot;?', true)"
                                                                     wire:loading.attr="disabled" wire:target="deleteEndpoint({{ $ep->id }})">
-                                                                    <em class="icon ni ni-trash"></em>
+                                                                    <span wire:loading.remove wire:target="deleteEndpoint({{ $ep->id }})"><em class="icon ni ni-trash"></em></span>
+                                                                    <span wire:loading wire:target="deleteEndpoint({{ $ep->id }})" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                                                 </button>
                                                             </div>
                                                         @endif
@@ -230,19 +230,15 @@
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label fw-semibold">Langganan Event <span class="text-danger">*</span></label>
-                                                    <div wire:ignore wire:key="wh-events-{{ $this->getId() }}">
-                                                        <select id="whEventsSelect_{{ $this->getId() }}"
-                                                            class="form-select js-select2" multiple
-                                                            data-search="on"
-                                                            data-dropdown-parent="#modalWebhookEndpoint"
-                                                            wire:model="events"
-                                                            data-csp-selectbox-id="whEventsSelect_{{ $this->getId() }}"
-                                                            data-csp-selectbox-model="events">
-                                                            @foreach ($availableEvents as $evKey => $evLabel)
-                                                                <option value="{{ $evKey }}">{{ $evLabel }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                                                    @php
+                                                        $whEventOptions = collect($availableEvents)->map(fn ($evLabel, $evKey) => ['value' => (string) $evKey, 'label' => $evLabel])->values()->all();
+                                                    @endphp
+                                                    <x-custom.forms.select2
+                                                        model="events"
+                                                        label="Langganan Event"
+                                                        placeholder="Pilih Event..."
+                                                        :multiple="true"
+                                                        :data="$whEventOptions" />
                                                     @error('events') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                                 </div>
                                                 <div class="col-md-4">
@@ -266,8 +262,8 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer border-top">
-                                            <button type="button" class="btn btn-light" wire:click="closeEndpointModal">Batal</button>
-                                            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveEndpoint">
+                                            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" wire:click="closeEndpointModal">Batal</button>
+                                            <button type="submit" class="btn btn-primary rounded-pill px-4" wire:loading.attr="disabled" wire:target="saveEndpoint">
                                                 <span wire:loading.remove wire:target="saveEndpoint">Simpan Endpoint</span>
                                                 <span wire:loading wire:target="saveEndpoint" style="display: none;"><span class="spinner-border spinner-border-sm"></span></span>
                                             </button>

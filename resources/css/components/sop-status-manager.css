@@ -1,0 +1,1077 @@
+/* ==========================================================================
+   Service SOP Status & Lifecycle Manager (`ServiceStatusManager`)
+   Dual-Theme (Light + 5 Quad-Ancestor Dark Mode), Centered Badges & Mobile UX
+   ========================================================================== */
+
+.sop-manager-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.sop-manager-page .min-w-0 {
+    min-width: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   1. Unified Pill & Badge System (Anti-vendor.css Cascade + Flex Centering)
+   -------------------------------------------------------------------------- */
+.sop-pill,
+.badge.sop-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center;
+    vertical-align: middle !important;
+    min-height: 29px !important;
+    padding: 5px 12px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    gap: 6px !important;
+    border-radius: 9999px !important;
+    white-space: normal !important;
+    text-align: left;
+    max-width: 100%;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.sop-pill.sop-pill-sm,
+.badge.sop-pill.sop-pill-sm {
+    min-height: 26px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    gap: 6px !important;
+}
+
+.sop-pill.sop-pill-lg,
+.badge.sop-pill.sop-pill-lg {
+    min-height: 32px !important;
+    padding: 6px 14px !important;
+    font-size: 12.5px !important;
+    gap: 7px !important;
+    font-weight: 700 !important;
+}
+
+.sop-pill > i,
+.sop-pill > em,
+.badge.sop-pill > i,
+.badge.sop-pill > em {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: center !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    font-size: 0.95em !important;
+    width: auto;
+    height: auto;
+}
+
+.sop-pill > span,
+.badge.sop-pill > span {
+    align-self: center !important;
+    line-height: 1.25 !important;
+    word-break: break-word;
+}
+
+/* Soft Semantic Pills (Light Mode) */
+.sop-pill-soft-primary,
+.badge.sop-pill-soft-primary {
+    --bs-badge-color: #1d4ed8;
+    background-color: #eff6ff !important;
+    color: #1d4ed8 !important;
+    border-color: #bfdbfe !important;
+}
+
+.sop-pill-soft-indigo,
+.badge.sop-pill-soft-indigo {
+    --bs-badge-color: #4338ca;
+    background-color: #eef2ff !important;
+    color: #4338ca !important;
+    border-color: #c7d2fe !important;
+}
+
+.sop-pill-soft-info,
+.badge.sop-pill-soft-info {
+    --bs-badge-color: #0369a1;
+    background-color: #f0f9ff !important;
+    color: #0369a1 !important;
+    border-color: #bae6fd !important;
+}
+
+.sop-pill-soft-success,
+.badge.sop-pill-soft-success {
+    --bs-badge-color: #047857;
+    background-color: #ecfdf5 !important;
+    color: #047857 !important;
+    border-color: #a7f3d0 !important;
+}
+
+.sop-pill-soft-warning,
+.badge.sop-pill-soft-warning {
+    --bs-badge-color: #b45309;
+    background-color: #fffbeb !important;
+    color: #b45309 !important;
+    border-color: #fde68a !important;
+}
+
+.sop-pill-soft-danger,
+.badge.sop-pill-soft-danger {
+    --bs-badge-color: #b91c1c;
+    background-color: #fef2f2 !important;
+    color: #b91c1c !important;
+    border-color: #fecaca !important;
+}
+
+.sop-pill-soft-secondary,
+.badge.sop-pill-soft-secondary {
+    --bs-badge-color: #334155;
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* Solid Preview Pills (Light & Dark Shared High Contrast) */
+.sop-pill-solid-primary,
+.badge.sop-pill-solid-primary {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(37, 99, 235, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+}
+
+.sop-pill-solid-secondary,
+.badge.sop-pill-solid-secondary {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #475569 0%, #64748b 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(71, 85, 105, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(71, 85, 105, 0.18);
+}
+
+.sop-pill-solid-info,
+.badge.sop-pill-solid-info {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(2, 132, 199, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(14, 165, 233, 0.22);
+}
+
+.sop-pill-solid-success,
+.badge.sop-pill-solid-success {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(5, 150, 105, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.22);
+}
+
+.sop-pill-solid-warning,
+.badge.sop-pill-solid-warning {
+    --bs-badge-color: #451a03;
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%) !important;
+    color: #451a03 !important;
+    border-color: rgba(217, 119, 6, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.22);
+}
+
+.sop-pill-solid-danger,
+.badge.sop-pill-solid-danger {
+    --bs-badge-color: #ffffff;
+    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(220, 38, 38, 0.35) !important;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.22);
+}
+
+.sop-pill-solid-dark,
+.badge.sop-pill-solid-dark {
+    --bs-badge-color: #f8fafc;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    color: #f8fafc !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   2. Step Number Circle, Key Code Chip & Circular Action Buttons
+   -------------------------------------------------------------------------- */
+.sop-step-num {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0 !important;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.sop-order-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.sop-key-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    background-color: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+    word-break: break-all;
+}
+
+.sop-icon-box {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+}
+
+.sop-icon-box-sm {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sop-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0;
+    line-height: 1 !important;
+    transition: all 0.18s ease;
+}
+
+.sop-icon-btn > i,
+.sop-icon-btn > em,
+.sop-icon-btn > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   3. Context & Service Selector Card
+   -------------------------------------------------------------------------- */
+.sop-context-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fbff 60%, #eff6ff 100%);
+    border: 1px solid #dbeafe !important;
+    border-radius: 16px !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    overflow: visible;
+}
+
+.sop-context-icon {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.24);
+    flex-shrink: 0;
+}
+
+.sop-selector-panel {
+    background-color: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+/* --------------------------------------------------------------------------
+   4. Visual Flowchart Card, Pipeline Nodes & Terminal Section
+   -------------------------------------------------------------------------- */
+.sop-flowchart-card,
+.sop-table-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+
+.sop-card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #eef2f6 !important;
+    padding: 1.15rem 1.4rem;
+}
+
+.sop-pipeline-wrapper {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+.sop-pipeline-track {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 10px;
+    padding: 4px 2px 10px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+}
+
+.sop-node-card {
+    width: 264px;
+    min-width: 264px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top-width: 4px;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sop-node-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+}
+
+.sop-node-tone-primary { border-top-color: #3b82f6; }
+.sop-node-tone-secondary { border-top-color: #64748b; }
+.sop-node-tone-info { border-top-color: #0ea5e9; }
+.sop-node-tone-success { border-top-color: #10b981; }
+.sop-node-tone-warning { border-top-color: #f59e0b; }
+.sop-node-tone-danger { border-top-color: #ef4444; }
+.sop-node-tone-dark { border-top-color: #1e293b; }
+
+.sop-node-desc {
+    font-size: 12px;
+    line-height: 1.48;
+    color: #64748b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 36px;
+    margin: 0;
+}
+
+.sop-node-footer {
+    border-top: 1px dashed #e2e8f0;
+    padding-top: 10px;
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sop-connector-wrap {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sop-connector-arrow {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+/* Terminal / Exception Panel */
+.sop-terminal-panel {
+    background: linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%);
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+}
+
+.sop-terminal-card {
+    background-color: #ffffff;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
+    border-radius: 12px;
+    padding: 14px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.05);
+}
+
+/* --------------------------------------------------------------------------
+   5. Detailed Table & Mobile Card Stack
+   -------------------------------------------------------------------------- */
+.sop-table-head {
+    background-color: #f8fafc;
+}
+
+.sop-table-head th {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+
+.sop-table-card tbody td {
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-color: #f1f5f9;
+}
+
+.sop-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+}
+
+.sop-mobile-item-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.status-action-dropdown {
+    z-index: 1065 !important;
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 6px !important;
+}
+
+.status-action-dropdown .dropdown-item {
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Modal & Interactive Choice Chips
+   -------------------------------------------------------------------------- */
+.status-modal-backdrop {
+    background: rgba(15, 23, 42, 0.62);
+    z-index: 1060;
+    backdrop-filter: blur(4px);
+}
+
+.status-modal-content {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 18px !important;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.status-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.status-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y !important;
+}
+
+.status-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0 !important;
+}
+
+.status-icon-preset-box,
+.sop-governance-box {
+    background-color: #f8fafc;
+    border-color: #e2e8f0 !important;
+}
+
+.sop-color-choice {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 36px;
+    padding: 6px 13px !important;
+    border-radius: 9999px !important;
+    border: 2px solid #e2e8f0 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    transition: all 0.16s ease;
+}
+
+.sop-color-choice.is-selected {
+    border-color: currentColor !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+}
+
+.sop-color-choice-primary { background: #eff6ff; color: #1d4ed8; }
+.sop-color-choice-secondary { background: #f8fafc; color: #475569; }
+.sop-color-choice-info { background: #f0f9ff; color: #0369a1; }
+.sop-color-choice-success { background: #ecfdf5; color: #047857; }
+.sop-color-choice-warning { background: #fffbeb; color: #b45309; }
+.sop-color-choice-danger { background: #fef2f2; color: #b91c1c; }
+.sop-color-choice-dark { background: #f1f5f9; color: #0f172a; }
+
+.sop-icon-choice {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 32px;
+    padding: 5px 11px !important;
+    border-radius: 9999px !important;
+    font-size: 11.5px !important;
+    line-height: 1.2 !important;
+}
+
+/* Live Badge Preview Bar, Modal Section Title & 2x2 Interactive Switch Cards */
+.sop-preview-bar {
+    background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 12px 16px;
+}
+
+.sop-preview-rules {
+    border-color: rgba(147, 197, 253, 0.45) !important;
+}
+
+.sop-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #334155;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.sop-switch-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sop-switch-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+}
+
+.sop-switch-card.is-active {
+    background-color: #f8fbff;
+    border-color: #3b82f6;
+    box-shadow: 0 3px 12px rgba(37, 99, 235, 0.1);
+}
+
+.sop-switch-card .form-check-input {
+    width: 2.35rem;
+    height: 1.25rem;
+    margin-top: 2px;
+    cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   7. Mobile Responsive Breakpoints (< 768px & < 576px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+    .sop-icon-btn {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+    }
+
+    .sop-card-header {
+        padding: 1rem;
+    }
+
+    .sop-context-card .card-body {
+        padding: 1rem !important;
+    }
+
+    .sop-flowchart-card .card-body {
+        padding: 1rem !important;
+    }
+
+    .sop-selector-panel {
+        padding: 12px;
+    }
+
+    .sop-terminal-panel {
+        padding: 0.9rem;
+    }
+
+    /* Bottom-Sheet Modal on Mobile */
+    .status-modal-backdrop .modal-dialog-bottom-sheet {
+        margin: 0 !important;
+        max-width: 100vw !important;
+        width: 100% !important;
+        min-height: 100%;
+        display: flex;
+        align-items: flex-end;
+    }
+
+    .status-modal-backdrop .status-modal-content {
+        width: 100%;
+        max-height: 92dvh;
+        border-radius: 20px 20px 0 0 !important;
+    }
+
+    .status-modal-backdrop .status-modal-footer {
+        padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    }
+
+    /* Anti-iOS Auto-Zoom */
+    .sop-manager-page input[type="text"],
+    .sop-manager-page input[type="number"],
+    .sop-manager-page textarea,
+    .sop-manager-page select {
+        font-size: 16px !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .sop-node-card {
+        width: min(268px, 80vw);
+        min-width: min(268px, 80vw);
+    }
+
+    .sop-context-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        min-height: 42px;
+        font-size: 18px;
+    }
+}
+
+/* ==========================================================================
+   8. 5 Quad-Ancestor Dark Mode Compliance
+   ========================================================================== */
+.dark-mode .sop-context-card,
+[data-theme="dark"] .sop-context-card,
+[data-bs-theme="dark"] .sop-context-card,
+html.dark-mode .sop-context-card,
+body.dark-mode .sop-context-card {
+    background: linear-gradient(135deg, #141c26 0%, #172334 65%, #12263d 100%) !important;
+    border-color: #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sop-selector-panel,
+[data-theme="dark"] .sop-selector-panel,
+[data-bs-theme="dark"] .sop-selector-panel,
+html.dark-mode .sop-selector-panel,
+body.dark-mode .sop-selector-panel,
+.dark-mode .sop-flowchart-card,
+[data-theme="dark"] .sop-flowchart-card,
+[data-bs-theme="dark"] .sop-flowchart-card,
+html.dark-mode .sop-flowchart-card,
+body.dark-mode .sop-flowchart-card,
+.dark-mode .sop-table-card,
+[data-theme="dark"] .sop-table-card,
+[data-bs-theme="dark"] .sop-table-card,
+html.dark-mode .sop-table-card,
+body.dark-mode .sop-table-card,
+.dark-mode .sop-card-header,
+[data-theme="dark"] .sop-card-header,
+[data-bs-theme="dark"] .sop-card-header,
+html.dark-mode .sop-card-header,
+body.dark-mode .sop-card-header,
+.dark-mode .status-modal-content,
+[data-theme="dark"] .status-modal-content,
+[data-bs-theme="dark"] .status-modal-content,
+html.dark-mode .status-modal-content,
+body.dark-mode .status-modal-content,
+.dark-mode .status-modal-header,
+[data-theme="dark"] .status-modal-header,
+[data-bs-theme="dark"] .status-modal-header,
+html.dark-mode .status-modal-header,
+body.dark-mode .status-modal-header {
+    background-color: #141c26 !important;
+    border-color: #203247 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sop-pipeline-wrapper,
+[data-theme="dark"] .sop-pipeline-wrapper,
+[data-bs-theme="dark"] .sop-pipeline-wrapper,
+html.dark-mode .sop-pipeline-wrapper,
+body.dark-mode .sop-pipeline-wrapper,
+.dark-mode .sop-table-head,
+[data-theme="dark"] .sop-table-head,
+[data-bs-theme="dark"] .sop-table-head,
+html.dark-mode .sop-table-head,
+body.dark-mode .sop-table-head,
+.dark-mode .status-icon-preset-box,
+[data-theme="dark"] .status-icon-preset-box,
+[data-bs-theme="dark"] .status-icon-preset-box,
+html.dark-mode .status-icon-preset-box,
+body.dark-mode .status-icon-preset-box,
+.dark-mode .sop-governance-box,
+[data-theme="dark"] .sop-governance-box,
+[data-bs-theme="dark"] .sop-governance-box,
+html.dark-mode .sop-governance-box,
+body.dark-mode .sop-governance-box,
+.dark-mode .status-modal-footer,
+[data-theme="dark"] .status-modal-footer,
+[data-bs-theme="dark"] .status-modal-footer,
+html.dark-mode .status-modal-footer,
+body.dark-mode .status-modal-footer {
+    background: #182230 !important;
+    border-color: #253347 !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sop-node-card,
+[data-theme="dark"] .sop-node-card,
+[data-bs-theme="dark"] .sop-node-card,
+html.dark-mode .sop-node-card,
+body.dark-mode .sop-node-card,
+.dark-mode .sop-mobile-item-card,
+[data-theme="dark"] .sop-mobile-item-card,
+[data-bs-theme="dark"] .sop-mobile-item-card,
+html.dark-mode .sop-mobile-item-card,
+body.dark-mode .sop-mobile-item-card,
+.dark-mode .sop-connector-arrow,
+[data-theme="dark"] .sop-connector-arrow,
+[data-bs-theme="dark"] .sop-connector-arrow,
+html.dark-mode .sop-connector-arrow,
+body.dark-mode .sop-connector-arrow,
+.dark-mode .sop-order-chip,
+[data-theme="dark"] .sop-order-chip,
+[data-bs-theme="dark"] .sop-order-chip,
+html.dark-mode .sop-order-chip,
+body.dark-mode .sop-order-chip {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #e2e8f0 !important;
+}
+
+.dark-mode .sop-node-desc,
+[data-theme="dark"] .sop-node-desc,
+[data-bs-theme="dark"] .sop-node-desc,
+html.dark-mode .sop-node-desc,
+body.dark-mode .sop-node-desc,
+.dark-mode .sop-table-head th,
+[data-theme="dark"] .sop-table-head th,
+[data-bs-theme="dark"] .sop-table-head th,
+html.dark-mode .sop-table-head th,
+body.dark-mode .sop-table-head th {
+    color: #94a3b8 !important;
+    border-color: #253347 !important;
+}
+
+.dark-mode .sop-node-footer,
+[data-theme="dark"] .sop-node-footer,
+[data-bs-theme="dark"] .sop-node-footer,
+html.dark-mode .sop-node-footer,
+body.dark-mode .sop-node-footer,
+.dark-mode .sop-table-card tbody td,
+[data-theme="dark"] .sop-table-card tbody td,
+[data-bs-theme="dark"] .sop-table-card tbody td,
+html.dark-mode .sop-table-card tbody td,
+body.dark-mode .sop-table-card tbody td {
+    border-color: #203247 !important;
+}
+
+.dark-mode .sop-manager-page .text-dark,
+[data-theme="dark"] .sop-manager-page .text-dark,
+[data-bs-theme="dark"] .sop-manager-page .text-dark,
+html.dark-mode .sop-manager-page .text-dark,
+body.dark-mode .sop-manager-page .text-dark {
+    color: #f1f5f9 !important;
+}
+
+.dark-mode .sop-key-chip,
+[data-theme="dark"] .sop-key-chip,
+[data-bs-theme="dark"] .sop-key-chip,
+html.dark-mode .sop-key-chip,
+body.dark-mode .sop-key-chip {
+    background-color: rgba(99, 102, 241, 0.16) !important;
+    color: #a5b4fc !important;
+    border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+.dark-mode .sop-terminal-panel,
+[data-theme="dark"] .sop-terminal-panel,
+[data-bs-theme="dark"] .sop-terminal-panel,
+html.dark-mode .sop-terminal-panel,
+body.dark-mode .sop-terminal-panel {
+    background: linear-gradient(135deg, #241419 0%, #1e1318 100%) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+.dark-mode .sop-terminal-card,
+[data-theme="dark"] .sop-terminal-card,
+[data-bs-theme="dark"] .sop-terminal-card,
+html.dark-mode .sop-terminal-card,
+body.dark-mode .sop-terminal-card {
+    background-color: #141c26 !important;
+    border-color: #2b3d52 !important;
+    border-left-color: #ef4444 !important;
+}
+
+/* Soft Semantic Pills (Dark Mode — 5 Quad-Ancestor) */
+.dark-mode .badge.sop-pill-soft-primary,
+[data-theme="dark"] .badge.sop-pill-soft-primary,
+[data-bs-theme="dark"] .badge.sop-pill-soft-primary,
+html.dark-mode .badge.sop-pill-soft-primary,
+body.dark-mode .badge.sop-pill-soft-primary {
+    --bs-badge-color: #93c5fd;
+    background-color: rgba(59, 130, 246, 0.16) !important;
+    color: #93c5fd !important;
+    border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-indigo,
+[data-theme="dark"] .badge.sop-pill-soft-indigo,
+[data-bs-theme="dark"] .badge.sop-pill-soft-indigo,
+html.dark-mode .badge.sop-pill-soft-indigo,
+body.dark-mode .badge.sop-pill-soft-indigo {
+    --bs-badge-color: #a5b4fc;
+    background-color: rgba(99, 102, 241, 0.16) !important;
+    color: #a5b4fc !important;
+    border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-info,
+[data-theme="dark"] .badge.sop-pill-soft-info,
+[data-bs-theme="dark"] .badge.sop-pill-soft-info,
+html.dark-mode .badge.sop-pill-soft-info,
+body.dark-mode .badge.sop-pill-soft-info {
+    --bs-badge-color: #7dd3fc;
+    background-color: rgba(14, 165, 233, 0.16) !important;
+    color: #7dd3fc !important;
+    border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-success,
+[data-theme="dark"] .badge.sop-pill-soft-success,
+[data-bs-theme="dark"] .badge.sop-pill-soft-success,
+html.dark-mode .badge.sop-pill-soft-success,
+body.dark-mode .badge.sop-pill-soft-success {
+    --bs-badge-color: #6ee7b7;
+    background-color: rgba(16, 185, 129, 0.16) !important;
+    color: #6ee7b7 !important;
+    border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-warning,
+[data-theme="dark"] .badge.sop-pill-soft-warning,
+[data-bs-theme="dark"] .badge.sop-pill-soft-warning,
+html.dark-mode .badge.sop-pill-soft-warning,
+body.dark-mode .badge.sop-pill-soft-warning {
+    --bs-badge-color: #fcd34d;
+    background-color: rgba(245, 158, 11, 0.18) !important;
+    color: #fcd34d !important;
+    border-color: rgba(245, 158, 11, 0.38) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-danger,
+[data-theme="dark"] .badge.sop-pill-soft-danger,
+[data-bs-theme="dark"] .badge.sop-pill-soft-danger,
+html.dark-mode .badge.sop-pill-soft-danger,
+body.dark-mode .badge.sop-pill-soft-danger {
+    --bs-badge-color: #fca5a5;
+    background-color: rgba(239, 68, 68, 0.18) !important;
+    color: #fca5a5 !important;
+    border-color: rgba(239, 68, 68, 0.38) !important;
+}
+
+.dark-mode .badge.sop-pill-soft-secondary,
+[data-theme="dark"] .badge.sop-pill-soft-secondary,
+[data-bs-theme="dark"] .badge.sop-pill-soft-secondary,
+html.dark-mode .badge.sop-pill-soft-secondary,
+body.dark-mode .badge.sop-pill-soft-secondary {
+    --bs-badge-color: #cbd5e1;
+    background-color: rgba(148, 163, 184, 0.16) !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(148, 163, 184, 0.32) !important;
+}
+
+.dark-mode .sop-color-choice,
+[data-theme="dark"] .sop-color-choice,
+[data-bs-theme="dark"] .sop-color-choice,
+html.dark-mode .sop-color-choice,
+body.dark-mode .sop-color-choice {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+    color: #e2e8f0 !important;
+}
+
+.dark-mode .status-action-dropdown,
+[data-theme="dark"] .status-action-dropdown,
+[data-bs-theme="dark"] .status-action-dropdown,
+html.dark-mode .status-action-dropdown,
+body.dark-mode .status-action-dropdown {
+    background-color: #192534 !important;
+    border-color: #2b3d52 !important;
+}
+
+.dark-mode .status-action-dropdown .dropdown-item,
+[data-theme="dark"] .status-action-dropdown .dropdown-item,
+[data-bs-theme="dark"] .status-action-dropdown .dropdown-item,
+html.dark-mode .status-action-dropdown .dropdown-item,
+body.dark-mode .status-action-dropdown .dropdown-item {
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .status-action-dropdown .dropdown-item:hover,
+[data-theme="dark"] .status-action-dropdown .dropdown-item:hover,
+[data-bs-theme="dark"] .status-action-dropdown .dropdown-item:hover,
+html.dark-mode .status-action-dropdown .dropdown-item:hover,
+body.dark-mode .status-action-dropdown .dropdown-item:hover {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+    color: #ffffff !important;
+}
+
+.dark-mode .sop-preview-bar,
+[data-theme="dark"] .sop-preview-bar,
+[data-bs-theme="dark"] .sop-preview-bar,
+html.dark-mode .sop-preview-bar,
+body.dark-mode .sop-preview-bar {
+    background: linear-gradient(135deg, #162233 0%, #142842 100%) !important;
+    border-color: #254162 !important;
+    color: #e2e8f0 !important;
+}
+
+.dark-mode .sop-preview-rules,
+[data-theme="dark"] .sop-preview-rules,
+[data-bs-theme="dark"] .sop-preview-rules,
+html.dark-mode .sop-preview-rules,
+body.dark-mode .sop-preview-rules {
+    border-color: rgba(59, 130, 246, 0.25) !important;
+}
+
+.dark-mode .sop-section-title,
+[data-theme="dark"] .sop-section-title,
+[data-bs-theme="dark"] .sop-section-title,
+html.dark-mode .sop-section-title,
+body.dark-mode .sop-section-title {
+    color: #cbd5e1 !important;
+    border-color: #253347 !important;
+}
+
+.dark-mode .sop-switch-card,
+[data-theme="dark"] .sop-switch-card,
+[data-bs-theme="dark"] .sop-switch-card,
+html.dark-mode .sop-switch-card,
+body.dark-mode .sop-switch-card {
+    background-color: #182332 !important;
+    border-color: #26364b !important;
+    color: #cbd5e1 !important;
+}
+
+.dark-mode .sop-switch-card:hover,
+[data-theme="dark"] .sop-switch-card:hover,
+[data-bs-theme="dark"] .sop-switch-card:hover,
+html.dark-mode .sop-switch-card:hover,
+body.dark-mode .sop-switch-card:hover {
+    border-color: #3b82f6 !important;
+}
+
+.dark-mode .sop-switch-card.is-active,
+[data-theme="dark"] .sop-switch-card.is-active,
+[data-bs-theme="dark"] .sop-switch-card.is-active,
+html.dark-mode .sop-switch-card.is-active,
+body.dark-mode .sop-switch-card.is-active {
+    background-color: rgba(37, 99, 235, 0.14) !important;
+    border-color: #3b82f6 !important;
+}
