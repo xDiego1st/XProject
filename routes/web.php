@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\LocalePreferenceController;
 use App\Http\Controllers\CloudStorage\OAuthController;
 use App\Http\Controllers\Extensions\DocumentDownloadController;
 use App\Http\Controllers\Extensions\SavedReportDownloadController;
+use App\Http\Controllers\Extensions\SsoOidcController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Internal\GenericImportDownloadController;
 use App\Http\Controllers\MediaController;
@@ -24,6 +25,7 @@ use App\Livewire\Extensions\DynamicForms\FormSubmissions;
 use App\Livewire\Extensions\OrganizationScope\OrganizationUnitManager;
 use App\Livewire\Extensions\Reporting\ReportBuilderIndex;
 use App\Livewire\Extensions\ShortUrls\ShortUrlManager;
+use App\Livewire\Extensions\SsoOidc\SsoProviderManager;
 use App\Livewire\Extensions\Webhooks\WebhookManager;
 use App\Livewire\Extensions\Workflow\WorkflowStudio;
 use App\Livewire\Form\PageDinamisForm;
@@ -202,6 +204,9 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'ensure
             Route::get('/reports', ReportBuilderIndex::class)
                 ->middleware('feature:module.reporting')
                 ->name('reports.index');
+            Route::get('/sso-oidc', SsoProviderManager::class)
+                ->middleware('feature:module.sso_oidc')
+                ->name('sso-oidc.index');
         });
 
         // Cloud Storage Management Center
@@ -286,6 +291,12 @@ Route::get('/documents/verify/{hash}', [DocumentDownloadController::class, 'veri
 
 // Private Media Temporary Signed URL (Signature-verified)
 Route::get('/media/{media}/signed', [MediaController::class, 'signed'])->name('media.signed');
+
+// Optional Enterprise SSO / OIDC Auth Routes (returns 404 unless EXT_SSO_OIDC_ENABLED=true)
+Route::middleware('guest')->prefix('auth/oidc')->name('auth.oidc.')->group(function () {
+    Route::get('/{providerSlug}/redirect', [SsoOidcController::class, 'redirect'])->name('redirect');
+    Route::get('/{providerSlug}/callback', [SsoOidcController::class, 'callback'])->name('callback');
+});
 
 // Health Check & Zero-Downtime Deployment Probes (Unauthenticated, Leak-Safe)
 Route::get('/up', [HealthCheckController::class, 'liveness'])->name('health.liveness');

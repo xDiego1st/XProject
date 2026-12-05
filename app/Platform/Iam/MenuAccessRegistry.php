@@ -73,6 +73,7 @@ class MenuAccessRegistry
         'admin.system.webhooks.index' => ['webhooks', 'system_center'],
         'admin.system.documents.index' => ['documents', 'system_center'],
         'admin.system.reports.index' => ['reports', 'system_center'],
+        'admin.system.sso-oidc.index' => ['sso_oidc', 'system_center'],
 
         'admin.system.storage.dashboard' => ['cloud_storage_center', 'cloud_storage'],
         'admin.system.storage.providers.index' => ['cloud_storage_center', 'cloud_storage'],
@@ -116,6 +117,7 @@ class MenuAccessRegistry
         'admin.system.webhooks.index' => ['webhooks.view', 'webhooks.manage'],
         'admin.system.documents.index' => ['documents.view', 'documents.manage'],
         'admin.system.reports.index' => ['reports.view', 'reports.manage', 'reports.export'],
+        'admin.system.sso-oidc.index' => ['sso_oidc.manage'],
         'admin.iam.scopes.index' => ['iam.scopes.view', 'iam.scopes.manage', 'iam.view', 'iam.manage'],
         'admin.extensions.campaigns.index' => ['campaigns.view', 'campaigns.manage'],
         'admin.system.audit.index' => ['audit.logs.view'],
@@ -154,6 +156,7 @@ class MenuAccessRegistry
         'admin.system.webhooks.index' => 'module.webhooks',
         'admin.system.documents.index' => 'module.document_generation',
         'admin.system.reports.index' => 'module.reporting',
+        'admin.system.sso-oidc.index' => 'module.sso_oidc',
         'admin.iam.scopes.index' => 'module.organization_scope',
         'internal.imports.download' => 'module.import_export',
     ];

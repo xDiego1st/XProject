@@ -83,6 +83,26 @@
                 </button>
             </form>
 
+            @if (config('platform.extensions.sso_oidc.enabled', false))
+                @php
+                    $ssoProviders = app(\App\Extensions\SsoOidc\Services\OidcClientService::class)->activeProviders();
+                @endphp
+                @if ($ssoProviders->isNotEmpty())
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="text-center text-muted small mb-2">Atau masuk menggunakan Enterprise SSO</div>
+                        <div class="d-grid gap-2">
+                            @foreach ($ssoProviders as $ssoProvider)
+                                <a href="{{ route('auth.oidc.redirect', ['providerSlug' => $ssoProvider->slug]) }}"
+                                    class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center gap-2">
+                                    <em class="icon ni ni-key-fill text-primary"></em>
+                                    <span>Masuk dengan {{ $ssoProvider->name }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            @endif
+
             @if (\App\Platform\Auth\AuthSettings::isRegistrationEnabled())
                 <div class="auth-card-footer">
                     Belum memiliki akun?

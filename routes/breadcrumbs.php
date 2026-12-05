@@ -340,3 +340,8 @@ Breadcrumbs::for('admin.system.reports.index', function (BreadcrumbTrail $trail)
     $trail->parent('admin.dashboard');
     $trail->push('Report Builder', route('admin.system.reports.index'));
 });
+
+Breadcrumbs::for('admin.system.sso-oidc.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('admin.system.overview');
+    $trail->push('Enterprise SSO (OIDC)', route('admin.system.sso-oidc.index'));
+});

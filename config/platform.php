@@ -10,6 +10,7 @@ use App\Extensions\ImportExport\ImportExportExtension;
 use App\Extensions\OrganizationScope\OrganizationScopeExtension;
 use App\Extensions\Reporting\ReportingExtension;
 use App\Extensions\ServiceCatalog\ServiceCatalogExtension;
+use App\Extensions\SsoOidc\SsoOidcExtension;
 use App\Extensions\VisitorAndShortUrl\ShortUrlExtension;
 use App\Extensions\VisitorAndShortUrl\VisitorAnalyticsExtension;
 use App\Extensions\Webhooks\WebhooksExtension;
@@ -116,6 +117,11 @@ return [
         'reporting' => [
             'enabled' => (bool) env('EXT_REPORTING_ENABLED', true),
             'class' => ReportingExtension::class,
+        ],
+        // DEC-12: Strictly opt-in Enterprise SSO / OIDC (false by default)
+        'sso_oidc' => [
+            'enabled' => (bool) env('EXT_SSO_OIDC_ENABLED', false),
+            'class' => SsoOidcExtension::class,
         ],
     ],
 ];
