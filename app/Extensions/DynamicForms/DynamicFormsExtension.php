@@ -11,7 +11,9 @@ use App\Extensions\DynamicForms\Services\FormReportingService;
 use App\Extensions\DynamicForms\Services\FormSchemaService;
 use App\Extensions\DynamicForms\Services\FormSubmissionService;
 use App\Extensions\DynamicForms\Services\FormValidationCompiler;
+use App\Extensions\DynamicForms\Widgets\FormsActivityWidget;
 use App\Platform\Contracts\CustomFieldTypeRegistry;
+use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\Contracts\PlatformExtensionContract;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Iam\FeatureFlagService;
@@ -142,6 +144,10 @@ class DynamicFormsExtension implements PlatformExtensionContract
 
         $registry = $app->make(CustomFieldTypeRegistry::class);
         CoreFieldCatalog::registerAll($registry);
+
+        if ($app->bound(DashboardWidgetRegistry::class)) {
+            $app->make(DashboardWidgetRegistry::class)->register(FormsActivityWidget::class);
+        }
 
         Gate::policy(FormSubmission::class, FormSubmissionPolicy::class);
     }

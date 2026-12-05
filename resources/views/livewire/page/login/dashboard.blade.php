@@ -1132,6 +1132,33 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Modular Dashboard Widget Registry Deck (PROP-CORE-03) --}}
+            @if (! empty($registeredWidgets ?? []))
+                <div class="nk-block mt-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <em class="icon ni ni-grid-add-c text-primary"></em>
+                            <h6 class="dash-heading fw-bold fs-14px mb-0">Modular Telemetry Widgets</h6>
+                            <span class="badge badge-soft-indigo rounded-pill px-2 py-0.5 fs-10px">
+                                {{ count($registeredWidgets) }} Aktif
+                            </span>
+                        </div>
+                        <span class="text-muted fs-11px">Terfilter otomatis berdasarkan otorisasi IAM &amp; ekstensi aktif</span>
+                    </div>
+                    <div class="row g-3">
+                        @foreach ($registeredWidgets as $widget)
+                            <div class="col-md-6 col-xl-4" wire:key="dash-widget-{{ $widget['key'] }}">
+                                @include($widget['view'], [
+                                    'title' => $widget['title'],
+                                    'data' => $widget['data'],
+                                    'widgetKey' => $widget['key'],
+                                ])
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
     @endif
 </div>

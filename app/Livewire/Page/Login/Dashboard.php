@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Livewire\Page\Login;
 
 use App\Models\User;
+use App\Platform\Contracts\DashboardWidgetContract;
+use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\UI\Traits\WithProgressiveDeferredLoad;
 use App\Services\DashboardService;
 use Livewire\Component;
@@ -98,10 +100,20 @@ class Dashboard extends Component
             $analytics = $this->resolvedAnalytics ?? $dashboardService->getAdaptiveAnalytics($user, $this->period);
             $shortcuts = $dashboardService->getAuthorizedShortcuts($user);
             $canViewSystemHealth = (bool) ($analytics['scopes']['system_health'] ?? false);
+            $registeredWidgets = array_map(
+                static fn (DashboardWidgetContract $widget): array => [
+                    'key' => $widget->key(),
+                    'title' => $widget->title(),
+                    'view' => $widget->view(),
+                    'data' => $widget->data($user),
+                ],
+                app(DashboardWidgetRegistry::class)->all($user)
+            );
         } else {
             $analytics = null;
             $shortcuts = ['banners' => [], 'quickLinks' => []];
             $canViewSystemHealth = false;
+            $registeredWidgets = [];
         }
 
         return view('livewire.page.login.dashboard', [
@@ -109,6 +121,7 @@ class Dashboard extends Component
             'shortcuts' => $shortcuts,
             'isCommandCenter' => $isCommandCenter,
             'canViewSystemHealth' => $canViewSystemHealth,
+            'registeredWidgets' => $registeredWidgets,
         ])->layout('layouts.base')->layoutData([
             'title' => $isCommandCenter ? 'Command Center Eksekutif' : 'Workspace Pengguna',
         ]);

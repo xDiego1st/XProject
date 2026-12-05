@@ -27,6 +27,10 @@ use App\Platform\Storage\DefaultFileScanner;
 use App\Platform\Storage\StorageFilesystemBridge;
 use App\Platform\System\Backup\Backup;
 use App\Platform\System\Database\DbMonitorSnapshot;
+use App\Platform\UI\Widgets\AuditOverviewWidget;
+use App\Platform\UI\Widgets\QueueHealthWidget;
+use App\Platform\UI\Widgets\SecurityPostureWidget;
+use App\Platform\UI\Widgets\UserStatsWidget;
 use App\Policies\AuditTrailPolicy;
 use App\Policies\BackupPolicy;
 use App\Policies\DatabaseMonitorPolicy;
@@ -107,7 +111,18 @@ class PlatformCoreServiceProvider extends ServiceProvider
         $this->registerPoliciesAndGates();
         $this->registerStorageDrivers();
         $this->registerCoreFileManifests();
+        $this->registerCoreDashboardWidgets();
         $this->registerLivewirePersistentMiddleware();
+    }
+
+    protected function registerCoreDashboardWidgets(): void
+    {
+        $registry = $this->app->make(DashboardWidgetRegistry::class);
+
+        $registry->register(UserStatsWidget::class);
+        $registry->register(SecurityPostureWidget::class);
+        $registry->register(QueueHealthWidget::class);
+        $registry->register(AuditOverviewWidget::class);
     }
 
     protected function registerLivewirePersistentMiddleware(): void

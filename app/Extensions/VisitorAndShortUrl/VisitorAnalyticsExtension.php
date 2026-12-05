@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Extensions\VisitorAndShortUrl;
 
 use App\Console\Commands\PruneVisitorLogsCommand;
+use App\Extensions\VisitorAndShortUrl\Widgets\VisitorTrendWidget;
 use App\Models\User;
+use App\Platform\Contracts\DashboardWidgetRegistry;
 use App\Platform\Contracts\PlatformExtensionContract;
 use App\Platform\Contracts\RegisteredFileManifestRegistry;
 use App\Platform\Iam\FeatureFlagService;
@@ -103,6 +105,10 @@ class VisitorAnalyticsExtension implements PlatformExtensionContract
     {
         if (! app()->bound(VisitorService::class)) {
             app()->singleton(VisitorService::class);
+        }
+
+        if (app()->bound(DashboardWidgetRegistry::class)) {
+            app(DashboardWidgetRegistry::class)->register(VisitorTrendWidget::class);
         }
 
         if (app()->runningInConsole()) {
