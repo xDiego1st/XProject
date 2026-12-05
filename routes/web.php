@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\CloudStorage\OAuthController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Internal\GenericImportDownloadController;
@@ -27,7 +26,6 @@ use App\Livewire\Page\System\User\PageUserDetail;
 use App\Livewire\Platform\Audit\MyActivityLog;
 use App\Livewire\Platform\Audit\UnifiedAuditExplorer;
 use App\Livewire\System\AccessKeyManagement\AccessKeyList;
-use App\Livewire\System\Audit\UserActivityLogPage;
 use App\Livewire\System\BackupCenter;
 use App\Livewire\System\CloudStorage\Browser\CloudFileBrowser;
 use App\Livewire\System\CloudStorage\Dashboard\HealthDashboard;
@@ -64,6 +62,7 @@ use App\Livewire\System\StorageCenter;
 use App\Livewire\System\SystemManagementCenter;
 use App\Livewire\System\VisitorDeviceCenter;
 use App\Livewire\System\WhatsApp\WaTemplateIndex;
+use App\Platform\Audit\SystemAuditLog;
 use App\Services\ShortUrlService;
 use Illuminate\Support\Facades\Route;
 
@@ -154,7 +153,7 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'menu.a
             Route::get('/storage-center', StorageCenter::class)->name('storage.index');
             Route::get('/security-center', SecurityCenter::class)->name('security.index');
             Route::get('/audit', UnifiedAuditExplorer::class)->name('audit.index');
-            Route::get('/audit/user-activity', UserActivityLogPage::class)->name('user-activity.index');
+            Route::get('/audit/user-activity', fn () => redirect()->route('admin.system.audit.index', ['stream' => SystemAuditLog::STREAM_USER_ACTIVITY]))->name('user-activity.index');
             Route::get('/advanced-audit-trail', UnifiedAuditExplorer::class)->name('audit-trail.index');
             Route::get('/visitor-device-center', VisitorDeviceCenter::class)
                 ->middleware('feature:module.visitor_analytics')
@@ -229,8 +228,6 @@ Route::middleware(['auth', config('jetstream.auth_session'), 'verified', 'menu.a
                 Route::get('/layanan/{id}/status-sop', ServiceStatusManager::class)->name('status.service');
             });
     });
-
-Route::get('{slug}/summary', [DashboardController::class, 'show']);
 
 // Acknowledgement Pemberitahuan
 Route::post('/notice/ack', [WebSettingsController::class, 'ack'])->name('notice.ack');

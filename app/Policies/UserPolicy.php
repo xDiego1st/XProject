@@ -170,6 +170,48 @@ class UserPolicy
         return $this->authorizeManage($actor, $target, 'user.force_logout', 'force logout');
     }
 
+    public function toggleStatus(User $actor, User $target): Response
+    {
+        if ($actor->id === $target->id) {
+            return Response::deny('Ditolak: Anda tidak dapat mengubah status akun Anda sendiri.');
+        }
+
+        if ($target->hasRole('SUPER-ADMIN') && ! $actor->hasRole('SUPER-ADMIN')) {
+            return Response::deny('Ditolak: Anda tidak dapat mengubah status akun SUPER-ADMIN.');
+        }
+
+        return $this->authorizeManage($actor, $target, 'user.update', 'mengubah status');
+    }
+
+    public function changePassword(User $actor, User $target): Response
+    {
+        if ($target->hasRole('SUPER-ADMIN')) {
+            if (! $actor->hasRole('SUPER-ADMIN')) {
+                return Response::deny('Ditolak: Anda tidak dapat mengubah password akun SUPER-ADMIN.');
+            }
+
+            if ($actor->id !== $target->id && ! app(SudoModeService::class)->isActive()) {
+                return Response::deny('Ditolak: Konfirmasi password (sudo mode 10 menit) diperlukan untuk mengubah password SUPER-ADMIN lain.');
+            }
+
+            return Response::allow();
+        }
+
+        if (! $actor->can('user.update') && ! $actor->can('users.update') && ! $actor->can('user.reset_password') && ! $actor->can('users.reset_password')) {
+            return Response::deny('Ditolak: Anda tidak memiliki permission untuk mengubah password pengguna.');
+        }
+
+        if ($actor->hasRole('SUPER-ADMIN')) {
+            return Response::allow();
+        }
+
+        if (! $actor->canManage($target)) {
+            return Response::deny('Ditolak: Anda tidak dapat mengubah password akun dengan level setara atau lebih tinggi.');
+        }
+
+        return Response::allow();
+    }
+
     public function changeRole(User $actor, User $target, ?string $newRoleName = null): Response
     {
         if (! $actor->hasRole('SUPER-ADMIN')) {

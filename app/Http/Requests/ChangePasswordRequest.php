@@ -19,7 +19,7 @@ class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => app(\App\Platform\Security\SecurityPolicyEnforcer::class)->passwordValidationRules(true),
         ];
     }
 

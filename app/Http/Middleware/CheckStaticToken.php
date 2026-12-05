@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Platform\Audit\CorrelationContextMiddleware;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -9,8 +10,8 @@ class CheckStaticToken
 {
     public function handle(Request $request, Closure $next)
     {
-        // Token statis dari konfigurasi atau .env
-        $validToken = config('app.static_api_token') ?: env('APP_STATIC_API_TOKEN');
+        // Token statis dari konfigurasi (aman dengan config:cache)
+        $validToken = config('app.static_api_token');
 
         // Ambil token dari header Authorization
         $providedToken = $request->header('Authorization');
@@ -28,7 +29,7 @@ class CheckStaticToken
                 'data' => [],
                 'meta' => [
                     'timestamp' => now()->toISOString(),
-                    'request_id' => 'req-'.\Str::random(8),
+                    'request_id' => CorrelationContextMiddleware::currentId($request),
                 ],
             ], 401);
         }

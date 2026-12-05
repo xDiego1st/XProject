@@ -9,26 +9,36 @@ use App\Models\User;
 use App\Platform\Auth\AuthenticateAttemptGuard;
 use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\Auth\AuthSettings;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Rules\SecureProfilePhoto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Permission\Models\Role;
 
 class AuthController extends BaseController
 {
+    private function tokenExpiresInSeconds(): ?int
+    {
+        $minutes = config('sanctum.expiration');
+
+        return is_numeric($minutes) && (int) $minutes > 0 ? ((int) $minutes * 60) : null;
+    }
+
     public function login(Request $request)
     {
         $loginUserData = $request->validate([
             'email' => 'required|string',
             'password' => 'required|string|min:6',
+            'two_factor_code' => 'nullable|string|max:16',
         ], [
             'email.required' => 'Email / Username harus diisi.',
             'password.required' => 'Password harus diisi.',
@@ -47,6 +57,26 @@ class AuthController extends BaseController
 
         /** @var User $user */
         $user = $attempt['user'];
+
+        // Enforce 2FA verification on API login if user has confirmed 2FA
+        if ($user->two_factor_confirmed_at !== null && ! empty($user->two_factor_secret)) {
+            $code = trim((string) ($loginUserData['two_factor_code'] ?? ''));
+            if ($code === '') {
+                return $this->sendError('Kode autentikasi dua faktor (2FA) diperlukan.', ['two_factor_required' => true], 403);
+            }
+
+            try {
+                $secret = decrypt($user->two_factor_secret);
+                $valid = app(TwoFactorAuthenticationProvider::class)->verify($secret, $code);
+            } catch (\Throwable) {
+                $valid = false;
+            }
+
+            if (! $valid) {
+                return $this->sendError('Kode autentikasi dua faktor (2FA) tidak valid.', [], 422);
+            }
+        }
+
         $token = $user->createToken('api')->plainTextToken;
         $user->load('roles', 'permissions');
 
@@ -55,7 +85,7 @@ class AuthController extends BaseController
             'token' => $token,
             'token_type' => 'Bearer',
             'must_change_password' => (bool) ($attempt['must_change_password'] ?? false),
-            'expires_in' => env('TOKEN_EXPIRES_IN'),
+            'expires_in' => $this->tokenExpiresInSeconds(),
         ], 'Login Berhasil');
     }
 
@@ -78,11 +108,11 @@ class AuthController extends BaseController
         try {
             /** @var User $user */
             $user = $request->user();
-            $minLength = AuthSettings::minPasswordLength();
+            $enforcer = app(SecurityPolicyEnforcer::class);
 
             $validator = Validator::make($request->all(), [
                 'current_password' => ['required', 'string', 'current_password:sanctum'],
-                'password' => ['required', 'string', Password::min($minLength)->mixedCase()->numbers()->symbols(), 'confirmed'],
+                'password' => $enforcer->passwordValidationRules(true),
                 'password_confirmation' => ['required'],
             ], [
                 'required' => ':attribute mohon diisi!',
@@ -107,21 +137,41 @@ class AuthController extends BaseController
                 ], 422);
             }
 
-            $user->forceFill([
-                'password' => Hash::make((string) $request->password),
+            $plainPassword = (string) $request->password;
+            if (method_exists($enforcer, 'isPasswordInHistory') && $enforcer->isPasswordInHistory($user, $plainPassword)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terdapat beberapa isian form yang tidak valid !',
+                    'errors' => ['password' => ['Password baru tidak boleh sama dengan riwayat password sebelumnya.']],
+                ], 422);
+            }
+
+            $hashed = Hash::make($plainPassword);
+            $updates = [
+                'password' => $hashed,
                 'must_change_password' => false,
-            ])->save();
+            ];
+            if (Schema::hasColumn('users', 'password_changed_at')) {
+                $updates['password_changed_at'] = now();
+            }
+            $user->forceFill($updates)->save();
+
+            if (method_exists($enforcer, 'recordPasswordHistory')) {
+                $enforcer->recordPasswordHistory($user, $hashed);
+            }
 
             $currentToken = $user->currentAccessToken();
             $currentTokenId = $currentToken instanceof PersonalAccessToken ? $currentToken->id : null;
             app(AuthSessionInvalidator::class)->invalidateOnCredentialChange($user, null, $currentTokenId);
 
             return $this->sendResponse([], 'Berhasil mengubah password!');
-        } catch (\Exception $ex) {
+        } catch (\Throwable $ex) {
+            report($ex);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal mengubah password !',
-                'errors' => $ex->getMessage(),
+                'errors' => config('app.debug') ? $ex->getMessage() : 'Terjadi kesalahan internal server.',
             ], 500);
         }
     }
@@ -180,7 +230,7 @@ class AuthController extends BaseController
             'data' => new UserResource($user),
             'token' => $token,
             'token_type' => 'Bearer',
-            'expires_in' => config('TOKEN_EXPIRES_IN'),
+            'expires_in' => $this->tokenExpiresInSeconds(),
         ], 'Update User Berhasil Dilakukan');
     }
 
@@ -191,33 +241,47 @@ class AuthController extends BaseController
         }
 
         try {
+            $enforcer = app(SecurityPolicyEnforcer::class);
             $registerData = $request->validate([
                 'name' => 'required|string|max:255',
                 'phone_e164' => 'nullable|string|max:24',
                 'email' => 'required|email|unique:users,email',
                 'username' => 'required|unique:users,username|max:50|regex:/^\S*$/',
-                'password' => 'required|min:8',
-                'c_password' => 'required|min:8|same:password',
+                'password' => $enforcer->passwordValidationRules(false),
+                'c_password' => 'required|same:password',
             ]);
 
             DB::beginTransaction();
 
-            $akun = User::create([
+            $hashed = Hash::make($registerData['password']);
+            $attributes = [
                 'name' => Str::title($registerData['name']),
                 'username' => $registerData['username'],
                 'email' => Str::lower($registerData['email']),
                 'phone_e164' => $registerData['phone_e164'] ?? null,
-                'password' => Hash::make($registerData['password']),
+                'password' => $hashed,
                 'status_account' => 1,
                 'must_change_password' => false,
-            ]);
+            ];
+            if (Schema::hasColumn('users', 'password_changed_at')) {
+                $attributes['password_changed_at'] = now();
+            }
+
+            $akun = User::create($attributes);
 
             $defaultRoleName = AuthSettings::defaultRegistrationRole();
+            if (strtoupper($defaultRoleName) === 'SUPER-ADMIN') {
+                $defaultRoleName = 'USER';
+            }
             $role = Role::firstOrCreate(
                 ['name' => $defaultRoleName, 'guard_name' => 'web'],
                 ['level' => config("platform.role_scale.{$defaultRoleName}", 10)]
             );
             $akun->syncRoles([$role->name]);
+
+            if (method_exists($enforcer, 'recordPasswordHistory')) {
+                $enforcer->recordPasswordHistory($akun, $hashed);
+            }
 
             $token = $akun->createToken('api')->plainTextToken;
 
@@ -239,8 +303,13 @@ class AuthController extends BaseController
             return $this->sendErrorSimple(collect($e->errors())->first()[0], [], 422);
         } catch (\Throwable $th) {
             DB::rollBack();
+            report($th);
 
-            return $this->sendError('Terjadi kesalahan saat registrasi.', $th->getMessage(), 500);
+            return $this->sendError(
+                'Terjadi kesalahan saat registrasi.',
+                config('app.debug') ? $th->getMessage() : 'Terjadi kesalahan internal server.',
+                500
+            );
         }
     }
 
@@ -256,7 +325,7 @@ class AuthController extends BaseController
             'data' => new UserResource($user),
             'token' => $token,
             'token_type' => 'Bearer',
-            'expires_in' => config('TOKEN_EXPIRES_IN'),
+            'expires_in' => $this->tokenExpiresInSeconds(),
         ], 'Detail User Berhasil Didapatkan');
     }
 

@@ -298,13 +298,6 @@ return [
         'permissions' => ['menu.security_center', 'menu.system_center'],
         'children' => [
             [
-                'label' => 'Log Aktivitas Pengguna',
-                'icon' => 'ni ni-activity-round',
-                'route' => 'admin.system.user-activity.index',
-                'desc' => 'Rekaman Log Aktivitas Pengguna',
-                'desc_color' => 'danger',
-            ],
-            [
                 'label' => 'Pusat Audit Trail Sistem',
                 'icon' => 'ni ni-shield-star',
                 'route' => 'admin.system.audit.index',

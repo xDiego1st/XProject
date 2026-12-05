@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
-use App\Models\WebSettings;
+use App\Platform\Auth\AuthSessionInvalidator;
+use App\Platform\Security\SecurityPolicyEnforcer;
 use App\Policies\UserPolicy;
 use App\Traits\ApiResponder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
@@ -24,19 +26,14 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        $this->authorize('viewAny', User::class);
+        $roleName = $request->get('role');
+        $this->authorize('viewAny', [User::class, is_string($roleName) && $roleName !== '' ? $roleName : 'ALL']);
 
         $auth = $request->user();
-        $search = $request->get('search');
-        $roleName = $request->get('role'); // role spatie name
+        $search = trim((string) $request->get('search', ''));
         $status = $request->get('status_account');
-        $perPage = (int) $request->get('per_page', 15);
+        $perPage = max(1, min((int) $request->get('per_page', 15), 100));
         $includeDeleted = $request->boolean('include_deleted', false);
-
-        $kelurahan = $request->get('kelurahan');
-        $kecamatan = $request->get('kecamatan');
-        $rt = $request->get('rt');
-        $rw = $request->get('rw');
 
         $query = User::query()
             ->with('roles')
@@ -46,39 +43,22 @@ class UserController extends Controller
             $query->withTrashed();
         }
 
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('username', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nik', 'like', "%{$search}%");
+        if ($search !== '') {
+            $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $likeOp): void {
+                $q->where('name', $likeOp, "%{$search}%")
+                    ->orWhere('username', $likeOp, "%{$search}%")
+                    ->orWhere('email', $likeOp, "%{$search}%")
+                    ->orWhere('phone_e164', $likeOp, "%{$search}%");
             });
         }
 
-        // Filter role via Spatie
-        if ($roleName) {
+        if (is_string($roleName) && $roleName !== '') {
             $query->whereHas('roles', fn ($r) => $r->where('name', $roleName));
         }
 
-        if (! is_null($status)) {
-            $query->where('status_account', (bool) $status);
-        }
-
-        // Filter wilayah (sesuaikan field kamu: string atau *_id)
-        if ($kelurahan) {
-            $query->where('kelurahan', $kelurahan);
-        }
-
-        if ($kecamatan) {
-            $query->where('kecamatan', $kecamatan);
-        }
-
-        if ($rt) {
-            $query->where('rt', $rt);
-        }
-
-        if ($rw) {
-            $query->where('rw', $rw);
+        if ($status !== null && $status !== '') {
+            $query->where('status_account', (int) filter_var($status, FILTER_VALIDATE_BOOLEAN));
         }
 
         $users = $query->orderByDesc('created_at')->paginate($perPage);
@@ -117,46 +97,28 @@ class UserController extends Controller
     /**
      * POST /account/users
      * Create user baru + assign role via Spatie.
-     *
-     * Body: gunakan "role_name" (nama role spatie), bukan "role".
      */
     public function store(Request $request)
     {
         $this->authorize('create', User::class);
 
+        $enforcer = app(SecurityPolicyEnforcer::class);
+
         $validator = Validator::make(
             $request->all(),
             [
-                'name' => ['nullable', 'string', 'max:255'],
+                'name' => ['required', 'string', 'max:255'],
                 'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
                 'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-                'password' => ['required', 'string', 'min:8'],
-
+                'password' => $enforcer->passwordValidationRules(false),
                 'role_name' => ['required', 'string'],
-
                 'status_account' => ['nullable', 'boolean'],
-
-                'nik' => ['nullable', 'string', 'max:50'],
-                'nip' => ['nullable', 'string', 'max:50'],
-                'jk' => ['nullable', 'in:L,P'],
-                'no_wa' => ['nullable', 'string', 'max:20', 'regex:/^62[0-9]{8,13}$/'],
-                'pekerjaan' => ['nullable', 'string'],
-                'agama' => ['nullable', 'string'],
-                'tempat_lahir' => ['nullable', 'string'],
-                'tanggal_lahir' => ['nullable', 'date'],
-
-                'alamat' => ['nullable', 'string'],
-                'rt' => ['nullable', 'string', 'max:5'],
-                'rw' => ['nullable', 'string', 'max:5'],
-                'kelurahan' => ['nullable', 'string'],
-                'kecamatan' => ['nullable', 'string'],
-                'kota' => ['nullable', 'string'],
-                'provinsi' => ['nullable', 'string'],
-                'negara' => ['nullable', 'string'],
-                'kode_pos' => ['nullable', 'string', 'max:10'],
+                'phone_e164' => ['nullable', 'string', 'max:24', 'regex:/^\+?[1-9][0-9]{7,15}$/'],
+                'alamat' => ['nullable', 'string', 'max:500'],
+                'keterangan_alamat' => ['nullable', 'string', 'max:500'],
             ],
             [
-                'no_wa.regex' => 'Nomor WhatsApp harus diawali 62 dan hanya angka.',
+                'phone_e164.regex' => 'Format nomor telepon E.164 tidak valid.',
             ]
         );
 
@@ -166,8 +128,7 @@ class UserController extends Controller
 
         $data = $validator->validated();
 
-        // Validasi role_name harus ada di tabel roles (guard web)
-        $roleName = $data['role_name'];
+        $roleName = (string) $data['role_name'];
         $role = Role::query()
             ->where('name', $roleName)
             ->where('guard_name', 'web')
@@ -179,63 +140,21 @@ class UserController extends Controller
             ]);
         }
 
-        // Policy berbasis payload (wajib kamu siapkan)
         $ok = app(UserPolicy::class)->createWithPayload($request->user(), $data);
-        abort_unless($ok, 403);
+        abort_unless($ok->allowed(), 403, $ok->message() ?: 'Akses ditolak.');
 
         unset($data['role_name']);
 
-        $data['password'] = Hash::make($data['password']);
+        $data['password'] = Hash::make((string) $data['password']);
+        $data['status_account'] = array_key_exists('status_account', $data) ? (int) (bool) $data['status_account'] : 1;
+        $data['created_by'] = $request->user()->username ?? (string) $request->user()->id;
 
-        $user = User::create($data);
-        $user->syncRoles($roleName);
-
-        return $this->ok(
-            $request,
-            new UserResource($user->fresh()->load('roles')),
-            'Akun user berhasil dibuat.',
-            201
-        );
-    }
-
-    /**
-     * POST /account/google-forms/users (contoh endpoint kamu)
-     * Auto create akun dari Google Forms. Role selalu USER.
-     * Biasanya endpoint ini publik/ber-token, jadi policy bisa berbeda sesuai kebutuhanmu.
-     */
-    public function googleFormsAutoCreateAccount(Request $request)
-    {
-        $validator = Validator::make(
-            $request->all(),
-            [
-                'name' => ['required', 'string', 'max:255'],
-                'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
-                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-                'password' => ['required', 'string', 'min:8'],
-                'no_wa' => ['required', 'string', 'max:20', 'regex:/^62[0-9]{8,13}$/'],
-                'rt' => ['nullable', 'string', 'max:5'],
-                'rw' => ['required', 'string', 'max:5'],
-                'kelurahan' => ['nullable', 'string'],
-                'kecamatan' => ['nullable', 'string'],
-            ],
-            [
-                'no_wa.regex' => 'Nomor WhatsApp harus diawali 62 dan hanya angka.',
-            ]
-        );
-
-        if ($validator->fails()) {
-            return $this->failValidation($request, $validator->errors()->toArray());
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $data['password_changed_at'] = now();
         }
 
-        $data = $validator->validated();
-
-        $data['password'] = Hash::make($data['password']);
-        $data['status_account'] = true;
-
         $user = User::create($data);
-
-        // Assign role USER via Spatie
-        $user->syncRoles('USER');
+        $user->syncRoles($role->name);
 
         return $this->ok(
             $request,
@@ -248,7 +167,6 @@ class UserController extends Controller
     /**
      * POST /account/users/{id}
      * Update data user (tanpa ubah password).
-     * Role diubah via endpoint changeRole() khusus.
      */
     public function update(Request $request, $id)
     {
@@ -263,7 +181,7 @@ class UserController extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'name' => ['nullable', 'string', 'max:255'],
+                'name' => ['sometimes', 'string', 'max:255'],
                 'username' => [
                     'sometimes',
                     'string',
@@ -278,28 +196,12 @@ class UserController extends Controller
                     Rule::unique('users', 'email')->ignore($user->id),
                 ],
                 'status_account' => ['sometimes', 'boolean'],
-
-                'nik' => ['nullable', 'string', 'max:50'],
-                'nip' => ['nullable', 'string', 'max:50'],
-                'jk' => ['nullable', 'in:L,P'],
-                'no_wa' => ['nullable', 'string', 'max:20', 'regex:/^62[0-9]{8,13}$/'],
-                'pekerjaan' => ['nullable', 'string'],
-                'agama' => ['nullable', 'string'],
-                'tempat_lahir' => ['nullable', 'string'],
-                'tanggal_lahir' => ['nullable', 'date'],
-
-                'alamat' => ['nullable', 'string'],
-                'rt' => ['nullable', 'string', 'max:5'],
-                'rw' => ['nullable', 'string', 'max:5'],
-                'kelurahan' => ['nullable', 'string'],
-                'kecamatan' => ['nullable', 'string'],
-                'kota' => ['nullable', 'string'],
-                'provinsi' => ['nullable', 'string'],
-                'negara' => ['nullable', 'string'],
-                'kode_pos' => ['nullable', 'string', 'max:10'],
+                'phone_e164' => ['nullable', 'string', 'max:24', 'regex:/^\+?[1-9][0-9]{7,15}$/'],
+                'alamat' => ['nullable', 'string', 'max:500'],
+                'keterangan_alamat' => ['nullable', 'string', 'max:500'],
             ],
             [
-                'no_wa.regex' => 'Nomor WhatsApp harus diawali 62 dan hanya angka.',
+                'phone_e164.regex' => 'Format nomor telepon E.164 tidak valid.',
             ]
         );
 
@@ -308,11 +210,19 @@ class UserController extends Controller
         }
 
         $data = $validator->validated();
-
-        // Jangan izinkan password lewat update profile
         unset($data['password']);
 
+        if (array_key_exists('status_account', $data)) {
+            $data['status_account'] = (int) (bool) $data['status_account'];
+        }
+        $data['updated_by'] = $request->user()->username ?? (string) $request->user()->id;
+
+        $wasActive = (int) ($user->status_account ?? 1) === 1;
         $user->update($data);
+
+        if ($wasActive && (int) ($user->status_account ?? 1) === 0) {
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
+        }
 
         return $this->ok(
             $request,
@@ -341,9 +251,8 @@ class UserController extends Controller
             return $this->failValidation($request, $validator->errors()->toArray());
         }
 
-        $newRole = $validator->validated()['role_name'];
+        $newRole = (string) $validator->validated()['role_name'];
 
-        // Role harus terdaftar
         $role = Role::query()
             ->where('name', $newRole)
             ->where('guard_name', 'web')
@@ -355,7 +264,6 @@ class UserController extends Controller
             ]);
         }
 
-        // Ability khusus (policy)
         $this->authorize('changeRole', [$user, $newRole]);
 
         $user->syncRoles($newRole);
@@ -381,13 +289,14 @@ class UserController extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'ids' => ['required', 'array', 'min:1'],
+                'ids' => ['required', 'array', 'min:1', 'max:100'],
                 'ids.*' => ['integer'],
             ],
             [
                 'ids.required' => 'Field ids wajib dikirim.',
                 'ids.array' => 'Field ids harus berupa array.',
                 'ids.min' => 'Minimal 1 id dikirim.',
+                'ids.max' => 'Maksimal 100 id per permintaan.',
             ]
         );
 
@@ -395,7 +304,7 @@ class UserController extends Controller
             return $this->failValidation($request, $validator->errors()->toArray());
         }
 
-        $ids = $validator->validated()['ids'];
+        $ids = array_values(array_unique($validator->validated()['ids']));
 
         $successCount = 0;
         $notFoundCount = 0;
@@ -417,16 +326,15 @@ class UserController extends Controller
                 continue;
             }
 
-            // Authorization per item (policy)
             try {
                 $this->authorize('delete', $user);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $deniedCount++;
                 $items[] = [
                     'id' => $user->id,
                     'status' => false,
                     'message' => 'Anda tidak diizinkan menghapus user ini.',
-                    'data' => (new UserResource($user))->toArray($request),
+                    'data' => null,
                 ];
 
                 continue;
@@ -438,7 +346,7 @@ class UserController extends Controller
                     'id' => $user->id,
                     'status' => false,
                     'message' => "Data dengan ID {$user->id} sudah dalam status terhapus.",
-                    'data' => (new UserResource($user))->toArray($request),
+                    'data' => null,
                 ];
 
                 continue;
@@ -447,6 +355,7 @@ class UserController extends Controller
             $user->deleted_by = $auth->username ?? (string) $auth->id;
             $user->save();
             $user->delete();
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
 
             $successCount++;
             $items[] = [
@@ -476,13 +385,14 @@ class UserController extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'ids' => ['required', 'array', 'min:1'],
+                'ids' => ['required', 'array', 'min:1', 'max:100'],
                 'ids.*' => ['integer'],
             ],
             [
                 'ids.required' => 'Field ids wajib dikirim.',
                 'ids.array' => 'Field ids harus berupa array.',
                 'ids.min' => 'Minimal 1 id dikirim.',
+                'ids.max' => 'Maksimal 100 id per permintaan.',
             ]
         );
 
@@ -490,7 +400,7 @@ class UserController extends Controller
             return $this->failValidation($request, $validator->errors()->toArray());
         }
 
-        $ids = $validator->validated()['ids'];
+        $ids = array_values(array_unique($validator->validated()['ids']));
 
         $successCount = 0;
         $notFoundCount = 0;
@@ -514,13 +424,13 @@ class UserController extends Controller
 
             try {
                 $this->authorize('restore', $user);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $deniedCount++;
                 $items[] = [
                     'id' => $user->id,
                     'status' => false,
                     'message' => 'Anda tidak diizinkan merestore user ini.',
-                    'data' => (new UserResource($user))->toArray($request),
+                    'data' => null,
                 ];
 
                 continue;
@@ -532,7 +442,7 @@ class UserController extends Controller
                     'id' => $user->id,
                     'status' => false,
                     'message' => "Data dengan ID {$user->id} belum dihapus, sehingga tidak dapat direstore.",
-                    'data' => (new UserResource($user))->toArray($request),
+                    'data' => null,
                 ];
 
                 continue;
@@ -568,13 +478,14 @@ class UserController extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'ids' => ['required', 'array', 'min:1'],
+                'ids' => ['required', 'array', 'min:1', 'max:100'],
                 'ids.*' => ['integer'],
             ],
             [
                 'ids.required' => 'Field ids wajib dikirim.',
                 'ids.array' => 'Field ids harus berupa array.',
                 'ids.min' => 'Minimal 1 id dikirim.',
+                'ids.max' => 'Maksimal 100 id per permintaan.',
             ]
         );
 
@@ -582,7 +493,7 @@ class UserController extends Controller
             return $this->failValidation($request, $validator->errors()->toArray());
         }
 
-        $ids = $validator->validated()['ids'];
+        $ids = array_values(array_unique($validator->validated()['ids']));
 
         $successCount = 0;
         $notFoundCount = 0;
@@ -606,19 +517,20 @@ class UserController extends Controller
 
             try {
                 $this->authorize('forceDelete', $user);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $deniedCount++;
                 $items[] = [
                     'id' => $user->id,
                     'status' => false,
                     'message' => 'Anda tidak diizinkan menghapus permanen user ini.',
-                    'data' => (new UserResource($user))->toArray($request),
+                    'data' => null,
                 ];
 
                 continue;
             }
 
             $snapshot = clone $user;
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
             $user->forceDelete();
 
             $successCount++;
@@ -642,7 +554,7 @@ class UserController extends Controller
 
     /**
      * POST /account/users/{id}/toggle-status
-     * Toggle status_account.
+     * Toggle status_account dan cabut sesi saat akun dinonaktifkan.
      */
     public function toggleStatus(Request $request, $id)
     {
@@ -654,8 +566,14 @@ class UserController extends Controller
 
         $this->authorize('toggleStatus', $user);
 
-        $user->status_account = ! $user->status_account;
+        $newStatus = ((int) ($user->status_account ?? 1) === 1) ? 0 : 1;
+        $user->status_account = $newStatus;
+        $user->updated_by = $request->user()->username ?? (string) $request->user()->id;
         $user->save();
+
+        if ($newStatus === 0) {
+            app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
+        }
 
         return $this->ok(
             $request,
@@ -666,7 +584,7 @@ class UserController extends Controller
 
     /**
      * POST /account/users/{id}/change-password
-     * Ubah password user.
+     * Ubah password user sesuai SecurityPolicyEnforcer & cabut sesi aktif.
      */
     public function changePassword(Request $request, $id)
     {
@@ -678,11 +596,13 @@ class UserController extends Controller
 
         $this->authorize('changePassword', $user);
 
+        $enforcer = app(SecurityPolicyEnforcer::class);
+
         $validator = Validator::make(
             $request->all(),
             [
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-                'password_confirmation' => ['required', 'string', 'min:8'],
+                'password' => $enforcer->passwordValidationRules(true),
+                'password_confirmation' => ['required', 'string'],
             ]
         );
 
@@ -690,35 +610,34 @@ class UserController extends Controller
             return $this->failValidation($request, $validator->errors()->toArray());
         }
 
-        $user->password = Hash::make($request->password);
-        $user->save();
+        $plainPassword = (string) $request->input('password');
+        if (method_exists($enforcer, 'isPasswordInHistory') && $enforcer->isPasswordInHistory($user, $plainPassword)) {
+            return $this->failValidation($request, [
+                'password' => ['Password baru tidak boleh sama dengan riwayat password sebelumnya.'],
+            ]);
+        }
+
+        $hashed = Hash::make($plainPassword);
+        $updates = [
+            'password' => $hashed,
+            'must_change_password' => false,
+            'updated_by' => $request->user()->username ?? (string) $request->user()->id,
+        ];
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $updates['password_changed_at'] = now();
+        }
+        $user->forceFill($updates)->save();
+
+        if (method_exists($enforcer, 'recordPasswordHistory')) {
+            $enforcer->recordPasswordHistory($user, $hashed);
+        }
+
+        app(AuthSessionInvalidator::class)->invalidateAllForUser($user);
 
         return $this->ok(
             $request,
             new UserResource($user->fresh()->load('roles')),
             'Password user berhasil diubah.'
         );
-    }
-
-    public function notifikasi(Request $request)
-    {
-        // 1. Ambil semua settings dalam bentuk key-value
-        $allSettings = WebSettings::pluck('value', 'key')->toArray();
-
-        // 2. Pisahkan data login_notice (untuk ditaruh di level utama 'data')
-        $loginData = array_filter($allSettings, function ($key) {
-            return str_contains($key, 'login_notice');
-        }, ARRAY_FILTER_USE_KEY);
-
-        // 3. Ambil sisa data lainnya (Facebook, Twitter, dll)
-        $otherData = array_diff_key($allSettings, $loginData);
-        ksort($otherData); // Urutkan sisa data A-Z
-
-        // 4. Susun struktur custom: login_notice di root 'data', sisanya di 'meta'
-        $result = array_merge($loginData, [
-            'media' => $otherData,
-        ]);
-
-        return $this->ok($request, $result, 'Meta Data Berhasil Didapatkan');
     }
 }

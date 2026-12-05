@@ -5,7 +5,7 @@ namespace App\Jobs\Tracked;
 use App\Models\DinamisForm\FormAnswer;
 use App\Models\ScheduledTaskLog;
 use App\Models\User;
-use App\Platform\Security\AuthSessionInvalidator;
+use App\Platform\Auth\AuthSessionInvalidator;
 use App\Platform\TaskQueue\AbortIfTaskCancelled;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -234,7 +234,7 @@ class BulkLogicActionJob extends TrackedJob implements ShouldQueue
             $model->save();
 
             if ($model instanceof User) {
-                app(AuthSessionInvalidator::class)->invalidateAllSessionsForUser($model);
+                app(AuthSessionInvalidator::class)->invalidateAllForUser($model);
             }
         } elseif (Schema::hasColumn($table, 'is_active')) {
             $model->setAttribute('is_active', false);

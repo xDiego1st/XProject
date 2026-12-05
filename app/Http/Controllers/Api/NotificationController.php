@@ -48,13 +48,15 @@ class NotificationController extends Controller
             ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
             ->count();
 
+        $perPage = max(1, min((int) $request->get('per_page', 15), 100));
+
         $paginator = $baseQuery
             ->withExists([
                 'reads as is_read' => fn ($q) => $q->where('user_id', $user->id),
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate($perPage);
 
         // 🔥 Ambil default meta lalu merge
         $defaultMeta = $this->meta($request);
@@ -80,6 +82,11 @@ class NotificationController extends Controller
     // ======================================
     public function store(Request $request)
     {
+        $user = $request->user();
+        if (! $user || ! $user->hasAnyRole(['SUPER-ADMIN', 'ADMIN'])) {
+            return $this->fail($request, 'Tidak memiliki akses untuk membuat notifikasi.', [], 403);
+        }
+
         try {
             $validated = $request->validate([
                 'user_id' => 'nullable|exists:users,id',
@@ -143,18 +150,24 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        $notifications = $this->baseQuery($user)->pluck('id');
+        $notificationIds = $this->baseQuery($user)
+            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
+            ->pluck('id');
 
-        foreach ($notifications as $notificationId) {
-            NotificationUserRead::updateOrCreate(
-                [
-                    'notification_id' => $notificationId,
-                    'user_id' => $user->id,
-                ],
-                [
-                    'read_at' => now(),
-                ]
-            );
+        $now = now();
+        $rows = [];
+        foreach ($notificationIds as $notificationId) {
+            $rows[] = [
+                'notification_id' => (int) $notificationId,
+                'user_id' => $user->id,
+                'read_at' => $now,
+            ];
+        }
+
+        if ($rows !== []) {
+            foreach (array_chunk($rows, 200) as $chunk) {
+                NotificationUserRead::insertOrIgnore($chunk);
+            }
         }
 
         return $this->ok(
@@ -170,10 +183,14 @@ class NotificationController extends Controller
     public function destroy(Request $request, Notification $notification)
     {
         $user = $request->user();
+        $isAdmin = $user->hasAnyRole(['SUPER-ADMIN', 'ADMIN']);
 
-        if ($notification->type === 'user' &&
-                $notification->user_id !== $user->id) {
-            return $this->fail($request, 'Tidak memiliki akses', [], 403);
+        if ($notification->type === 'user') {
+            if (! $isAdmin && (int) $notification->user_id !== (int) $user->id) {
+                return $this->fail($request, 'Tidak memiliki akses', [], 403);
+            }
+        } elseif (! $isAdmin) {
+            return $this->fail($request, 'Hanya administrator yang dapat menghapus notifikasi global atau sistem.', [], 403);
         }
 
         $notification->delete();
@@ -203,46 +220,6 @@ class NotificationController extends Controller
             $request,
             ['unread' => $count],
             'Jumlah notifikasi unread'
-        );
-    }
-
-    public function testStoreDummy(Request $request)
-    {
-        $user = $request->user();
-
-        $count = (int) $request->input('count', 5);
-
-        $dummyTypes = ['all', 'system', 'user'];
-
-        $created = [];
-
-        for ($i = 1; $i <= $count; $i++) {
-            $type = $dummyTypes[array_rand($dummyTypes)];
-
-            $notification = Notification::create([
-                'user_id' => $type === 'user' ? $user->id : null,
-                'title' => "Dummy Notification #{$i}",
-                'url' => $i % 2 === 0 ? "/dummy-url/{$i}" : null,
-                'keterangan' => "Ini adalah notifikasi dummy ke-{$i} untuk testing frontend.",
-                'type' => $type,
-            ]);
-
-            // sebagian dianggap sudah dibaca user saat ini
-            if ($i % 3 === 0) {
-                NotificationUserRead::create([
-                    'notification_id' => $notification->id,
-                    'user_id' => $user->id,
-                    'read_at' => now(),
-                ]);
-            }
-
-            $created[] = $notification;
-        }
-
-        return $this->ok(
-            $request,
-            NotificationResource::collection($created),
-            "Berhasil membuat {$count} dummy notification"
         );
     }
 }

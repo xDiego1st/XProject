@@ -250,11 +250,6 @@ Breadcrumbs::for('admin.system.audit.index', function (BreadcrumbTrail $trail) {
     $trail->push('Unified Audit Explorer', route('admin.system.audit.index'));
 });
 
-Breadcrumbs::for('admin.system.user-activity.index', function (BreadcrumbTrail $trail) {
-    $trail->parent('admin.dashboard');
-    $trail->push('Log Aktivitas Pengguna', route('admin.system.user-activity.index'));
-});
-
 Breadcrumbs::for('admin.system.audit-trail.index', function (BreadcrumbTrail $trail) {
     $trail->parent('admin.dashboard');
     $trail->push('Unified Audit Explorer', route('admin.system.audit-trail.index'));

@@ -19,10 +19,18 @@ class RoleController extends Controller
      */
     public function listRoles(Request $request)
     {
-        $this->authorize('viewAny', User::class);
+        $this->authorize('viewAny', [User::class, 'ALL']);
 
-        $roles = Role::query()
-            ->where('guard_name', 'web')
+        $actor = $request->user();
+        $query = Role::query()->where('guard_name', 'web');
+
+        if (! $actor->hasRole('SUPER-ADMIN')) {
+            $query->where('name', '!=', 'SUPER-ADMIN')
+                ->where('level', '<', $actor->highestRoleLevel());
+        }
+
+        $roles = $query
+            ->orderByDesc('level')
             ->orderBy('name')
             ->pluck('name')
             ->values();
@@ -35,29 +43,17 @@ class RoleController extends Controller
     }
 
     /**
-     * GET /account/roles/{role}/users
+     * GET /account/users/role/{role}
      * List user berdasarkan role (Spatie).
-     *
-     * Query params:
-     * - per_page (default 20)
-     * - q (search)
-     * - kelurahan, kecamatan, rt, rw (opsional)
-     * - include_deleted (opsional)
      */
     public function usersByRole(Request $request, $role)
     {
-        $this->authorize('viewAny', User::class);
+        $this->authorize('viewAny', [User::class, (string) $role]);
 
-        $perPage = (int) $request->get('per_page', 20);
-        $search = $request->get('q');
+        $perPage = max(1, min((int) $request->get('per_page', 20), 100));
+        $search = trim((string) $request->get('q', ''));
         $includeDeleted = $request->boolean('include_deleted', false);
 
-        $kelurahan = $request->get('kelurahan');
-        $kecamatan = $request->get('kecamatan');
-        $rt = $request->get('rt');
-        $rw = $request->get('rw');
-
-        // Validasi role harus ada di tabel roles (Spatie)
         $roleExists = Role::query()
             ->where('name', $role)
             ->where('guard_name', 'web')
@@ -69,33 +65,19 @@ class RoleController extends Controller
 
         $query = User::query()
             ->with('roles')
-            ->forActor($request->user()) // scope wilayah sesuai actor
+            ->forActor($request->user())
             ->whereHas('roles', fn ($r) => $r->where('name', $role));
 
         if ($includeDeleted) {
             $query->withTrashed();
         }
 
-        // Filter lokasi
-        if ($kelurahan) {
-            $query->where('kelurahan', $kelurahan);
-        }
-        if ($kecamatan) {
-            $query->where('kecamatan', $kecamatan);
-        }
-        if ($rt) {
-            $query->where('rt', $rt);
-        }
-        if ($rw) {
-            $query->where('rw', $rw);
-        }
-
-        // Search
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('username', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+        if ($search !== '') {
+            $likeOp = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $likeOp): void {
+                $q->where('username', $likeOp, "%{$search}%")
+                    ->orWhere('name', $likeOp, "%{$search}%")
+                    ->orWhere('email', $likeOp, "%{$search}%");
             });
         }
 

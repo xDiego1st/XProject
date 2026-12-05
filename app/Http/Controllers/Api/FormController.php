@@ -82,7 +82,7 @@ class FormController extends Controller
         if ($hasVersion) {
             try {
                 $payload = $this->applyAutoFill($req, $req->all(), $form);
-                $submission = $this->submissionService->submit($form, $payload, $user);
+                $submission = $this->submissionService->submit($form, $payload, $user, null, true);
 
                 return $this->ok($req, [
                     'id' => $submission->id,
@@ -178,7 +178,7 @@ class FormController extends Controller
             $merged = array_replace_recursive($existingAnswers, $incoming);
 
             try {
-                $updated = $this->submissionService->resubmit($submission, $merged);
+                $updated = $this->submissionService->resubmit($submission, $merged, true);
 
                 return $this->ok($req, [
                     'id' => $updated->id,
@@ -515,10 +515,6 @@ class FormController extends Controller
      */
     private function maskSensitiveForUser(array $answers, array $snapshot, ?User $user, int $formId): array
     {
-        if ($this->encryptedFieldService->canReveal($user)) {
-            return $answers;
-        }
-
         $sensitiveKeys = [];
         foreach ((array) ($snapshot['sections'] ?? []) as $sec) {
             $this->collectSensitiveKeysRecursive((array) ($sec['fields'] ?? []), $sensitiveKeys);
@@ -528,7 +524,37 @@ class FormController extends Controller
             return $answers;
         }
 
-        return $this->maskAnswersRecursive($answers, $sensitiveKeys, "form_{$formId}");
+        $domain = "form_{$formId}";
+        if ($this->encryptedFieldService->canReveal($user)) {
+            return $this->decryptAnswersRecursive($answers, $sensitiveKeys, $domain);
+        }
+
+        return $this->maskAnswersRecursive($answers, $sensitiveKeys, $domain);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, bool>  $sensitiveKeys
+     * @return array<string, mixed>
+     */
+    private function decryptAnswersRecursive(array $data, array $sensitiveKeys, string $domain): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->decryptAnswersRecursive($value, $sensitiveKeys, $domain);
+
+                continue;
+            }
+
+            if (is_string($key) && isset($sensitiveKeys[$key]) && is_string($value) && $this->encryptedFieldService->isEncrypted($value)) {
+                $decrypted = $this->encryptedFieldService->decrypt($value, $domain);
+                if ($decrypted !== null) {
+                    $data[$key] = $decrypted;
+                }
+            }
+        }
+
+        return $data;
     }
 
     /**

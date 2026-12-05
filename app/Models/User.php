@@ -13,6 +13,7 @@ use App\Rules\SecureProfilePhoto;
 use App\Traits\Auditable;
 use App\Traits\HasBulkAction;
 use App\Traits\HasPolymorphicMedia;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -501,6 +502,25 @@ class User extends Authenticatable implements HasMedia
         $firstRole = $this->roles()->first();
 
         return $firstRole ? Role::getDefaultLevel($firstRole->name) : 0;
+    }
+
+    public function scopeForActor(Builder $query, User $actor): Builder
+    {
+        if ($actor->hasRole('SUPER-ADMIN')) {
+            return $query;
+        }
+
+        $actorLevel = $actor->highestRoleLevel();
+
+        return $query->where(function (Builder $q) use ($actor, $actorLevel): void {
+            $q->where('users.id', $actor->id)
+                ->orWhere(function (Builder $sub) use ($actorLevel): void {
+                    $sub->whereDoesntHave('roles', static function (Builder $rq) use ($actorLevel): void {
+                        $rq->where('name', 'SUPER-ADMIN')
+                            ->orWhere('level', '>=', $actorLevel);
+                    });
+                });
+        });
     }
 
     public function canManage(User $target): bool

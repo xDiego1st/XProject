@@ -16,14 +16,18 @@ use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\UserActivity;
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Platform\Audit\CorrelationContextMiddleware;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as BasePreventRequestsDuringMaintenance;
 use Illuminate\Foundation\Http\Middleware\TrimStrings as BaseTrimStrings;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -102,8 +106,51 @@ return Application::configure(basePath: dirname(__DIR__))
             'password_confirmation',
         ]);
 
+        $apiMeta = static fn (Request $request): array => [
+            'timestamp' => now()->toISOString(),
+            'request_id' => CorrelationContextMiddleware::currentId($request),
+            'path' => $request->path(),
+            'method' => $request->method(),
+        ];
+
+        // 401 - Unauthenticated untuk API
+        $exceptions->render(function (AuthenticationException $e, Request $request) use ($apiMeta) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated. Token autentikasi tidak valid atau tidak disertakan.',
+                    'errors' => [],
+                    'meta' => $apiMeta($request),
+                ], 401);
+            }
+        });
+
+        // 403 - Forbidden untuk API
+        $exceptions->render(function (AuthorizationException|AccessDeniedHttpException $e, Request $request) use ($apiMeta) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: 'Akses ditolak.',
+                    'errors' => [],
+                    'meta' => $apiMeta($request),
+                ], 403);
+            }
+        });
+
+        // 429 - Rate Limited untuk API
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($apiMeta) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat.',
+                    'errors' => [],
+                    'meta' => $apiMeta($request),
+                ], 429, $e->getHeaders());
+            }
+        });
+
         // 404 - route tidak ditemukan untuk API
-        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) use ($apiMeta) {
             if ($request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -114,18 +161,13 @@ return Application::configure(basePath: dirname(__DIR__))
                             'message' => 'Alamat '.$request->path().' tidak terdaftar di sistem.',
                         ],
                     ],
-                    'meta' => [
-                        'timestamp' => now()->toISOString(),
-                        'request_id' => 'req-'.uniqid(),
-                        'path' => $request->path(),
-                        'method' => $request->method(),
-                    ],
+                    'meta' => $apiMeta($request),
                 ], 404);
             }
         });
 
         // 405 - method salah (misal GET ke endpoint yang hanya POST)
-        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) use ($apiMeta) {
             if ($request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -136,18 +178,13 @@ return Application::configure(basePath: dirname(__DIR__))
                             'message' => 'Metode '.$request->method().' tidak diizinkan untuk '.$request->path().'.',
                         ],
                     ],
-                    'meta' => [
-                        'timestamp' => now()->toISOString(),
-                        'request_id' => 'req-'.uniqid(),
-                        'path' => $request->path(),
-                        'method' => $request->method(),
-                    ],
+                    'meta' => $apiMeta($request),
                 ], 405);
             }
         });
 
         // 422 - ValidationException untuk API
-        $exceptions->render(function (ValidationException $e, Request $request) {
+        $exceptions->render(function (ValidationException $e, Request $request) use ($apiMeta) {
             if ($request->is('api/*')) {
                 $errors = [];
 
@@ -162,10 +199,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'success' => false,
                     'message' => 'Validasi gagal',
                     'errors' => $errors,
-                    'meta' => $request->attributes->get('api_meta', [
-                        'timestamp' => now()->toISOString(),
-                        'request_id' => 'req-'.uniqid(),
-                    ]),
+                    'meta' => $request->attributes->get('api_meta', $apiMeta($request)),
                 ], 422);
             }
         });

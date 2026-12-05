@@ -31,7 +31,9 @@ Route::group(['middleware' => config('jetstream.middleware', ['web'])], function
         Route::group(['middleware' => 'verified'], function () {
             // API...
             if (Jetstream::hasApiFeatures()) {
-                Route::get('/user/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
+                Route::get('/user/api-tokens', [ApiTokenController::class, 'index'])
+                    ->middleware(['iam.permission:access-keys.view|access-keys.manage', 'feature:module.api_access_keys'])
+                    ->name('api-tokens.index');
             }
 
             // Teams...

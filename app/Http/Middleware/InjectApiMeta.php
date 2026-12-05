@@ -2,16 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Platform\Audit\CorrelationContextMiddleware;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class InjectApiMeta
 {
     public function handle(Request $request, Closure $next)
     {
-        // Ambil X-Request-Id jika ada, atau generate
-        $requestId = $request->header('X-Request-Id') ?: 'req-'.Str::uuid()->toString();
+        // Sanitasi X-Request-Id masuk agar mencegah CRLF/header/log injection
+        $incoming = trim((string) $request->header('X-Request-Id', ''));
+        $requestId = ($incoming !== '' && preg_match('/^[a-zA-Z0-9._-]{1,64}$/', $incoming) === 1)
+            ? $incoming
+            : CorrelationContextMiddleware::currentId($request);
 
         // Simpan ke request attributes
         $request->attributes->set('api_meta', [
@@ -21,7 +24,6 @@ class InjectApiMeta
 
         $response = $next($request);
 
-        // (opsional) juga taruh di header
         $response->headers->set('X-Request-Id', $requestId);
 
         return $response;

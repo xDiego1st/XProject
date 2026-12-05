@@ -22,7 +22,7 @@ class UpdateUserRequest extends FormRequest
         $userId = $this->route('user')?->id ?? $this->route('user');
 
         return [
-            'name' => ['nullable', 'string', 'max:255'],
+            'name' => ['sometimes', 'string', 'max:255'],
             'username' => [
                 'sometimes',
                 'string',
@@ -36,32 +36,17 @@ class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
-            'role' => ['sometimes', 'in:SUPER-ADMIN,USER'],
             'status_account' => ['sometimes', 'boolean'],
-            'nik' => ['nullable', 'string', 'max:50'],
-            'nip' => ['nullable', 'string', 'max:50'],
-            'jk' => ['nullable', 'in:L,P'],
-            'no_wa' => ['nullable', 'string', 'max:20', 'regex:/^62[0-9]{8,13}$/'],
-            'pekerjaan' => ['nullable', 'string'],
-            'agama' => ['nullable', 'string'],
-            'tempat_lahir' => ['nullable', 'string'],
-            'tanggal_lahir' => ['nullable', 'date'],
-            'alamat' => ['nullable', 'string'],
-            'rt' => ['nullable', 'string', 'max:5'],
-            'rw' => ['nullable', 'string', 'max:5'],
-            'kelurahan' => ['nullable', 'string'],
-            'kecamatan' => ['nullable', 'string'],
-            'kota' => ['nullable', 'string'],
-            'provinsi' => ['nullable', 'string'],
-            'negara' => ['nullable', 'string'],
-            'kode_pos' => ['nullable', 'string', 'max:10'],
+            'phone_e164' => ['nullable', 'string', 'max:24', 'regex:/^\+?[1-9][0-9]{7,15}$/'],
+            'alamat' => ['nullable', 'string', 'max:500'],
+            'keterangan_alamat' => ['nullable', 'string', 'max:500'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'no_wa.regex' => 'Nomor WhatsApp harus diawali dengan 62 dan hanya angka.',
+            'phone_e164.regex' => 'Format nomor telepon E.164 tidak valid.',
         ];
     }
 

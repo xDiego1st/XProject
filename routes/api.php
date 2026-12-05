@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BaseController;
 use App\Http\Controllers\Api\FormController;
-use App\Http\Controllers\Api\GeocodeController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\Security\CspViolationReportController;
@@ -11,8 +10,7 @@ use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('csp-violations', CspViolationReportController::class)->middleware('throttle:60,1');
-Route::post('login', action: [AuthController::class, 'login']);
-Route::get('geocode/reverse', [GeocodeController::class, 'reverse']);
+Route::post('login', action: [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::prefix('forms')
     ->middleware('feature:module.dynamic_forms')
@@ -21,7 +19,6 @@ Route::prefix('forms')
     });
 
 Route::middleware(['check.token', 'feature:module.dynamic_forms'])  // hanya bisa diakses jika token benar & dynamic_forms aktif
-    ->withoutMiddleware(['throttle:api'])
     ->group(function () {
         Route::get('{slug}/data/all', [FormController::class, 'listAnswersAll']);
         Route::get('{slug}/summary', [FormController::class, 'summary']);
@@ -38,7 +35,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     Route::prefix('forms')
         ->middleware('feature:module.dynamic_forms')
-        ->withoutMiddleware(['throttle:api'])
         ->group(function () {
             Route::post('{slug}/create', [FormController::class, 'submitAnswer']);  // (create)
             Route::get('{slug}/detail/{answerId}', [FormController::class, 'showAnswer'])->whereNumber('answerId');
@@ -66,14 +62,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
     });
 
     Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::post('/notifications', [NotificationController::class, 'testStoreDummy']);
-
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
-
     Route::post('/notifications/read/{notification}', [NotificationController::class, 'markAsRead']);
     Route::delete('/notifications/delete/{notification}', [NotificationController::class, 'destroy']);
-    Route::get('{slug}/notifikasi', action: [UserController::class, 'notifikasi']);
 });
 
 Route::fallback([BaseController::class, 'apiNotFound']);

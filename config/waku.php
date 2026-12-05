@@ -62,9 +62,9 @@ return [
      * | - gate: Nama Laravel Gate / Policy (opsional).
      */
     'dashboard' => [
-        'enabled' => env('WAKU_DASHBOARD_ENABLED', env('WHATSAPP_DASHBOARD_ENABLED', true)),
+        'enabled' => (bool) env('WAKU_DASHBOARD_ENABLED', env('WHATSAPP_DASHBOARD_ENABLED', false)),
         'prefix' => env('WAKU_DASHBOARD_PREFIX', env('WHATSAPP_DASHBOARD_PREFIX', 'waku/dashboard')),
-        'middleware' => ['web', 'auth'],
+        'middleware' => ['web', 'auth', 'iam.permission:whatsapp.manage'],
         // Wajibkan autentikasi login pengguna
         'auth_required' => env('WAKU_AUTH_REQUIRED', true),
         // Batasi akses berdasarkan Role pengguna

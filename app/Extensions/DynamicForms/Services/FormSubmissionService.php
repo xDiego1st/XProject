@@ -76,7 +76,7 @@ class FormSubmissionService
         array $payload,
         ?User $actor = null,
         ?FormSubmission $draft = null,
-        bool $encryptSensitive = false,
+        bool $encryptSensitive = true,
     ): FormSubmission {
         $version = $this->resolveSubmissionVersion($form, $draft);
 
@@ -151,7 +151,7 @@ class FormSubmissionService
     public function resubmit(
         FormSubmission $submission,
         array $payload,
-        bool $encryptSensitive = false,
+        bool $encryptSensitive = true,
     ): FormSubmission {
         $version = $submission->version ?? FormVersion::query()->findOrFail($submission->form_version_id);
         $validated = $this->validateAgainstHistoricalVersion($submission, $payload);
