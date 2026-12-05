@@ -23,11 +23,13 @@ use Laravel\Telescope\TelescopeApplicationServiceProvider;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 
 class SystemHealthMaintenanceLogTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected User $superAdmin;
 

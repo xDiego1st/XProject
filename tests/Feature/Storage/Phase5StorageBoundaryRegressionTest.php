@@ -28,11 +28,13 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 
 class Phase5StorageBoundaryRegressionTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected User $superAdmin;
 

@@ -135,19 +135,19 @@ class SecurityCenterTest extends TestCase
         event(new Failed('web', $admin, ['email' => $admin->email]));
 
         $this->assertDatabaseHas('system_audit_logs', [
-            'stream' => SystemAuditLog::STREAM_SECURITY,
+            'stream' => SystemAuditLog::STREAM_AUTH,
             'action' => 'login_success',
             'actor_id' => $admin->id,
         ]);
 
         $this->assertDatabaseHas('system_audit_logs', [
-            'stream' => SystemAuditLog::STREAM_SECURITY,
+            'stream' => SystemAuditLog::STREAM_AUTH,
             'action' => 'login_failed',
             'actor_id' => $admin->id,
         ]);
 
         $loginLog = SystemAuditLog::query()
-            ->where('stream', SystemAuditLog::STREAM_SECURITY)
+            ->where('stream', SystemAuditLog::STREAM_AUTH)
             ->where('action', 'login_success')
             ->latest('id')
             ->first();

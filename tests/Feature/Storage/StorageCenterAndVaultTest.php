@@ -45,11 +45,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 
 class StorageCenterAndVaultTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected User $superAdmin;
 

@@ -138,6 +138,7 @@ class Phase5NotificationBoundaryRegressionTest extends TestCase
 
     public function test_whatsapp_channel_with_empty_api_key_marks_skipped_even_when_app_id_is_set(): void
     {
+        config()->set('wa-notifications.enabled', true);
         config()->set('waku.api_key', '');
         config()->set('waku.app_id', 'configured-app-id');
 

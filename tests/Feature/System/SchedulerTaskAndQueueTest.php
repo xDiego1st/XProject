@@ -31,11 +31,13 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 
 class SchedulerTaskAndQueueTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected function setUp(): void
     {

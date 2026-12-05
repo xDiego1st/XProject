@@ -70,7 +70,7 @@ class SystemInfrastructureMenuAccessTest extends TestCase
         $this->assertNotNull($securityCenter);
         $securityChildrenLabels = collect($securityCenter['children'] ?? [])->pluck('label')->toArray();
 
-        $this->assertContains('Log Aktivitas Pengguna', $securityChildrenLabels);
+        $this->assertNotContains('Log Aktivitas Pengguna', $securityChildrenLabels);
         $this->assertContains('Pusat Audit Trail Sistem', $securityChildrenLabels);
         $this->assertContains('Security Center & Threat Defense', $securityChildrenLabels);
 

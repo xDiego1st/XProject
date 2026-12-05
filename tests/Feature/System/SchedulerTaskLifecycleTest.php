@@ -25,11 +25,13 @@ use Illuminate\Support\Facades\Redis;
 use Livewire\Component;
 use Livewire\Livewire;
 use Mockery;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 
 class SchedulerTaskLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected function setUp(): void
     {

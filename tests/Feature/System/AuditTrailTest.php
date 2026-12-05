@@ -450,7 +450,7 @@ class AuditTrailTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('system_audit_logs', [
-            'stream' => SystemAuditLog::STREAM_SECURITY,
+            'stream' => SystemAuditLog::STREAM_AUTH,
             'action' => 'login_failed',
             'actor_id' => $target->id,
         ]);

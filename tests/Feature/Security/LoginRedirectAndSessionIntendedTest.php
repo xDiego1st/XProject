@@ -77,15 +77,11 @@ class LoginRedirectAndSessionIntendedTest extends TestCase
         $this->assertNull(session('url.intended'));
     }
 
-    public function test_unauthenticated_request_to_waku_qr_returns_json_and_does_not_set_intended_url(): void
+    public function test_unauthenticated_request_to_waku_qr_returns_not_found_when_disabled_and_does_not_set_intended_url(): void
     {
         $response = $this->get('/waku/dashboard/qr?session_id=test123');
 
-        $response->assertStatus(401);
-        $response->assertJson([
-            'success' => false,
-            'status' => 401,
-        ]);
+        $response->assertStatus(404);
         $this->assertNull(session('url.intended'));
     }
 

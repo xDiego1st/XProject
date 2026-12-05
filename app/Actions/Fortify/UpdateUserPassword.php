@@ -38,6 +38,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
             ])->errorBag('updatePassword');
         }
 
+        $previousHash = (string) $user->password;
         $hashed = Hash::make($input['password']);
         $updates = [
             'password' => $hashed,
@@ -48,7 +49,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
         }
         $user->forceFill($updates)->save();
 
-        $enforcer->recordPasswordHistory($user, $hashed);
+        $enforcer->recordPasswordHistory($user, $hashed, $previousHash);
 
         $currentSessionId = request()->hasSession() ? request()->session()->getId() : null;
         app(AuthSessionInvalidator::class)->invalidateOnCredentialChange($user, $currentSessionId);

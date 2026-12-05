@@ -412,7 +412,7 @@ class SecurityPolicyEnforcer
     /**
      * Persist a hashed password into `password_histories` and prune oldest entries beyond retention window.
      */
-    public function recordPasswordHistory(?User $user, string $passwordHash): void
+    public function recordPasswordHistory(?User $user, string $passwordHash, ?string $previousPasswordHash = null): void
     {
         if (! $user instanceof User || $passwordHash === '') {
             return;
@@ -421,6 +421,22 @@ class SecurityPolicyEnforcer
         try {
             if (! Schema::hasTable('password_histories')) {
                 return;
+            }
+
+            if (
+                is_string($previousPasswordHash)
+                && $previousPasswordHash !== ''
+                && $previousPasswordHash !== $passwordHash
+                && ! DB::table('password_histories')
+                    ->where('user_id', $user->id)
+                    ->where('password_hash', $previousPasswordHash)
+                    ->exists()
+            ) {
+                DB::table('password_histories')->insert([
+                    'user_id' => $user->id,
+                    'password_hash' => $previousPasswordHash,
+                    'created_at' => now()->subSecond(),
+                ]);
             }
 
             DB::table('password_histories')->insert([

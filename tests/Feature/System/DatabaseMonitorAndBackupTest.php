@@ -45,12 +45,14 @@ use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\UsesIsolatedStoragePath;
 use Tests\TestCase;
 use ZipArchive;
 
 class DatabaseMonitorAndBackupTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedStoragePath;
 
     protected User $superAdmin;
 

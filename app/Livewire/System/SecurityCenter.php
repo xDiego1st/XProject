@@ -608,7 +608,7 @@ class SecurityCenter extends Component
 
         if ($this->activeTab === 'login_logs') {
             $query = SystemAuditLog::with('user')
-                ->where('stream', SystemAuditLog::STREAM_SECURITY)
+                ->whereIn('stream', [SystemAuditLog::STREAM_AUTH, SystemAuditLog::STREAM_SECURITY])
                 ->whereIn('action', ['login_success', 'login_failed', 'brute_force_blocked']);
 
             $driver = $query->getConnection()->getDriverName();
@@ -681,7 +681,7 @@ class SecurityCenter extends Component
         if ($hasAuditTable) {
             $startToday = now()->startOfDay()->format('Y-m-d H:i:s');
             $loginAgg = SystemAuditLog::query()
-                ->where('stream', SystemAuditLog::STREAM_SECURITY)
+                ->whereIn('stream', [SystemAuditLog::STREAM_AUTH, SystemAuditLog::STREAM_SECURITY])
                 ->whereIn('action', ['login_success', 'login_failed', 'brute_force_blocked'])
                 ->selectRaw(
                     'COUNT(*) as total_all, '

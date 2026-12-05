@@ -147,7 +147,9 @@ class UserController extends Controller
 
         $data['password'] = Hash::make((string) $data['password']);
         $data['status_account'] = array_key_exists('status_account', $data) ? (int) (bool) $data['status_account'] : 1;
-        $data['created_by'] = $request->user()->username ?? (string) $request->user()->id;
+        if (Schema::hasColumn('users', 'created_by')) {
+            $data['created_by'] = $request->user()->username ?? (string) $request->user()->id;
+        }
 
         if (Schema::hasColumn('users', 'password_changed_at')) {
             $data['password_changed_at'] = now();
@@ -215,7 +217,9 @@ class UserController extends Controller
         if (array_key_exists('status_account', $data)) {
             $data['status_account'] = (int) (bool) $data['status_account'];
         }
-        $data['updated_by'] = $request->user()->username ?? (string) $request->user()->id;
+        if (Schema::hasColumn('users', 'updated_by')) {
+            $data['updated_by'] = $request->user()->username ?? (string) $request->user()->id;
+        }
 
         $wasActive = (int) ($user->status_account ?? 1) === 1;
         $user->update($data);
@@ -568,7 +572,9 @@ class UserController extends Controller
 
         $newStatus = ((int) ($user->status_account ?? 1) === 1) ? 0 : 1;
         $user->status_account = $newStatus;
-        $user->updated_by = $request->user()->username ?? (string) $request->user()->id;
+        if (Schema::hasColumn('users', 'updated_by')) {
+            $user->updated_by = $request->user()->username ?? (string) $request->user()->id;
+        }
         $user->save();
 
         if ($newStatus === 0) {
@@ -621,8 +627,10 @@ class UserController extends Controller
         $updates = [
             'password' => $hashed,
             'must_change_password' => false,
-            'updated_by' => $request->user()->username ?? (string) $request->user()->id,
         ];
+        if (Schema::hasColumn('users', 'updated_by')) {
+            $updates['updated_by'] = $request->user()->username ?? (string) $request->user()->id;
+        }
         if (Schema::hasColumn('users', 'password_changed_at')) {
             $updates['password_changed_at'] = now();
         }

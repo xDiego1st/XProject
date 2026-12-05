@@ -193,6 +193,7 @@ class WaNotificationTemplateManagementTest extends TestCase
 
     public function test_service_uses_db_template_and_respects_is_enabled(): void
     {
+        config()->set('wa-notifications.enabled', true);
         Queue::fake();
 
         $this->regularUser->update(['phone_e164' => '+628111222333']);

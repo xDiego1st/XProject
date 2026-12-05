@@ -94,11 +94,10 @@ class IdorProtectionTest extends TestCase
 
     public function test_non_superadmin_cannot_delete_storage_files(): void
     {
-        // Citizen attempting to invoke confirmDeleteFile on TableStorageLogs
+        // Citizen attempting to access TableStorageLogs is rejected at mount (403)
         $this->actingAs($this->userA);
 
         Livewire::test(TableStorageLogs::class)
-            ->call('confirmDeleteFile', ['hash' => 'dummyhash', 'category' => 'log'])
             ->assertStatus(403);
     }
 

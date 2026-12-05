@@ -195,7 +195,7 @@ trait WithSweetAlert
         }
 
         $reflection = new ReflectionMethod($this, $method);
-        if (! $reflection->isPublic() || $reflection->isStatic() || $reflection->getDeclaringClass()->getName() === self::class) {
+        if (! $reflection->isPublic() || $reflection->isStatic() || $method === 'verifyPasswordAndCall') {
             throw new AuthorizationException('Metode aksi tidak valid.');
         }
 

@@ -256,6 +256,7 @@ class NotificationEngineAndCampaignTest extends TestCase
 
     public function test_whatsapp_channel_sends_via_waku_when_configured_and_mocked(): void
     {
+        config()->set('wa-notifications.enabled', true);
         config()->set('waku.api_key', 'test-api-key');
         config()->set('waku.app_id', 'test-app-id');
 
