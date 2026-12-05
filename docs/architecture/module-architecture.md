@@ -1,7 +1,7 @@
 # Module Architecture — Ekstensi 2-Lapis & Kontrak IoC
 
 ## 1. Tujuan & Ruang Lingkup
-Dokumen ini membedah mekanisme modularitas **xProject**: bagaimana ekstensi didaftarkan dan dikendalikan melalui **Kontrol Ekstensi 2-Lapis (`DEC-05`)**, bagaimana `PlatformExtensionsServiceProvider` mem-boot setiap ekstensi, serta katalog lengkap seluruh **16 Kontrak & Registri IoC** di `app/Platform/Contracts/`.
+Dokumen ini membedah mekanisme modularitas **xProject (`ProjectStarter v2.1`)**: bagaimana **16 ekstensi** didaftarkan dan dikendalikan melalui **Kontrol Ekstensi 2-Lapis (`DEC-05`)**, bagaimana `PlatformExtensionsServiceProvider` mem-boot setiap ekstensi (dengan pemisahan Tier-1 boot vs Tier-2 request rollout), serta katalog lengkap seluruh **19 Kontrak & Registri IoC aktif** di `app/Platform/Contracts/`.
 
 ---
 
@@ -26,17 +26,15 @@ flowchart TD
     T2 -- "true" --> REQ
 ```
 
-### Detail Implementasi & Bug Arsitektur Terverifikasi
-1. **Tier 1 (Deploy-Time — `config/platform.php:59-100`)**:
-   - Mendaftarkan **10 ekstensi** (`dynamic_forms`, `service_catalog`, `import_export`, `campaigns`, `organization_scope`, `document_numbering`, `digital_signature`, `api_access_keys`, `visitor_analytics`, `short_urls`), seluruhnya `enabled => true` secara default.
-   - `PlatformExtensionsServiceProvider::loadExtensionMigrations()` (`app/Providers/PlatformExtensionsServiceProvider.php:67-81`) hanya memuat migrasi untuk kunci yang hadir dan bernilai `true` di `config/platform.php`.
-   - **Anomali `workflow`**: karena `workflow` tidak terdaftar di `config/platform.php`, folder migrasi `database/migrations/extensions/workflow/` tidak pernah dimuat oleh Artisan.
+### Detail Implementasi Terverifikasi (Pasca Stage 2–5)
+1. **Tier 1 (Deploy-Time — `config/platform.php`)**:
+   - Mendaftarkan **16 ekstensi**: **14 default-aktif** (`dynamic_forms`, `service_catalog`, `import_export`, `campaigns`, `organization_scope`, `document_numbering`, `digital_signature`, `api_access_keys`, `visitor_analytics`, `short_urls`, `workflow`, `webhooks`, `document_generation`, `reporting`) dan **2 opt-in ketat (`false` default)** (`sso_oidc` per `DEC-12`, `ai_assistant` per `DEC-13`).
+   - `PlatformExtensionsServiceProvider::loadExtensionMigrations()` memuat migrasi untuk setiap kunci yang terdaftar dan aktif di `config/platform.php`.
 2. **Tier 2 (Runtime — `App\Platform\Iam\FeatureFlagService`)**:
    - Menyediakan kontrol dinamis via tabel `iam_feature_flags` & `iam_feature_flag_targets` (jadwal `starts_at`/`ends_at`, override per user, override per role, `conditions`, dan persentase rollout deterministik berbasis `crc32`).
    - Ditegakkan pada rute lewat middleware `feature:module.<key>` (`FeatureFlagMiddleware`) dan pada sidebar lewat `SidebarService::canShow()`.
-3. **Bug Boot pada Targeted Rollout (`app/Providers/PlatformExtensionsServiceProvider.php:109-112`)**:
-   - Di dalam `bootRegisteredExtensions()`, provider memanggil `if (! $configEnabled || ! $extension->isEnabled()) { continue; }`.
-   - Karena `boot()` berjalan sebelum autentikasi request (`auth()->user()` bernilai `null`), jika seorang admin mematikan flag `module.<key>` secara global (`is_enabled = false`) lalu mengaktifkannya khusus untuk role `ADMIN` atau user uji tertentu via `iam_feature_flag_targets`, maka `$extension->isEnabled()` mengembalikan `false` saat boot. Akibatnya **Policy, file manifest, dan layanan ekstensi tidak pernah diregistrasi**, sehingga fitur *targeted rollout* gagal untuk ekstensi tersebut.
+3. **Pemisahan Boot Tier-1 vs Runtime Tier-2 (Diperbaiki di Stage 2):**
+   - `PlatformExtensionsServiceProvider::bootRegisteredExtensions()` hanya memeriksa Tier-1 config saat boot agar registrasi Policy, layanan, widget, search provider, dan file manifest selalu tersedia bagi *targeted rollout* per-user/per-role pada runtime request.
 
 ---
 
@@ -56,26 +54,29 @@ Setiap ekstensi wajib mengimplementasikan `app/Platform/Contracts/PlatformExtens
 
 ---
 
-## 4. Katalog Lengkap 16 Kontrak & Registri IoC (`app/Platform/Contracts/`)
+## 4. Katalog Lengkap 19 Kontrak & Registri IoC (`app/Platform/Contracts/` — 100% Active)
 
 | # | File Kontrak / Registri | Implementasi / Pendaftar | Konsumen Aktual | Status |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | `PlatformExtensionContract.php` | 10 kelas `*Extension` di `app/Extensions/*` | `PlatformExtensionsServiceProvider` | **Active** |
-| 2 | `RegisteredFileManifestRegistry.php` | 3 core manifests (`PlatformCoreServiceProvider:159-198`) + 10 ekstensi | `StorageService::getRegisteredDatabaseFiles()` (`:340-355`), `scanUnusedTemplateAssets()` (`:1227`) | **Active** |
+| 1 | `PlatformExtensionContract.php` | 16 kelas `*Extension` di `app/Extensions/*` | `PlatformExtensionsServiceProvider` | **Active** |
+| 2 | `RegisteredFileManifestRegistry.php` | Core manifests + ekstensi (`DynamicForms`, `DocumentGeneration`, `Reporting`, dll.) | `StorageService::getRegisteredDatabaseFiles()`, `scanUnusedTemplateAssets()` | **Active** |
 | 3 | `SidebarCounterRegistry.php` | Diisi secara lazy oleh `SidebarCounterBootstrap::ensureRegistered()` | `SidebarCounterBadge::computeCount()` | **Active** |
 | 4 | `SidebarCounterResolverContract.php` | `UserCounterResolver`, `GenericModelCounterResolver` | `SidebarCounterRegistry` | **Active** |
 | 5 | `StorageProviderContract.php` | `LocalStorageProvider`, `S3CompatibleProvider`, `GoogleDriveProvider` | `CloudStorageManager`, `StorageFilesystemBridge` | **Active** |
-| 6 | `NotificationChannelContract.php` | `InAppChannel`, `MailChannel`, `WhatsAppChannel`, `BroadcastChannel` | `NotificationOrchestrator` (`:35-49`) | **Active** |
+| 6 | `NotificationChannelContract.php` | `InAppChannel`, `MailChannel`, `WhatsAppChannel`, `BroadcastChannel` | `NotificationOrchestrator` | **Active** |
 | 7 | `DatabaseInspectorDriverContract.php` | `PostgresInspectorDriver`, `MySqlInspectorDriver`, `SqliteInspectorDriver` | `DatabaseMonitorService::resolveDriver()` | **Active** |
 | 8 | `CustomFieldTypeContract.php` | `AbstractCoreFieldType` (21 field types di `DynamicForms`) | `CoreFieldCatalog`, `FormValidationCompiler`, `FormBuilder` | **Active** |
-| 9 | `CustomFieldTypeRegistry.php` | `CoreFieldCatalog::registerAll()` (`DynamicFormsExtension:143`) | `FormValidationCompiler`, `FormBuilder` | **Active** |
-| 10 | `ImportAdapterContract.php` | `AbstractImportAdapter`, `UserImportAdapter` | `ImportAdapterRegistry`, `PrepareImportStagingJob`, `ExecuteGenericImportJob` | **Active** (baru 1 adapter konkret) |
-| 11 | `WorkflowSubjectContract.php` | `FormSubmission` (`app/Extensions/DynamicForms/Models/FormSubmission.php:22`) | **0 mesin workflow konsumen** (ekstensi `workflow` tidak ada) | **Partially Used** |
-| 12 | `FileScannerContract.php` | `DefaultFileScanner` (diikat di `PlatformCoreServiceProvider:92`) | **0 pemanggil** di seluruh alur upload! | **Unused (Security Gap)** |
-| 13 | `DashboardWidgetContract.php` | **0 implementasi** | **0 konsumen** | **Unused** |
-| 14 | `DashboardWidgetRegistry.php` | Singleton di `PlatformCoreServiceProvider:84`, **0 widget terdaftar** | **0 konsumen** | **Unused** |
-| 15 | `NotificationAudienceExtensionContract.php` | **0 implementasi** | Diterima oleh `CampaignService::registerAudienceExtension()` (`:51`), tidak pernah diisi | **Unused** |
-| 16 | `LookupReconciliationContract.php` | **0 implementasi** | Referensi opsional di `AbstractImportAdapter`, `ValidationAndDeduplicationEngine`, dan **`UniversalImportWizard:1014` memanggil `->lookupOptions()` yang tidak ada di interface!** | **Unused + Interface Drift** |
+| 9 | `CustomFieldTypeRegistry.php` | `CoreFieldCatalog::registerAll()` | `FormValidationCompiler`, `FormBuilder` | **Active** |
+| 10 | `ImportAdapterContract.php` | `AbstractImportAdapter`, `UserImportAdapter` | `ImportAdapterRegistry`, `PrepareImportStagingJob`, `ExecuteGenericImportJob` | **Active** |
+| 11 | `WorkflowSubjectContract.php` | `FormSubmission` (`app/Extensions/DynamicForms/Models/FormSubmission.php`) | `WorkflowEngineService` & `WorkflowStudio` (`app/Extensions/Workflow/`) | **Active (Stage 4)** |
+| 12 | `FileScannerContract.php` | `DefaultFileScanner` (`PlatformCoreServiceProvider`) | `FormHelper` & alur upload media aman | **Active (Stage 1)** |
+| 13 | `DashboardWidgetContract.php` | 4 Core Widgets (`UserStats`, `SecurityPosture`, `QueueHealth`, `AuditOverview`) + 2 Extension Widgets (`FormsActivity`, `VisitorTrend`) | `DashboardWidgetRegistry`, `Dashboard` | **Active (Stage 3)** |
+| 14 | `DashboardWidgetRegistry.php` | Singleton di `PlatformCoreServiceProvider` + ekstensi | `Dashboard::render()` | **Active (Stage 3)** |
+| 15 | `NotificationAudienceExtensionContract.php` | `OrganizationUnitAudienceExtension` (`app/Extensions/OrganizationScope/Audience/OrganizationUnitAudienceExtension.php`) | `CampaignService::registerAudienceExtension()` | **Active (Stage 3)** |
+| 16 | `LookupReconciliationContract.php` | `RoleLookupReconciler` (`app/Extensions/ImportExport/Reconcilers/RoleLookupReconciler.php`, mencakup `lookupOptions()`) | `UniversalImportWizard`, `ValidationAndDeduplicationEngine` | **Active (Stage 3)** |
+| 17 | `GlobalSearchProviderContract.php` | `MenuSearchProvider`, `UserSearchProvider`, `AuditCorrelationSearchProvider`, `FormSearchProvider` | `GlobalSearchRegistry`, `GlobalCommandPalette` (`Ctrl+K`) | **Active (Stage 3)** |
+| 18 | `ReportSourceContract.php` | `UsersReportSource`, `AuditSummaryReportSource`, `FormSubmissionsReportSource` | `ReportSourceRegistry`, `ReportBuilderService` | **Active (Stage 4)** |
+| 19 | `ReportSourceRegistry.php` | Singleton di `ReportingExtension` | `ReportBuilderService`, `ReportBuilderIndex` | **Active (Stage 4)** |
 
 ---
 

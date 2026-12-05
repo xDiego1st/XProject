@@ -1,25 +1,25 @@
-# Dokumentasi Teknis & Status Produk — xProject (`ProjectStarter v2.0`)
+# Dokumentasi Teknis & Status Produk — xProject (`ProjectStarter v2.1`)
 
 <p align="center">
   <img src="assets/logo/logo.svg" alt="ProjectStarter / xProject Logo" width="240">
 </p>
 
 > **Single Source of Truth untuk pemahaman teknis, arsitektur, mekanisme internal, postur keamanan, kualitas kode, dan roadmap evolusi platform xProject.**
-> Diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only Baseline + **Stage 1 `P0` Security & Production Stabilization** + **Stage 2 `P1` Architecture, Database, Frontend & API Consolidation** selesai & terverifikasi 5 Desember 2026: **19 migrasi**, **547 passed / 0 failed (6.121 assertions)**, **Pint 100% PASS**, **`0` Composer/NPM advisories**, **OpenAPI 3.1**, **CI/Docker**, dan **Strict CSP + Light/Dark Mode lulus uji browser live Google Chrome Dev**).
+> Diverifikasi langsung terhadap source code dan konfigurasi aktual pada workspace (Audit Read-Only Baseline + **Seluruh 5 Tahap Evolusi Platform Stage 1 `P0` s.d. Stage 5 `P3`** selesai & terverifikasi 5 Desember 2026: **16 Ekstensi [14 default-aktif + 2 opt-in ketat]**, **19 Kontrak IoC 100% aktif**, **31 Policies teruji**, **575 passed / 0 failed (6.546 assertions)**, **Pint 100% PASS**, **`0` Composer/NPM advisories**, **OpenAPI 3.1 v2.1.0**, **`platform:doctor` 0 fail**, **CI/Docker**, dan **Strict CSP + Light/Dark Mode lulus uji browser live Google Chrome Dev**).
 
 ---
 
-## Ringkasan Cepat Kondisi Platform (Verified Facts — Pasca Stage 2)
+## Ringkasan Cepat Kondisi Platform (Verified Facts — Pasca Stage 1–5)
 
 | Dimensi | Kondisi Aktual Terverifikasi | Referensi Utama |
 | :--- | :--- | :--- |
-| **Identitas Platform** | **ProjectStarter v2.0 (`xProject`)** — Fondasi *Enterprise Application Platform* modular berbasis PHP & Laravel | [Project Overview](overview/project-overview.md) |
+| **Identitas Platform** | **ProjectStarter v2.1 (`xProject`)** — Fondasi *Enterprise Application Platform* modular berbasis PHP & Laravel | [Project Overview](overview/project-overview.md) |
 | **Runtime & Framework** | PHP **8.5.13** (`^8.3`), Laravel **13.45.0**, Livewire **4.4.8** (`csp_safe=true`), Jetstream **5.5.3**, Sanctum **4.3.3**, Spatie Permission **6.25.0**, Reverb **1.12.0**, Vite **8.4.1** | [Technology Stack](overview/technology-stack.md) |
-| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan Terkonsolidasi** (`Platform`, `Contracts`, `Extensions`, `Modules`): seluruh **5 dual-stack dikonsolidasi**, **14 model orphan & 14 paket unused dihapus**, `0` `env()` di luar `config/`, batas lapisan dijaga `PlatformBoundaryTest` (50 thin compatibility shims dipertahankan) | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
-| **Modul & Ekstensi** | **10 Core Platform Subsystems**, **10 Ekstensi Aktif** di `config/platform.php` (bug boot Tier-1 vs Tier-2 diperbaiki), **1 Ekstensi Phantom (`workflow`)** (dijadwalkan Stage 4), `app/Modules/` kosong siap pakai | [Module Catalog](modules/module-catalog.md) |
-| **REST API & Policies** | Endpoint `/api/*` terstandarisasi dengan amplop error JSON seragam (`401/403/404/405/422/429/500/503`), `per_page <= 100`, spesifikasi **[OpenAPI 3.1](api/openapi.yaml)**, dan cakupan uji untuk seluruh **23 Policy** | [API Architecture](api/README.md), [API Endpoints](api/endpoints.md) |
-| **Basis Data & Performa** | **73 tabel** + **26 indeks FK/query baru** (`2026_12_05_000003`), auto-partisi PG bulanan (`audit:ensure-partitions`), `MassPrunable` + jadwal pruning penuh, 4 hotspot OOM & N+1 teratasi, **`vendor.css` 1,22 MB** (bebas Trezo), `/login` bebas `vendor.css`, **92% (46/50)** halaman Livewire deferred shimmer | [Database Overview](database/README.md), [Performance Audit](quality/performance-audit.md) |
-| **Keamanan, CI & Pengujian** | **12/12 Critical** & **16/16 High** selesai, **0 Composer/NPM advisories**, **Strict CSP + Light/Dark Mode** lulus live Chrome Dev, **547 passed, 6 skipped, 0 failed (6.121 assertions)**, **Pint PASS 100%**, CI `.github/workflows/ci.yml` + `Dockerfile` + `compose.yaml` siap pakai | [Security Audit Findings](security/audit-findings.md), [Maturity Assessment](roadmap/current-state.md) |
+| **Arsitektur Aktual** | **Modular Monolith 4 Lapisan Matang** (`Platform`, `Contracts`, `Extensions`, `Modules`): **19 kontrak IoC 100% aktif**, seluruh 5 dual-stack dikonsolidasi, `0` `env()` di luar `config/`, batas lapisan dijaga `PlatformBoundaryTest` & `platform:doctor` | [System Architecture](architecture/system-architecture.md), [Modular Monolith](architecture/modular-monolith.md) |
+| **Modul & Ekstensi** | **10 Core Platform Subsystems** (+ Command Palette `Ctrl+K`, Locale/Preferences `id`/`en`, Announcements, Modular Widgets, Observability Pack), **16 Ekstensi Terdaftar** (**14 default-aktif** termasuk `workflow`, `webhooks`, `document_generation`, `reporting` + **2 opt-in ketat** `sso_oidc` & `ai_assistant`), serta Scaffolder CLI (`make:platform-extension` / `make:platform-module`) | [Module Catalog](modules/module-catalog.md) |
+| **REST API & Policies** | Endpoint `/api/*` + `/metrics` + `/documents/verify/{hash}` terstandarisasi dengan amplop error JSON seragam (`401/403/404/405/422/429/500/503`), `per_page <= 100`, spesifikasi **[OpenAPI 3.1 v2.1.0](api/openapi.yaml)**, dan cakupan uji untuk seluruh **31 Policy** | [API Architecture](api/README.md), [API Endpoints](api/endpoints.md) |
+| **Basis Data & Performa** | **26 migrasi non-destruktif** (+ 26 indeks FK/query, auto-partisi PG bulanan `audit:ensure-partitions`, `MassPrunable` penuh), 4 hotspot OOM & N+1 teratasi, **`vendor.css` 1,22 MB** (bebas Trezo), `/login` bebas `vendor.css`, konsolidasi SQL 1-query untuk 4 widget core (`Dashboard` `this_year` <= 45 query) | [Database Overview](database/README.md), [Performance Audit](quality/performance-audit.md) |
+| **Keamanan, CI & Pengujian** | **12/12 Critical** & **16/16 High** selesai, **0 Composer/NPM advisories**, **Strict CSP + Light/Dark Mode** lulus live Chrome Dev lintas seluruh rute inti & Stage 3–5, **575 passed, 6 skipped, 0 failed (6.546 assertions)**, **Pint PASS 100%**, `platform:doctor` (`0` fail), CI `.github/workflows/ci.yml` + `Dockerfile` + `compose.yaml` | [Security Audit Findings](security/audit-findings.md), [Maturity Assessment](roadmap/current-state.md) |
 
 ---
 
@@ -61,9 +61,9 @@
   - [Core Notifications](modules/core-notifications/README.md)
   - [Core Settings, Sidebar & UI Kit](modules/core-settings-and-ui/README.md)
   - [Smart Navigation Confirmation](modules/smart-navigation-confirmation/README.md)
-- **Configurable Extensions (10 Aktif + 1 Phantom):**
+- **Configurable Extensions (14 Default-Aktif + 2 Opt-In Ketat):**
   - [Dynamic Forms (`dynamic_forms`)](modules/ext-dynamic-forms/README.md)
-  - [Workflow (`workflow` — Phantom / Belum Diimplementasikan)](modules/ext-workflow/README.md)
+  - [Workflow & Approval Studio (`workflow`)](modules/ext-workflow/README.md)
   - [Service Catalog (`service_catalog`)](modules/ext-service-catalog/README.md)
   - [Import / Export (`import_export`)](modules/ext-import-export/README.md)
   - [Campaigns (`campaigns`)](modules/ext-campaigns/README.md)
@@ -72,6 +72,11 @@
   - [Digital Signature (`digital_signature`)](modules/ext-digital-signature/README.md)
   - [API Access Keys (`api_access_keys`)](modules/ext-api-access-keys/README.md)
   - [Visitor Analytics & Short URLs (`visitor_analytics`, `short_urls`)](modules/ext-visitor-and-short-url/README.md)
+  - [Outbound Webhooks Hub (`webhooks`)](modules/ext-webhooks/README.md)
+  - [Unified Document Generation (`document_generation`)](modules/ext-document-generation/README.md)
+  - [Declarative Report Builder (`reporting`)](modules/ext-reporting/README.md)
+  - [Opt-In Enterprise SSO / OIDC (`sso_oidc` — default `false`)](modules/ext-sso-oidc/README.md)
+  - [Opt-In Read-Only AI Copilot (`ai_assistant` — default `false`)](modules/ext-ai-assistant/README.md)
 
 ### 4. Master Feature Registry (`features/`)
 - [Feature Registry Guide](features/README.md) — Konvensi Feature ID & definisi status implementasi.

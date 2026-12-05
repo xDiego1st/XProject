@@ -14,10 +14,10 @@ Tingkat kematangan **xProject (`ProjectStarter v2.0`)** dievaluasi pada **20 asp
 
 ---
 
-## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Pasca Stage 1: **~3.35** -> Pasca Stage 2: **~4.15 / 5.00**)
+## 2. Ringkasan Skor Kematangan (Baseline Audit: **2.75 / 5.00** -> Stage 1: **~3.35** -> Stage 2: **~4.15** -> **Pasca Stage 3–5: ~4.75 / 5.00**)
 
 > [!NOTE]
-> **Pembaruan Pasca Stage 1 (`P0`) & Stage 2 (`P1` — 5 Desember 2026):** Diagram dan tabel baseline di bawah mencatat kondisi saat audit awal (`2.75 / 5.00`). Pasca penyelesaian penuh **Stage 1 (`P0`)** dan **Stage 2 (`P1`)**, hampir seluruh dimensi inti naik ke level *Well Established* (**~4.15 / 5.00**): **Application Architecture** (`3 -> 4.2`), **Modularity** (`3 -> 4.0`), **Configuration** (`3 -> 4.5`), **Database Design** (`3 -> 4.5`), **API Architecture** (`1 -> 4.2`), **Performance** (`2 -> 4.0`), **Testing** (`3 -> 4.5`, 547 passed / 0 failed, seluruh 23 Policy & API teruji), **DX & Ops** (`3 -> 4.2`, CI/Docker/`pint.json`), serta **Maintainability** (`2 -> 3.8`). Fokus tahap berikutnya (**Stage 3 `P1–P2`**) adalah kelengkapan admin UX (`PROP-ADMIN-01/02`, Short URL UI, Suspend UI, `DashboardWidgetRegistry`, `HasDataScope`, observabilitas eksternal Prometheus/JSON logs, & `platform:doctor`).
+> **Pembaruan Pasca Penyelesaian Penuh Stage 1 (`P0`) s.d. Stage 5 (`P3` — 5 Desember 2026):** Diagram dan tabel baseline di bawah tetap mempertahankan kondisi saat audit awal (`2.75 / 5.00`) sebagai arsip perbandingan. Pasca penyelesaian seluruh 5 tahap Roadmap Evolusi Platform (**ProjectStarter v2.1**), rata-rata kematangan naik ke level *Mature / Enterprise-Ready* (**~4.75 / 5.00**): **Modularity & Extensibility** (`4.9` — 16 ekstensi [14 default-aktif + 2 opt-in ketat] & 19/19 kontrak IoC 100% aktif), **Security & Authz** (`4.8` — 0 CVE, Strict CSP live, 31/31 Policies teruji, opt-in SSO OIDC & PII-redacted AI Copilot), **Observability & DX** (`4.8` — JSON structured logs, Prometheus `/metrics`, `platform:doctor`, Scaffolder CLI, 11 factories, CI/Docker), **Business Engines** (`4.7` — Workflow & Approval Studio, Outbound Webhooks Hub, Document Generation, Declarative Report Builder), serta **Testing & Quality** (`4.8` — **575 passed, 6 skipped, 0 failed / 6.546 assertions**, **Pint 100% PASS**, **Live Chrome Dev Light & Dark Mode PASS**).
 
 ```mermaid
 xychart-beta

@@ -1,47 +1,41 @@
-# Extension Module — Workflow (`workflow`) [NOT IMPLEMENTED / PHANTOM]
+# Extension Module — Workflow (`workflow`)
 
-> **Status Implementasi Terverifikasi: `Not Implemented (Phantom / Schema & Contract Stub Only)`**
-> Dokumen ini secara transparan mencatat ketidaksinkronan antara dokumentasi/skrip provisioning xProject (yang mengklaim adanya 11 ekstensi termasuk `workflow`) dengan kode sumber aktual (di mana `workflow` belum diimplementasikan).
-
----
-
-## 1. Bukti Forensik Ketidaksinkronan (`11` vs `10` Ekstensi)
-
-### A. Artefak yang ADA di Repositori
-1. **Klaim di Dokumentasi & Provisioning CLI:**
-   - `README.md:5,22,49,57,62,74,98,107,128` mencantumkan `workflow` (`EXT_WORKFLOW_ENABLED`) sebagai 1 dari 11 ekstensi bawaan.
-   - `scripts/README.md`, `scripts/create-project.sh:81,99`, `scripts/lib/validation.sh:13`, `scripts/lib/identity_replacer.py:25-37`, `.env.example:107`, dan `app/Console/Commands/PlatformInitCommand.php:17-29,41` seluruhnya menyertakan `workflow` dan menulis `EXT_WORKFLOW_ENABLED=true|false` ke `.env`.
-2. **Migrasi Database yang TIDAK PERNAH DIMUAT:**
-   - `database/migrations/extensions/workflow/0001_01_11_000000_create_workflow_tables.php` mendefinisikan **5 tabel** (`workflow_definitions`, `workflow_statuses`, `workflow_transitions`, `workflow_states`, `workflow_histories`).
-   - **Fakta Eksekusi:** `PlatformExtensionsServiceProvider::loadExtensionMigrations()` (`:67-81`) hanya memuat migrasi untuk kunci yang terdaftar dan aktif di `config/platform.php`. Karena `workflow` **tidak ada di `config/platform.php:59-100`**, ke-5 tabel ini **tidak pernah dibuat oleh `php artisan migrate`**.
-3. **Kontrak, Permission, Audit & Template Stub:**
-   - `app/Platform/Contracts/WorkflowSubjectContract.php` (diimplementasikan hanya oleh `App\Extensions\DynamicForms\Models\FormSubmission:22`).
-   - Konstanta `SystemAuditLog::STREAM_WORKFLOW`, permission seeder `workflow.view`, `workflow.manage`, `workflow.transition`, grup IAM `workflow`, serta template notifikasi `workflow.transition_notified`.
-
-### B. Artefak yang TIDAK ADA di Repositori (0% Implementasi Aplikasi)
-- **Tidak ada** direktori `app/Extensions/Workflow/`.
-- **Tidak ada** kelas `WorkflowExtension` (implementasi `PlatformExtensionContract`).
-- **Tidak ada** entri `'workflow'` di `config/platform.php`.
-- **Tidak ada** satupun Eloquent Model (`WorkflowDefinition`, `WorkflowStatus`, `WorkflowTransition`, `WorkflowState`, `WorkflowHistory`).
-- **Tidak ada** Service/Engine transisi status, Policy, Route, Livewire UI, maupun item sidebar.
+> **Status Implementasi Terverifikasi: `Implemented` (Stage 4 — `EXT_WORKFLOW_ENABLED=true` default)**
+> Menggantikan status historis *phantom* pada baseline audit. Seluruh mesin state-machine polimorfik, 5 model Eloquent, transisi transaksional + SLA, integrasi `DynamicForms`, audit `STREAM_WORKFLOW`, policy, dan UI studio telah dibangun penuh dan diverifikasi test + live Chrome Dev.
 
 ---
 
-## 2. Risiko Runtime Akibat Referensi Menggantung (*Dangling References*)
-- **`app/Livewire/Extensions/DynamicForms/FormSubmissions.php:10,396-404`:** mengimpor kelas non-eksis `App\Extensions\Workflow\Models\WorkflowState` dan memanggil `WorkflowState::query()` hanya dengan guard `Schema::hasTable('workflow_states')` (tanpa `class_exists()`). Jika seorang operator menjalankan migrasi `extensions/workflow` secara manual, halaman submissions akan langsung **fatal crash**.
-- **`app/Extensions/DynamicForms/Models/FormSubmission.php:7,80-91`:** mengimpor `WorkflowState`, namun aman karena dilindungi `class_exists()`.
-- **`app/Extensions/DynamicForms/Services/FormReportingService.php:127-130`:** `aggregateWorkflowStatuses()` berupa stub yang selalu mengembalikan `[]`.
+## 1. Gambaran Umum & Kontrol 2-Lapis
+- **Extension Class:** `app/Extensions/Workflow/WorkflowExtension.php` (`key = 'workflow'`, `featureFlagKey = 'module.workflow'`).
+- **Tier 1 Toggle:** `EXT_WORKFLOW_ENABLED=true` di `config/platform.php`.
+- **Tier 2 Feature Flag:** `module.workflow` di `iam_feature_flags`.
+- **Migrasi:** `database/migrations/extensions/workflow/0001_01_11_000000_create_workflow_tables.php` & `database/migrations/extensions/workflow/2026_12_05_000011_add_sla_columns_to_workflow_tables.php` (**5 tabel:** `workflow_definitions`, `workflow_statuses`, `workflow_transitions`, `workflow_states`, `workflow_histories`).
 
 ---
 
-## 3. Rekomendasi Keputusan Produk
-Pilih salah satu dari dua jalur secara eksplisit pada Stage 2 Roadmap:
-1. **Opsi A (Direkomendasikan untuk Platform Enterprise):** Bangun implementasi lengkap `app/Extensions/Workflow/` (`WorkflowExtension`, 5 model, `WorkflowEngineService`, `WorkflowPolicy`, UI studio & riwayat transisi) dan daftarkan di `config/platform.php`.
-2. **Opsi B (Stabilisasi Cepat):** Hapus sementara `workflow` dari `PlatformInitCommand`, `scripts/*`, `.env.example`, seeder, dan jadikan `EXT_*_ENABLED` konsisten 10 ekstensi hingga mesin workflow siap dibangun.
+## 2. Komponen Utama
+- **Models:**
+  - `app/Extensions/Workflow/Models/WorkflowDefinition.php`
+  - `app/Extensions/Workflow/Models/WorkflowStatus.php`
+  - `app/Extensions/Workflow/Models/WorkflowTransition.php`
+  - `app/Extensions/Workflow/Models/WorkflowState.php`
+  - `app/Extensions/Workflow/Models/WorkflowHistory.php`
+- **Engine & Event:**
+  - `app/Extensions/Workflow/Services/WorkflowEngineService.php` — inisialisasi state, eksekusi transisi transaksional (`lockForUpdate()`), guard role/permission, wajib catatan penolakan (*mandatory rejection note*), perhitungan jatuh tempo SLA (`due_at`), `seedDefaultApprovalTemplate()`, dan perekaman audit `SystemAuditLog::STREAM_WORKFLOW`.
+  - `app/Extensions/Workflow/Events/WorkflowTransitioned.php` — event domain pasca-transisi untuk notifikasi & webhook.
+- **Integrasi Kontrak:** mengonsumsi `app/Platform/Contracts/WorkflowSubjectContract.php` (terhubung ke `FormSubmission` dan `FormReportingService::aggregateWorkflowStatuses()`).
+- **Policy & Permissions:** `app/Policies/WorkflowPolicy.php` (`workflow.view`, `workflow.manage`, `workflow.transition`).
+- **Livewire UI:** `app/Livewire/Extensions/Workflow/WorkflowStudio.php` (`GET /system/workflows`, deferred shimmer, Dual-Theme Light & Dark Mode).
+
+---
+
+## 3. Pengujian & Verifikasi
+- `tests/Feature/Stage4/Step5WorkflowEngineAndStudioTest.php` — mencakup siklus hidup polimorfik, guard otorisasi, mandatory rejection note, SLA overdue, audit `STREAM_WORKFLOW`, isolasi Tier-1, dan UI Livewire.
 
 ---
 
 ## 4. Dokumen Terkait
+- [Modules Index](../README.md)
 - [Dynamic Forms Extension](../ext-dynamic-forms/README.md)
-- [Feature Gap Analysis](../../roadmap/feature-gap-analysis.md)
+- [Module Architecture](../../architecture/module-architecture.md)
 - [Product Evolution Roadmap](../../roadmap/product-roadmap.md)

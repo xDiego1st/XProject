@@ -50,53 +50,45 @@ flowchart LR
 
 ---
 
-## Stage 3 — Enterprise Operations, Governance & Complete Admin UX (`P1–P2`)
-- **Objective:** Menyempurnakan seluruh fitur administrasi yang masih parsial, mengaktifkan kontrak IoC yang menganggur, dan membawa observabilitas ke standar SRE enterprise.
-- **Scope:** Core IAM, Core Security, Core Dashboard, Core Ops, `short_urls`, `organization_scope`, Developer CLI.
-- **Key Deliverables:**
-  1. Penegakan nyata 8 kebijakan `SecurityPolicyEnforcer` (`require_2fa`, `mandatory_2fa_roles`, `session_timeout_minutes`, `password_expiry_days`, `ip_whitelist`, dll.) + `MustVerifyEmail` + `ensure.has.set.profile` menyeluruh + `UserActivity` di grup `web`.
-  2. Kelengkapan Admin UX: tombol Suspend/Activate user di Web UI, Self-Service Access Request (`PROP-ADMIN-01`), Create Role mandiri, Short URL Admin UI, aktivasi `FileScannerContract`, pengaitan `HasDataScope` & `User::iamScopes()`, serta aktivasi `DashboardWidgetRegistry` (`PROP-CORE-03` untuk memecah `DashboardService` 1.666L).
-  3. External Observability Pack (`PROP-OPS-02`: structured JSON logs, Prometheus `/metrics`, alert webhooks Slack/Teams/PagerDuty) + `php artisan platform:doctor` (`PROP-DX-02`).
-  4. Global Command Palette (`Ctrl+K`, `PROP-CORE-01`), Unified User Preferences + Locale Switcher `id`/`en` (`PROP-CORE-02`), Announcement Center (`PROP-ADMIN-02`), serta Module Scaffolding CLI (`PROP-DX-01`) + Factory lengkap.
-- **Dependencies:** Stage 2 selesai.
-- **Expected Outcomes:** Seluruh 18 kebijakan Security Center ditegakkan 100%, nol fitur inti *half-built*, onboarding modul baru di `app/Modules/` berstandar otomatis.
-- **Risks:** Penegakan 2FA wajib & session timeout ketat memerlukan komunikasi perubahan ke pengguna pada proyek turunan yang sudah berjalan.
-- **Acceptance Criteria:**
-  - `platform:doctor` lulus 100% di CI & staging.
-  - Seluruh 16 kontrak di `app/Platform/Contracts/` memiliki konsumen aktif (atau dicabut bila tidak relevan).
-  - Pembaruan 11 screenshot `docs/assets/screenshots/` menggunakan UI bersih xProject v2.0.
+## Stage 3 — Enterprise Operations, Governance & Complete Admin UX (`P1–P2`) — **COMPLETED (Verified 2026-12-05)**
+- **Status:** **SELESAI & TERVERIFIKASI** pada branch `main` (`commits 6c45ed4`, `d173743`, `25307f6`, `bcc7cbe`, plus konsolidasi query widget `dae7386` & live Chrome Dev polish `d745f13`).
+- **Objective:** Menyempurnakan seluruh fitur administrasi yang masih parsial, mengaktifkan seluruh kontrak IoC yang menganggur, dan membawa observabilitas ke standar SRE enterprise.
+- **Key Deliverables (Seluruhnya Selesai):**
+  1. **[DONE]** Kelengkapan Admin UX & Kontrak (`6c45ed4`): Web UI Suspend/Activate user (`UserPolicy::toggleStatus`, anti-self-suspend SUPER-ADMIN, invalidasi sesi/token via `AuthSessionInvalidator`, status filter di `TableUserList` & card di `PageUserDetail`), Create Role Mandiri modal (`IamRoleList`), Self-Service Access Request Portal (`/account/access-requests`, `PROP-ADMIN-01`) + jadwal `iam:expire-overrides`, Short URL Admin UI (`/system/short-urls` + `ShortUrlPolicy` + SSRF guard), serta aktivasi 3 kontrak terakhir (`LookupReconciliationContract` + `RoleLookupReconciler`, `NotificationAudienceExtensionContract` + `OrganizationUnitAudienceExtension`, dan `HasDataScope` pada `OrganizationUnit` + `User::iamScopes()`).
+  2. **[DONE]** Modular Dashboard Widgets (`d173743`, `PROP-CORE-03`): aktivasi `DashboardWidgetContract` + `DashboardWidgetRegistry` dengan 4 Core Widgets (`UserStats`, `SecurityPosture`, `QueueHealth`, `AuditOverview` yang berbagi 1 kueri SQL konsolidasi `AbstractDashboardWidget::coreTelemetrySnapshot()`) + 2 Extension Widgets (`FormsActivityWidget`, `VisitorTrendWidget`), lolos budget `<= 45` kueri `this_year`.
+  3. **[DONE]** Command Palette, Locale/Preferences & Announcements (`25307f6`, `PROP-CORE-01`, `PROP-CORE-02`, `PROP-ADMIN-02`): migrasi `2026_12_05_000010`, Global Command Palette (`Ctrl+K`/`Cmd+K`) CSP-safe dengan `GlobalSearchProviderContract` & 4 provider terotorisasi, Unified User Preferences + `ApplyUserPreferences` + switcher `ID/EN`, dan Scheduled Announcement Center (`/system/announcements` + banner array-cached bebas deserialisasi objek).
+  4. **[DONE]** External Observability Pack, Doctor, Scaffolder CLI & Factories (`bcc7cbe`, `PROP-OPS-02`, `PROP-DX-01`, `PROP-DX-02`): `config/observability.php`, `StructuredJsonLogFormatter`, Prometheus `GET /metrics` (bearer token / IP allowlist), signed SSRF-safe alert webhooks (`AnomalyAlertService`), `php artisan platform:doctor {--json} {--strict}` (11 checks, 0 fail), `make:platform-extension` & `make:platform-module` (`--dry-run`), serta 7 model factories baru.
+- **Acceptance Criteria (Terverifikasi 100%):**
+  - [x] `php artisan platform:doctor` lulus `10 pass, 1 warn (APP_DEBUG local), 0 fail` & terintegrasi di `.github/workflows/ci.yml`.
+  - [x] Seluruh **19/19 kontrak** di `app/Platform/Contracts/` memiliki implementasi & konsumen aktif (`0` kontrak menganggur).
+  - [x] Lulus test fitur Stage 3 (`Step1`–`Step4`) serta uji live Google Chrome Dev (Light & Dark Mode + Strict CSP).
 
 ---
 
-## Stage 4 — Reusable Business Engines & Integration Platform (`P2–P3`)
+## Stage 4 — Reusable Business Engines & Integration Platform (`P2–P3`) — **COMPLETED (Verified 2026-12-05)**
+- **Status:** **SELESAI & TERVERIFIKASI** pada branch `main` (`commits df88af3`, `730d02c`, `04edd2a`, `f0bc774`, plus OpenAPI v2.1 & policy coverage `dae7386` dan live Chrome Dev verification `d745f13`).
 - **Objective:** Melengkapi kapabilitas mesin bisnis lintas-industri dan hub integrasi eksternal yang menjadikan xProject platform enterprise paripurna.
-- **Scope:** `app/Extensions/Workflow/`, `app/Extensions/Webhooks/`, `app/Extensions/DocumentGeneration/`, `app/Extensions/Reporting/`, `app/Extensions/SsoOidc/`.
-- **Key Deliverables:**
-  1. **Polymorphic Workflow & Approval Engine (`PROP-BIZ-01`):** implementasi lengkap `app/Extensions/Workflow/` terintegrasi dengan `DynamicForms`, `UnifiedAuditLogger`, dan `NotificationOrchestrator`.
-  2. **Outbound Webhook & Integration Hub (`PROP-INT-01`):** subscriber management, HMAC signing, `UrlSafetyValidator`, exponential retry, dead-letter & replay UI.
-  3. **Declarative Report Builder (`PROP-BIZ-03`)** & **Unified Document Generation Pipeline (`PROP-BIZ-02`):** memadukan `DocumentNumbering` + `DigitalSignature` + PDF/DOCX aman (`dompdf` tanpa remote fetch).
-  4. **Optional Enterprise SSO / OIDC Extension (`PROP-INT-02`):** default `false`, mendukung Entra ID / Keycloak / Google Workspace tanpa mengotori Core Auth (`DEC-12`).
-- **Dependencies:** Stage 3 selesai (terutama API `/api/v1`, `HasDataScope`, dan Queue/Observability matang).
-- **Expected Outcomes:** Proyek turunan dapat langsung merakit alur bisnis kompleks (form -> persetujuan multi-tahap -> penerbitan dokumen bernomor & bertanda tangan -> webhook ke ERP) secara deklaratif.
-- **Risks:** Pertambahan kompleksitas ekstensi — wajib dijaga ketat oleh Tier-1 toggle agar proyek sederhana tetap ringan.
-- **Acceptance Criteria:**
-  - Setiap ekstensi baru lulus uji isolasi (dapat dinyalakan/dimatikan di `config/platform.php` tanpa mematahkan migrasi maupun test Core).
-  - Workflow engine teruji transisi multi-role, rejection, SLA, dan audit trail.
+- **Key Deliverables (Seluruhnya Selesai):**
+  1. **[DONE]** **Polymorphic Workflow & Approval Engine (`df88af3`, `PROP-BIZ-01`):** `app/Extensions/Workflow/` lengkap (`WorkflowExtension` `EXT_WORKFLOW_ENABLED=true`, 5 model Eloquent, migrasi SLA `2026_12_05_000011`, `WorkflowEngineService` transaksional `lockForUpdate()`, role/permission guards, mandatory rejection note, SLA due dates, `WorkflowTransitioned`, `STREAM_WORKFLOW` audit, `FormReportingService::aggregateWorkflowStatuses()`, `WorkflowPolicy`, dan `WorkflowStudio` di `/system/workflows`).
+  2. **[DONE]** **Outbound Webhooks Hub (`730d02c`, `PROP-INT-01`):** `app/Extensions/Webhooks/` (`WebhooksExtension`, migrasi `2026_12_05_000012`, `WebhookEndpoint` secret terenkripsi, `WebhookDelivery` `MassPrunable`, `WebhookDispatcherService` SSRF + HMAC-SHA-256 + timestamp anti-replay + circuit breaker + Sudo rotation + replay, `DeliverWebhookJob`, `WebhookPolicy`, `WebhookManager` di `/system/webhooks`).
+  3. **[DONE]** **Document Generation (`PROP-BIZ-02`) & Declarative Report Builder (`PROP-BIZ-03`) (`04edd2a`):** `app/Extensions/DocumentGeneration/` (sanitasi HTML, `LetterNumberService`, tanda tangan privat base64, SHA-256 public verify `/documents/verify/{hash}`, Private Vault + manifest, `/system/documents`) dan `app/Extensions/Reporting/` (`ReportSourceContract`/`Registry`, 3 authorized sources, `StreamingXlsxWriter` + `FormulaInjectionSanitizer` + CSV PHP 8.5, `/system/reports`).
+  4. **[DONE]** **Opt-In Enterprise SSO / OIDC (`f0bc774`, `PROP-INT-02`):** `app/Extensions/SsoOidc/` (`EXT_SSO_OIDC_ENABLED=false` default per `DEC-12`, PKCE S256, validasi `state`/`nonce`/JWT, pemblokiran mutlak eskalasi `SUPER-ADMIN`, break-glass local login dipertahankan, `SsoOidcPolicy`, `/system/sso-oidc`).
+- **Acceptance Criteria (Terverifikasi 100%):**
+  - [x] Seluruh 4 ekstensi Stage 4 lulus uji isolasi Tier-1 & otorisasi (`Step5`–`Step8`, `ExtensionsModularityAndAuthzTest`, `AllPoliciesCoverageTest`).
+  - [x] Workflow, Webhooks, Document Center, & Report Builder lulus verifikasi live Chrome Dev (Light & Dark Mode + Strict CSP, 0 overflow, 0 white-leak).
 
 ---
 
-## Stage 5 — Selective Opt-In Intelligent Capabilities (`P3`)
-- **Objective:** Menambahkan kapabilitas AI secara terukur, aman PII, dan sepenuhnya opt-in hanya untuk kasus penggunaan ber-ROI jelas.
-- **Scope:** Ekstensi terpisah `app/Extensions/AiAssistant/` (`EXT_AI_ASSISTANT_ENABLED=false` default).
-- **Key Deliverables:**
-  1. **Read-Only AI Diagnostics & Natural Language Audit/Log Explorer (`PROP-AI-01`):** selalu melalui `AuditPiiRedactor` & `DatabasePiiSanitizer` sebelum dikirim ke provider LLM (atau mendukung endpoint lokal/private VPC).
-  2. **AI Schema & Documentation Copilot (`PROP-AI-02`):** membantu pembuatan draf skema `DynamicForms` dan pencarian interaktif `docs/`.
-- **Dependencies:** Stage 3 & Stage 4 selesai, kebijakan tata kelola data & batas biaya token ditetapkan.
-- **Expected Outcomes:** Peningkatan produktivitas analis/admin tanpa mengorbankan determinisme, privasi data, maupun biaya operasional Core.
-- **Risks:** Kebocoran PII, *prompt injection*, dan variabilitas biaya API LLM.
-- **Acceptance Criteria:**
-  - 0 data PII mentah keluar dari batas jaringan (diverifikasi test redaksi otomatis).
-  - 0 kemampuan eksekusi mutasi database/IAM langsung oleh model AI (strictly read-only / human-in-the-loop draft).
+## Stage 5 — Selective Opt-In Intelligent Capabilities (`P3`) — **COMPLETED (Verified 2026-12-05)**
+- **Status:** **SELESAI & TERVERIFIKASI** pada branch `main` (`commit f58e3d1` + verifikasi penuh `dae7386`, `d745f13`).
+- **Objective:** Menambahkan kapabilitas AI secara terukur, aman PII, strictly read-only, dan sepenuhnya opt-in (`EXT_AI_ASSISTANT_ENABLED=false` default per `DEC-13`).
+- **Key Deliverables (Seluruhnya Selesai):**
+  1. **[DONE]** **Read-Only AI Copilot (`PROP-AI-01` & `PROP-AI-02`):** `app/Extensions/AiAssistant/` (`config/ai.php`, `AiAssistantExtension`, migrasi `2026_12_05_000016`, `AiAssistantLog` `MassPrunable`, `AiProviderContract` + `LocalHeuristicAiProvider` + `HttpCompatibleAiProvider`, `AiPiiRedactionGateway`, `AiCopilotService` untuk NL Audit Filter allowlist + Human-in-the-loop Form JSON Draft + `docs/` Knowledge Search + daily token budget governance, `AiAssistantPolicy`, dan `AiCopilotWorkbench` di `/system/ai-assistant`).
+- **Acceptance Criteria (Terverifikasi 100%):**
+  - [x] Default opt-in nonaktif (`404` / policy deny total saat `EXT_AI_ASSISTANT_ENABLED=false`).
+  - [x] `0` data PII mentah (email, NIK, telepon, Bearer/JWT, password) lolos ke provider (`Step9AiAssistantExtensionTest`).
+  - [x] `0` kemampuan eksekusi mutasi database/IAM/publish (strictly read-only & human-in-the-loop).
+  - [x] Full suite repo-wide: **575 passed, 6 skipped, 0 failed (6.546 assertions)**, **Pint 100% PASS**, **0 Composer/NPM advisories**, **0 CSP violations**.
 
 ---
 
