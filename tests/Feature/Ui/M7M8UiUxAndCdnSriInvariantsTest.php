@@ -158,4 +158,14 @@ class M7M8UiUxAndCdnSriInvariantsTest extends TestCase
             );
         }
     }
+
+    public function test_tooltip_supervisor_proxies_conflicting_bootstrap_toggle_hosts(): void
+    {
+        $scriptsPartial = File::get(resource_path('views/partials/scripts.blade.php'));
+
+        $this->assertStringContainsString('TOOLTIP_CONFLICT_TOGGLES', $scriptsPartial);
+        $this->assertStringContainsString('resolveTooltipHost', $scriptsPartial);
+        $this->assertStringContainsString('data-tooltip-proxy', $scriptsPartial);
+        $this->assertStringContainsString('show.bs.dropdown', $scriptsPartial);
+    }
 }

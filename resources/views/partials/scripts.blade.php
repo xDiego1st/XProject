@@ -114,10 +114,19 @@
             '.nk-footer a[title]'
         ].join(', ');
 
+        var TOOLTIP_CONFLICT_TOGGLES = ['dropdown', 'tab', 'pill', 'list', 'popover', 'button'];
+
+        function resolveTooltipHost(el, bsToggle) {
+            if (!bsToggle || TOOLTIP_CONFLICT_TOGGLES.indexOf(bsToggle) === -1) return el;
+            var host = el.parentElement;
+            if (!host || host === document.body || host.hasAttribute('data-bs-toggle')) return null;
+            return host;
+        }
+
         function purgeTooltips(forceAll) {
             try {
                 if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
-                    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], [data-tooltip], [data-bs-title], .btn-tooltip').forEach(function (el) {
+                    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-toggle="tooltip"], [data-tooltip], [data-bs-title], [data-tooltip-proxy], .btn-tooltip').forEach(function (el) {
                         var inst = bootstrap.Tooltip.getInstance(el);
                         if (inst) {
                             try { inst.hide(); } catch (err) {}
@@ -151,24 +160,36 @@
                     var text = el.getAttribute('data-bs-title') || el.getAttribute('data-tooltip') || el.getAttribute('title');
                     if (!text || !text.trim()) return;
 
-                    var existing = bootstrap.Tooltip.getInstance(el);
+                    var host = resolveTooltipHost(el, bsToggle);
+                    if (!host) return;
+
+                    if (host !== el) {
+                        var stray = bootstrap.Tooltip.getInstance(el);
+                        if (stray) {
+                            try { stray.dispose(); } catch (err) {}
+                        }
+                        host.setAttribute('data-tooltip-proxy', '1');
+                    }
+
+                    var existing = bootstrap.Tooltip.getInstance(host);
                     if (existing) {
-                        if (typeof existing.setContent === 'function' && el.dataset.lastTipText !== text) {
+                        if (typeof existing.setContent === 'function' && host.dataset.lastTipText !== text) {
                             existing.setContent({ '.tooltip-inner': text });
-                            el.dataset.lastTipText = text;
+                            host.dataset.lastTipText = text;
                         }
                         return;
                     }
 
-                    el.setAttribute('data-bs-title', text);
+                    host.setAttribute('data-bs-title', text);
                     if (el.hasAttribute('title')) {
                         el.removeAttribute('title');
                     }
-                    el.dataset.lastTipText = text;
+                    host.dataset.lastTipText = text;
 
-                    bootstrap.Tooltip.getOrCreateInstance(el, {
+                    bootstrap.Tooltip.getOrCreateInstance(host, {
                         container: 'body',
                         trigger: 'hover',
+                        placement: el.getAttribute('data-bs-placement') || 'top',
                         delay: { show: 160, hide: 50 },
                         boundary: 'clippingParents'
                     });
@@ -203,6 +224,20 @@
                 tip.remove();
             });
         }, true);
+
+        document.addEventListener('show.bs.dropdown', function (e) {
+            var host = e.target && e.target.parentElement;
+            if (!host || !host.hasAttribute('data-tooltip-proxy') || typeof bootstrap === 'undefined') return;
+            var inst = bootstrap.Tooltip.getInstance(host);
+            if (inst) { try { inst.hide(); inst.disable(); } catch (err) {} }
+        });
+
+        document.addEventListener('hidden.bs.dropdown', function (e) {
+            var host = e.target && e.target.parentElement;
+            if (!host || !host.hasAttribute('data-tooltip-proxy') || typeof bootstrap === 'undefined') return;
+            var inst = bootstrap.Tooltip.getInstance(host);
+            if (inst) { try { inst.enable(); } catch (err) {} }
+        });
 
         document.addEventListener('touchstart', function (e) {
             var isInsideTooltip = e.target && e.target.closest ? e.target.closest('.tooltip') : null;
